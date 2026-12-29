@@ -24,7 +24,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Chat** nelle partite online, non salvata, con il tasto per silenziare.
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.6), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.6.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -38,7 +38,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino.
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
-- Dopo un tema di battaglia non parte mai la sua variante. Musica di tensione sotto il 25% dei passi rimanenti.
+- Dopo un tema di battaglia non parte mai la sua variante. Musica di tensione ("stai per vincere/perdere") sotto il 35% dei passi rimanenti; quando scatta resta finché non scatta l'altra. All'utente piacciono molto e vuole sentirle spesso.
 
 ## Cose in sospeso
 Da verificare:

@@ -36,7 +36,14 @@ Chi chiama non sceglie una canzone, ma un **momento**: `Audio.music("battle")`. 
 
 ### Quando cresce la tensione
 
-`duel_group(marker, goal)` si calcola a inizio turno. Il tracciato intero è lungo due volte `goal`, da una vittoria all'altra. La musica cambia quando al traguardo manca meno di un quarto del tracciato, oppure un solo passo.
+`duel_group(marker, goal, now)` si calcola a inizio turno. Il tracciato intero è lungo due volte `goal`, da una vittoria all'altra. La musica cambia quando al traguardo manca meno del 35% del tracciato (`TENSION`), oppure un solo passo:
+
+| Passi per vincere | Scatta con un vantaggio di |
+|---|---|
+| 2 o 3 | 1 passo |
+| 4 o 5 | 2 passi |
+
+`now` è il momento che si sta sentendo. Una volta scattata, la musica resta anche se il segnalino torna indietro, finché non scatta quella opposta. Se le canzoni di un momento sono tutte spente, suona la battaglia.
 
 ### Dissolvenze
 

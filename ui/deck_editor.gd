@@ -31,6 +31,8 @@ var stats := DeckStats.new()
 var stats_btn: Button      # solo sul telefono: le statistiche si vedono al posto dell'elenco
 var x0 := 0.0               # sul telefono i pannelli laterali si spostano fino ai bordi
 var x1 := 0.0
+var left_side: Array = []
+var right_side: Array = []
 var search := LineEdit.new()
 var sorting := OptionButton.new()
 var preview := CardView.new(262)
@@ -48,7 +50,11 @@ func _ready() -> void:
 	x1 = Style.right(0) - 1920.0
 	_left()
 	_middle()
+	var after_middle := get_child_count()
 	_right()
+	left_side = get_children().slice(0, after_middle)   # la parte centrale segue il bordo sinistro
+	right_side = get_children().slice(after_middle)
+	grid.alignment = FlowContainer.ALIGNMENT_CENTER if Style.touch() else FlowContainer.ALIGNMENT_BEGIN
 	toast.position = Vector2(330, 1036)
 	add_child(toast)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -60,6 +66,19 @@ func _ready() -> void:
 	_open(start_with if DB.all_decks().has(start_with) else DB.all_decks().keys()[0])
 	_apply_filter()
 	_load_faces()
+
+
+## Lo schermo del telefono ha cambiato misura (es. e' ricomparsa la barra del browser): i pannelli tornano ai bordi.
+func fit() -> void:
+	var a := Style.left(0)
+	var b := Style.right(0) - 1920.0
+	for n in left_side:
+		n.position.x += a - x0
+	for n in right_side:
+		n.position.x += b - x1
+	x0 = a
+	x1 = b
+	grid.get_parent().size.x = 1040.0 + x1 - x0
 
 
 ## Le immagini arrivano in sottofondo, qualche carta per fotogramma: lo schermo non si blocca.
@@ -219,7 +238,10 @@ func _scroll(r: Rect2, child: Control) -> void:
 
 # ---------------------------------------------------------------- carte
 
+## Anteprima a sinistra, solo col mouse: sul telefono si legge tenendo premuto.
 func _show_card(id: String) -> void:
+	if Style.touch():
+		return
 	var c: Dictionary = DB.cards()[id]
 	preview.show()
 	preview.show_face(id)

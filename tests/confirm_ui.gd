@@ -218,6 +218,8 @@ func _go() -> void:
 	if Style.touch():
 		await _panels(s, main)
 	await _chat(s)
+	if Style.touch():
+		await _editor(main)
 	print("%s conferma: %d controlli, %d falliti" % ["OK" if fails == 0 else "ERRORI", checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -247,6 +249,28 @@ func _panels(s, main) -> void:
 	await shot("lettura")
 	await click(Vector2(-Style.margin.x + 30, 500))  # anche dal margine
 	ok(not is_instance_valid(open[0]), "la lettura non si chiude")
+
+## Editor dei mazzi: niente anteprima da mouse, e i pannelli seguono lo schermo che cambia misura.
+func _editor(main) -> void:
+	main._open_editor()
+	await wait(0.5)
+	var e = main.screen
+	var hint: String = e.preview_text.text
+	var n: int = e.deck.size()
+	var free = e.views.keys().filter(func(id): return e.views[id].visible and not id in e.deck and e.views[id].get_global_rect().get_center().y < 700)[0]
+	await click(middle(e.views[free]))
+	ok(e.deck.size() == n + 1, "il tocco non aggiunge la carta")
+	ok(not e.preview.visible and e.preview_text.text == hint, "anteprima da mouse sul telefono")
+	for wanted in [Vector2i(1600, 620), Vector2i(1600, 900)]:   # con la barra del browser, poi 16:9
+		await load("res://tests/window.gd").fit(root, wanted)
+		await wait(0.2)
+		from = main.position
+		var last: Control = e.right_side[0]
+		ok(absf(e.left_side[0].position.x - Style.left(16)) < 1.0 and absf(last.position.x + last.size.x - Style.right(16)) < 1.0, "pannelli lontani dai bordi: %s" % wanted)
+		var g: Rect2 = e.grid.get_parent().get_rect()
+		ok(g.position.x > e.left_side[0].position.x + e.left_side[0].size.x and g.end.x < last.position.x, "la griglia tocca i pannelli: %s" % g)
+	await shot("editor")
+
 
 func _chat(s) -> void:
 	var net := FakeNet.new()

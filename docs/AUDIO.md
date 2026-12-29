@@ -15,7 +15,7 @@ Per aggiungerne una: metti l'mp3 nella cartella e aggiungi la sua riga nell'elen
 | Momento | File | Quando |
 |---|---|---|
 | `battle` | `Battle_1`, `_2`, `_3` e le loro `_var` | duello, a caso; mai due versioni dello stesso tema di fila |
-| `winning` / `losing` | `Winning_1-2` / `Losing_1-2` | mancano meno del 25% dei passi del tracciato, o uno solo (si decide a inizio turno) |
+| `winning` / `losing` | `Winning_1-2` / `Losing_1-2` | manca meno del 35% dei passi del tracciato, o uno solo (si decide a inizio turno). Resta finché non scatta l'altra |
 | `menu` / `deck` | `MainMenu_1-2` / `DeckBuild_1-2` | menu / editor dei mazzi, alternate |
 | `victory` / `gameover` | `Victory_1-2` / `GameOver_1-2` | fine partita, una volta sola |
 

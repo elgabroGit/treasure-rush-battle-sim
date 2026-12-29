@@ -11,9 +11,9 @@ const GROUPS := {
 		"Battle_1": ["Battaglia 1", 1, -2.6], "Battle_1_var": ["Battaglia 1, variante", 1, -2.6],
 		"Battle_2": ["Battaglia 2", 2, -2.6], "Battle_2_var": ["Battaglia 2, variante", 2, -1.9],
 		"Battle_3": ["Boss", 3, -2.7], "Battle_3_var": ["Boss, variante", 3, -3.3]}],
-	"winning": ["Stai per vincere", "Ti manca pochissimo alla vittoria", {
+	"winning": ["Stai per vincere", "Quando ti avvicini alla vittoria, finché non rischi di perdere", {
 		"Winning_1": ["Quasi vittoria 1", 1, -0.3], "Winning_2": ["Quasi vittoria 2", 2, -0.7]}],
-	"losing": ["Stai per perdere", "All'avversario manca pochissimo", {
+	"losing": ["Stai per perdere", "Quando l'avversario si avvicina alla vittoria, finché non lo superi tu", {
 		"Losing_1": ["Pericolo 1", 1, -2.6], "Losing_2": ["Pericolo 2", 2, -3.1]}],
 	"menu": ["Menu", "Menu, stanze online e Modalità esperto", {
 		"MainMenu_1": ["Menu 1", 1, -1.1], "MainMenu_2": ["Menu 2", 2, -0.1]}],
@@ -64,9 +64,13 @@ static func next(group: String, last: String) -> String:
 
 
 ## Che musica ci vuole nel duello. marker va da -goal (perdi) a goal (vinci): i passi che mancano si
-## confrontano con tutto il tracciato. Sotto il 25%, o a un solo passo dalla fine, la musica cambia.
-static func duel_group(marker: int, goal: int) -> String:
+## confrontano con tutto il tracciato. Sotto TENSION, o a un solo passo dalla fine, la musica cambia.
+## now e' il momento che si sta sentendo: resta quello finche' non scatta l'altro, anche se il segnalino torna indietro.
+const TENSION := 0.35
+
+static func duel_group(marker: int, goal: int, now := "battle") -> String:
 	var left := goal - absi(marker)
-	if marker == 0 or not (left == 1 or left < 2 * goal * 0.25):
-		return "battle"
-	return "winning" if marker > 0 else "losing"
+	if marker != 0 and (left == 1 or left < 2 * goal * TENSION):
+		now = "winning" if marker > 0 else "losing"
+	# Con le sue canzoni tutte spente resterebbe silenzio fino a fine partita: meglio la battaglia.
+	return "battle" if active(now).is_empty() else now

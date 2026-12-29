@@ -77,9 +77,20 @@ func _run() -> void:
 	for s in P.GROUPS.battle[2]:
 		P.set_on(s, true)
 	var moods := []
-	for pair in [[0, 3], [1, 3], [2, 3], [-2, 3], [1, 2], [0, 1], [3, 5], [-3, 5], [2, 4], [6, 10], [5, 10]]:
+	for pair in [[0, 3], [1, 3], [2, 3], [-2, 3], [1, 2], [0, 1], [3, 5], [-3, 5], [2, 4], [1, 4], [1, 5], [4, 10], [2, 10]]:
 		moods.append(P.duel_group(pair[0], pair[1]))
-	ok(moods == ["battle", "battle", "winning", "losing", "winning", "battle", "winning", "losing", "battle", "winning", "battle"], "musica secondo i passi: %s" % [moods])
+	ok(moods == ["battle", "winning", "winning", "losing", "winning", "battle", "winning", "losing", "winning", "battle", "battle", "winning", "battle"], "musica secondo i passi: %s" % [moods])
+	var mood := "battle"
+	moods = []
+	for marker in [0, 2, 1, 0, -1, -2, 0, 1, 2]:   # su 5 passi: resta finche' non scatta l'altra
+		mood = P.duel_group(marker, 5, mood)
+		moods.append(mood)
+	ok(moods == ["battle", "winning", "winning", "winning", "winning", "losing", "losing", "losing", "winning"], "la musica resta finché non scatta l'altra: %s" % [moods])
+	for s in P.GROUPS.losing[2]:
+		P.set_on(s, false)
+	ok(P.duel_group(-2, 3, "winning") == "battle", "canzoni di un momento tutte spente: torna la battaglia")
+	for s in P.GROUPS.losing[2]:
+		P.set_on(s, true)
 
 	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))  # 16:9: nessun margine ai lati
 	var main = load("res://ui/main.tscn").instantiate()
@@ -134,9 +145,13 @@ func _run() -> void:
 	d.duel.marker = -(int(d.duel.rules.goal) - 1)
 	d.on_event("turn", {"turn": 2})
 	ok(a.now.begins_with("Losing"), "a un passo dalla sconfitta: " + a.now)
+	var scary: String = a.now
 	d.duel.marker = 0
 	d.on_event("turn", {"turn": 3})
-	ok(a.now.begins_with("Battle"), "pericolo passato: " + a.now)
+	ok(a.now == scary, "segnalino al centro, la musica resta: " + a.now)
+	d.duel.marker = int(d.duel.rules.goal) - 1
+	d.on_event("turn", {"turn": 4})
+	ok(a.now.begins_with("Winning"), "scatta l'altra: " + a.now)
 	Audio.finale("victory", "victory")
 	ok(a.now.begins_with("Victory"), "vittoria: " + a.now)
 	a.decks[a.live].stop()

@@ -118,6 +118,7 @@ var peek := false                  # carte avversarie visibili
 var want := {}                     # totali attesi di carte e Token (vedi core/checker.gd)
 var problems := {}
 var tested := 0
+var mood := "battle"             # momento musicale del duello (vedi ui/playlist.gd)
 
 
 func _ready() -> void:
@@ -955,7 +956,8 @@ func on_event(type: String, e: Dictionary) -> void:
 			_log("[b]— Turno %d —[/b]  (scontri da %s)" % [e.turn, "sinistra" if (e.turn % 2 == 1) != flip else "destra"])
 			_refresh()
 			Audio.play("turn_start")
-			Audio.music(Playlist.duel_group(duel.marker, int(duel.rules.goal)))
+			mood = Playlist.duel_group(duel.marker, int(duel.rules.goal), "battle" if e.turn == 1 else mood)
+			Audio.music(mood)
 			var step := duel.step_value()
 			var grows: bool = e.turn > 1 and int(duel.rules.escalate) > 0 and (e.turn - 1) % int(duel.rules.escalate) == 0
 			if grows:
