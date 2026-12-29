@@ -1,0 +1,61 @@
+# Test
+
+```bash
+godot --headless --path . --script res://tests/run_tests.gd                 # regole
+godot --headless --path . --script res://tests/run_tests.gd -- fuzz 0 500   # partite casuali
+godot --headless --path . --script res://tests/simulate.gd -- 100           # bilanciamento
+godot --path . --audio-driver Dummy --script res://tests/play_ui.gd         # interfaccia
+python account/test_server.py                                               # account
+```
+
+## Quattro livelli
+
+```mermaid
+flowchart TB
+    A["Regole<br/>veloci, precise"] --> B["Partite casuali<br/>trovano ciò che non hai previsto"]
+    B --> C["Rete<br/>due giocatori finti e un server vero"]
+    C --> D["Interfaccia<br/>clic veri in finestre vere"]
+```
+
+| File | Cosa verifica |
+|---|---|
+| `run_tests.gd` | Scontri, colori, Token, effetti di singole carte, passo, Blocco. Con `fuzz`, centinaia di partite |
+| `simulate.gd` | Non è una prova: stampa chi vince tra tutti i mazzi |
+| `net_test.gd` | Partite intere, rivincita, rientro, tempo scaduto. Controlla ogni messaggio ricevuto in cerca di segreti |
+| `play_ui.gd` | Una partita completa attraverso lo schermo |
+| `hover_ui.gd` | Due partite col mouse che passa di continuo sulle carte |
+| `drag_ui.gd` | Trascinamenti, e gli stessi col tocco |
+| `dolphin_ui.gd` | Riordino delle carte sul tavolo |
+| `attacks_ui.gd` | Fotografa i quattro livelli di attacco |
+| `deck_ui.gd` | Editor dei mazzi e codici |
+| `expert_ui.gd` | Opzioni, Modalità esperto, debug, vista 3D |
+| `songs_ui.gd` | Rotazione delle canzoni, tensione, anteprime |
+| `intro_ui.gd` | Avvio completo e saltato |
+| `update_ui.gd` | Aggiornamento, con un finto GitHub sul PC |
+| `lobby_ui.gd` | Stanze, richieste, rifiuti |
+| `online_ui.gd` | Due finestre di gioco una contro l'altra |
+| `account_ui.gd` | Registrazione, accesso, profilo, risultati salvati |
+| `account/test_server.py` | Password, codici, biglietti, privacy, limiti |
+
+## Come si prova un'interfaccia
+
+I test costruiscono eventi del mouse o del tocco e li consegnano alla finestra, come farebbe il sistema. Poi guardano lo stato del gioco. Con una cartella come argomento salvano anche immagini da controllare a occhio.
+
+## Regole per i test
+
+- **Mai scrivere nei file del giocatore.** Mazzi, impostazioni, account e profilo hanno un percorso che i test cambiano prima di partire.
+- **Niente rete vera.** Server, account e GitHub finti girano sul PC.
+- `--audio-driver Dummy` evita i suoni.
+- Aprono finestre vere: cambiare finestra mentre girano può far perdere un clic.
+
+## Scrivere un test di regole
+
+```gdscript
+var d := duel()                                # duello vuoto
+var a := put(d, 0, 0, "19_BLUE", true)         # giocatore 0, slot 0, scoperta
+var b := put(d, 1, 0, "14_RED", true)
+await battle(d)                                # solo gli scontri
+ok(d.marker == 1, "cosa deve succedere")
+```
+
+Gli aiuti `duel`, `put`, `battle` e `ok` sono in cima a [tests/run_tests.gd](../../tests/run_tests.gd).

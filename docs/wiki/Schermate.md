@@ -1,0 +1,71 @@
+# Menu e schermate
+
+## Navigazione
+
+[ui/main.gd](../../ui/main.gd) è la radice del gioco e resta sempre viva. Contiene ciò che deve sopravvivere ai cambi di schermata: audio, collegamento online, account, aggiornamenti, scelte del menu. `_swap()` sostituisce la schermata corrente.
+
+```mermaid
+flowchart TB
+    I["Intro"] --> M["Menu"]
+    M --> D["Duello"]
+    M --> O["Gioca online"]
+    M --> A["Account"]
+    M --> X["Modalità esperto"]
+    M --> E["Editor mazzi"]
+    X --> D
+    O -- "serve l'accesso" --> A
+    O -- "avversario trovato" --> D
+    M -. "sopra" .-> OP["Opzioni"]
+    D -. "sopra" .-> OP
+    OP --> C["Canzoni"]
+```
+
+Il tasto Indietro di Android passa da `_notification`, che chiude prima ciò che sta sopra.
+
+## I file
+
+### `intro.gd`: l'avvio
+
+Titolo e suono sul vuoto blu, un'onda che lo fa diventare viola, poi il titolo vola al suo posto. Il menu viene costruito sotto, nascosto: al termine è già pronto. Un clic o un tasto la salta. I test la saltano da soli.
+
+### `online.gd`: gioca online
+
+Quattro pagine: elenco, creazione, attesa nella propria stanza, attesa di una risposta. `_go()` è il punto da cui passano tutte le richieste: controlla il mazzo, chiede il biglietto all'account, poi si collega. Le righe dell'elenco non si ricreano a ogni aggiornamento, altrimenti un clic a metà andrebbe perso.
+
+### `account.gd`: il tuo account
+
+Accesso, registrazione, recupero, profilo, partite, sicurezza e dati. Non contiene regole: manda richieste e mostra ciò che il server risponde, errori compresi.
+
+### `deck_editor.gd`: i mazzi
+
+A sinistra i mazzi, al centro le carte con ricerca e filtri, a destra il mazzo aperto e le statistiche.
+
+- I mazzi di base non si toccano: alla prima modifica diventano una copia tua (`_touch`).
+- `_can_leave()` avvisa se ci sono modifiche da salvare.
+- Le immagini si caricano un po' per volta e a metà misura, per non bloccare lo schermo.
+- `deck_stats.gd` disegna medie, colori e distribuzione dei costi.
+
+### `options.gd` e `settings.gd`: le opzioni
+
+`options.gd` è la finestra, `settings.gd` i valori. Tutto si applica e si salva subito, senza un tasto "Conferma". La stessa finestra si apre dal menu e a duello in corso.
+
+### `expert.gd`: la Modalità esperto
+
+`NUMBERS` è una tabella con nome, testo, minimo e massimo: le righe della schermata nascono da lì. I valori salvati passano da `clean()`, perché il file potrebbe essere vecchio o modificato a mano. Vale solo contro il computer: online il server accetta solo i valori del menu.
+
+### `debug_panel.gd` e `card_picker.gd`: il debug
+
+Sbirciare, cambiare Token e segnalino, aggiungere carte. Le modifiche sono permesse solo mentre stai posizionando: in quel momento il motore è fermo ad aspettarti. Dopo ogni modifica i totali attesi vengono ricalcolati, altrimenti i [controlli](Controlli.md) darebbero un falso allarme.
+
+## I mattoni comuni
+
+| File | Compito |
+|---|---|
+| `style.gd` | Colori, caratteri, tema, riquadri, etichette |
+| `inspector.gd` | Carta a tutto schermo e domande sì/no |
+| `stepper.gd` | Un numero con - e +, che corre tenendo premuto |
+| `token_bar.gd` | I Token come gemme; oltre 10 diventa "18 × gemma" |
+
+### PC e telefono
+
+C'è una sola interfaccia. `Style.touch()` dice se si usa il dito, `Style.px(mouse, dito)` sceglie la misura. Dal PC si prova con `-- --touch`.

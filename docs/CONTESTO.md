@@ -3,9 +3,7 @@
 Aggiornato al 29 dicembre 2026. Quando cambia qualcosa di importante, aggiorna questo file.
 
 ## Da dove nasce
-Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal vivo a Forte Cavalli. L'app companion (Next.js) è in `C:\Users\gabri\Spazio\treasure-rush-companion`: da lì vengono regolamento (`app/regolamento/sections.ts`, la fonte più aggiornata), dati delle carte (`cards-data.json`) e illustrazioni. Questo progetto riproduce **solo i duelli**.
-
-`node tools/import_cards.mjs <cartella companion>` riporta qui le carte modificate nell'app.
+Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal vivo a Forte Cavalli. Questo progetto riproduce **solo i duelli** ed è ormai la fonte principale: la vecchia app companion non serve più. Il `README.md` spiega l'architettura, anche come spunto per altri giochi di carte: va aggiornato quando cambia.
 
 ## Cosa c'è oggi
 - 111 carte giocabili con i loro effetti, più le 8 Carte Vuoto. IA normale e facile.
@@ -21,6 +19,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Online su `treasure.elgabroweb.it`: stanze aperte (con richiesta all'host), solo su invito, nascoste. 90 secondi per mossa, 2 minuti per rientrare, rivincita.
 - **Browser**: `treasurerushgame.elgabroweb.it`, stesso gioco e stesso online.
 - **Account** (dalla 1.4, obbligatori solo per l'online): nome utente, email, password; recupero via email, profilo con campi da mostrare o no, storico delle partite, mazzi da portare su altri dispositivi, esportazione ed eliminazione dei dati.
+- **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file, pensato anche per chi vuole fare altri giochi di carte.
 - Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.4), che giocano insieme.
 
 ## Decisioni dell'utente
@@ -29,6 +28,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Il Delfino chiede se riordinare le proprie carte, quelle avversarie o nessuna.
 - Music Danger tolta. Gli effetti sonori sintetizzati restano.
 - Una sola copia per ogni carta Bianca.
+- Niente potenziamenti da comprare (Shop).
 - Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino.
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
@@ -36,15 +36,15 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 
 ## Cose in sospeso
 Da verificare:
-- **Pubblicazione della 1.4**: account, server, sito e Release vanno pubblicati insieme, in quest'ordine. Serve una casella email da cui spedire i codici.
+- Email dei codici: la casella è `treasurerush@elgabroweb.it`. Provare il recupero della password con un indirizzo vero.
 - Gioco nel browser su un telefono vero e su Safari/iPhone (provato in Chrome sul PC, anche simulando un telefono).
 - **Vista 3D su un telefono vero**: provata solo sul PC in modalità telefono. Guardare la fluidità.
-- La scelta sul tavolo di Formicidae, Fisk e Canguro funziona online solo dopo aver aggiornato il server; fino ad allora compare il vecchio elenco. `PROTOCOL` non è cambiato.
 - **Android su un telefono vero**: non risulta ancora provato. Guardare fluidità, leggibilità, audio. La schermata online nuova è stata provata solo in modalità telefono sul PC (`-- --touch`).
 - **Su un telefono vero** anche: Opzioni, effetti spenti e aggiornamento dell'APK.
 - "Chiedi di giocare" in un test non è partito una volta, mentre altre stanze si aprivano e chiudevano. Non si è ripetuto in 6 prove: causa sconosciuta.
 
 Domande senza risposta dell'utente:
+- Che licenza dare al codice su GitHub? Senza, gli altri possono leggerlo ma non riusarlo.
 - 15 carte costano più dei 10 Token iniziali e quasi non si giocano: sono pensate per avere più Token?
 - Serpente del Sogno: la carta dice "per questa partita", il gioco lo applica per un round. Qual è giusto?
 - Djiin-Tech .EXE chiede "Esprimi un desiderio?" ma non ha effetto: cosa deve fare?
@@ -56,8 +56,6 @@ Proposte non ancora decise:
 - Guardare le partite in corso, senza rivelare le carte coperte.
 - Effetto cosmico anche quando Olam'Akhel batte una carta.
 - Passaggi "Annulla blocco" di Windows nel LEGGIMI.
-- Potenziamenti dello Shop.
-- Riportare nel regolamento dell'app le regole nate qui: aumento del passo e limiti di copie.
 
 Prima di pubblicare davvero il gioco: controllare che il piano Suno con cui sono state create le canzoni permetta l'uso commerciale. Per evitare l'avviso di Windows la strada consigliata era il Microsoft Store; per giocare tra amici non serve firmare.
 

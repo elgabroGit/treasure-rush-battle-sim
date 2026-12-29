@@ -1,6 +1,6 @@
 # Regole applicate dal simulatore
 
-Base: regolamento dell'app companion (`app/regolamento/sections.ts`, agosto 2026) e `cards-data.json`.
+Base: regolamento del gioco fisico (agosto 2026) e dati delle carte in `data/cards.json`.
 Dove le fonti tacciono o si contraddicono, qui c'è la scelta fatta.
 
 ## Scelte modificabili dal menu

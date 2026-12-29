@@ -1,0 +1,121 @@
+# Indice dei file
+
+A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati da Godot (`.import`, `.uid`).
+
+## Radice
+
+| File | Compito |
+|---|---|
+| `README.md` | Presentazione e guida breve |
+| `CLAUDE.md` | Istruzioni per l'assistente che aiuta a sviluppare |
+| `project.godot` | Impostazioni del progetto: finestra, schermata iniziale, grafica |
+| `export_presets.cfg` | Come si esportano Windows, Android, Web e server |
+| `icon.png` | Icona |
+
+## `core/`: le regole
+
+| File | Compito | Pagina |
+|---|---|---|
+| `duel.gd` | L'arbitro: turni, Token, scontri, segnalino | [Motore](Motore.md) |
+| `card.gd` | Una copia di una carta e il suo stato | [Motore](Motore.md) |
+| `effects.gd` | Cosa fa ogni carta | [Effetti](Effetti.md) |
+| `ai_agent.gd` | Il computer che gioca | [Agenti](Agenti-e-IA.md) |
+| `card_db.gd` | Catalogo, mazzi, codici da condividere | [Carte e mazzi](Carte-e-mazzi.md) |
+| `checker.gd` | Controlli e partite casuali | [Controlli](Controlli.md) |
+
+## `data/`: i dati
+
+| File | Compito |
+|---|---|
+| `cards.json` | Tutte le carte |
+| `decks.json` | Mazzi di base, per ora provvisori |
+| `server.json` | Indirizzi del server di gioco e degli account |
+| `version.json` | Numero di versione e repository degli aggiornamenti |
+
+## `ui/`: ciò che si vede e si sente
+
+| File | Compito | Pagina |
+|---|---|---|
+| `main.tscn`, `main.gd` | Radice del gioco, menu, navigazione | [Schermate](Schermate.md) |
+| `duel_screen.gd` | Il tavolo | [Tavolo](Tavolo.md) |
+| `card_view.gd` | Una carta sullo schermo | [Carte e 3D](Carte-e-3D.md) |
+| `fx.gd` | Particelle, raggi, esplosioni | [Carte e 3D](Carte-e-3D.md) |
+| `table3d.gd` | Vista 3D e traduzione dei clic | [Carte e 3D](Carte-e-3D.md) |
+| `token_bar.gd` | I Token come gemme | [Schermate](Schermate.md) |
+| `inspector.gd` | Carta in grande, domande di conferma | [Schermate](Schermate.md) |
+| `intro.gd` | Animazione d'avvio | [Schermate](Schermate.md) |
+| `online.gd` | Stanze e richieste | [Schermate](Schermate.md) |
+| `account.gd` | Accesso, profilo, storico, dati | [Account](Account.md) |
+| `deck_editor.gd` | Editor dei mazzi | [Schermate](Schermate.md) |
+| `deck_stats.gd` | Statistiche di un mazzo | [Schermate](Schermate.md) |
+| `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
+| `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
+| `card_picker.gd` | Scelta di una carta da aggiungere in debug | [Schermate](Schermate.md) |
+| `stepper.gd` | Numero con - e + | [Schermate](Schermate.md) |
+| `options.gd` | Finestra delle Opzioni | [Schermate](Schermate.md) |
+| `settings.gd` | Volumi ed effetti grafici salvati | [Shader](Shader.md) |
+| `audio.gd` | Suoni e dissolvenze | [Audio](Audio.md) |
+| `playlist.gd` | Quali canzoni e quando | [Audio](Audio.md) |
+| `songs.gd` | Pagina per ascoltarle e spegnerle | [Audio](Audio.md) |
+| `web_deck.gd` | Musica nel browser | [Browser](Browser.md) |
+| `updater.gd` | Nuove versioni | [Aggiornamenti](Aggiornamenti.md) |
+| `style.gd` | Colori, caratteri, misure | [Schermate](Schermate.md) |
+
+## `net/` e `account/`: l'online
+
+| File | Compito | Pagina |
+|---|---|---|
+| `net/protocol.gd` | Versione, limiti, `View` e `Mirror` | [Online](Online.md) |
+| `net/client.gd` | Collegamento di chi gioca | [Online](Online.md) |
+| `net/lobby.gd` | Collegamento per l'elenco delle stanze | [Online](Online.md) |
+| `net/server.tscn`, `net/server.gd` | Server di gioco | [Server](Server.md) |
+| `net/account.gd` | Richieste agli account | [Account](Account.md) |
+| `account/server.py` | Servizio degli account | [Account](Account.md) |
+| `account/test_server.py` | Le sue prove | [Test](Test.md) |
+
+## `web/`
+
+| File | Compito |
+|---|---|
+| `index.html` | Pagina che ospita il gioco |
+| `privacy.html` | Quali dati si conservano |
+
+## `shaders/`
+
+Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, `slot`, `track`, `card`, `card_back`, `beam`, `impact`, `shield`, `shockwave`, `cosmic`, `rays`, `title`, `intro`, `intro_title`, `table3d`. Versioni leggere: `nebula_lite`, `table_lite`, `card_lite`, `card_back_lite`.
+
+## `tests/`
+
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
+
+## `tools/`: script da lanciare a mano
+
+| File | Compito |
+|---|---|
+| `make_audio.py` | Sintetizza gli effetti sonori |
+| `make_small_cards.py` | Crea le immagini a metà misura |
+| `make_decks.mjs` | Crea i mazzi di base provvisori |
+| `make_wiki_cards.py` | Crea la pagina [Catalogo](Catalogo.md) leggendo dati ed effetti |
+| `import_cards.mjs` | Vecchia importazione dei dati delle carte, non più usata |
+
+## `docs/`
+
+| File | Compito |
+|---|---|
+| `REGOLE.md` | Regole applicate e interpretazioni |
+| `AUDIO.md` | Elenco dei suoni |
+| `CONTESTO.md` | Decisioni prese e cose in sospeso |
+| `LEGGIMI.txt` | Istruzioni per chi riceve lo zip |
+| `wiki/` | Il testo di questa wiki |
+
+## `assets/`
+
+| Cartella | Contenuto |
+|---|---|
+| `cards/`, `cards_small/` | Illustrazioni intere e a metà misura |
+| `fonts/` | Metal Mania per i titoli, Chakra Petch per i testi |
+| `audio/sfx/` | Effetti definitivi, che hanno la precedenza |
+| `audio/placeholder/` | Effetti sintetizzati |
+| `audio/songs/` | Le canzoni |
+
+La pubblicazione (chiavi, server, script) sta in una cartella `deploy/` che resta solo sul PC di chi pubblica.
