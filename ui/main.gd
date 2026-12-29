@@ -16,6 +16,8 @@ const Settings := preload("res://ui/settings.gd")
 const Updater := preload("res://ui/updater.gd")
 const Intro := preload("res://ui/intro.gd")
 const Net := preload("res://net/client.gd")
+const Account := preload("res://net/account.gd")
+const AccountScreen := preload("res://ui/account.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
 
@@ -25,6 +27,7 @@ const TOKENS := P.TOKENS
 
 var screen: Control
 var net := Net.new()
+var account := Account.new()
 var nick := ""
 var in_lobby := false
 var in_expert := false
@@ -48,6 +51,7 @@ func _ready() -> void:
 	net.url = Net.server_url()
 	net.started.connect(_start_online)
 	add_child(net)
+	add_child(account)
 	var cfg := ConfigFile.new()
 	if cfg.load(profile) == OK:
 		nick = str(cfg.get_value("online", "nome", ""))
@@ -265,7 +269,14 @@ func show_menu() -> void:
 	_option(col, "Vantaggio di colore", "adv", ["Valore + costo", "Valore raddoppiato"])
 	_option(col, "Mostro senza avversario di fronte", "open", ["Muove il segnalino", "Non succede nulla"])
 	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = Style.px(64, 96)
-	_button(col, "Gioca online", show_online)
+	var line: Container = col
+	if not Style.touch() and account.on():
+		line = HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		col.add_child(line)
+	_button(line, "Gioca online", show_online)
+	if account.on():
+		_button(line, "Il tuo account" if account.inside() else "Entra o registrati", show_account)
 	var pair: Container = col
 	if not Style.touch():  # sul PC stanno in una riga sola, altrimenti il menu esce dallo schermo
 		pair = HBoxContainer.new()
@@ -279,7 +290,8 @@ func show_menu() -> void:
 		last.add_theme_constant_override("separation", 10)
 		col.add_child(last)
 	_button(last, "Opzioni", func(): Options.open(self, three, _set_three))
-	_button(last, "Esci", func(): get_tree().quit())
+	if not OS.has_feature("web"):  # nel browser si chiude la scheda
+		_button(last, "Esci", func(): get_tree().quit())
 	_build_news(root)
 
 
@@ -335,10 +347,23 @@ func _rules() -> Dictionary:
 ## Partite online: elenco, stanze e richieste stanno in ui/online.gd.
 func show_online() -> void:
 	net.leave()
+	if account.on():
+		if account.inside() and account.me.is_empty():
+			await account.ask("me")
+		if not account.inside():
+			show_account(show_online, "Per giocare online serve un account: bastano un nome, un'email e una password.")
+			return
 	var o := Online.new()
 	_swap(o)
 	in_lobby = true
 	o.setup(self)
+
+
+func show_account(then := Callable(), why := "") -> void:
+	var a := AccountScreen.new()
+	_swap(a)
+	in_lobby = true   # il tasto Indietro chiama back(), come nella schermata online
+	a.setup(self, then, why)
 
 
 func save_nick(text: String) -> void:

@@ -27,6 +27,8 @@ var rooms := {}
 var tokens := {}              # token -> giocatore
 var crypto := Crypto.new()
 var last_id := 0
+var accounts := ""            # indirizzo di account/server.py; vuoto: si gioca senza account
+var key := OS.get_environment("INTERNAL_KEY")
 var listed: Array = []        # ultimo elenco mandato
 var list_at := 0
 
@@ -40,6 +42,7 @@ class Conn:
 	var misses := 0
 	var watching := false     # riceve l'elenco delle stanze
 	var knock = null          # richiesta in attesa di risposta
+	var checking := false     # si sta controllando il suo account
 
 
 ## Richiesta di entrare in una stanza aperta.
@@ -48,6 +51,7 @@ class Knock:
 	var conn = null
 	var room = null
 	var name := ""
+	var user := 0
 	var deck: Array = []
 	var at := Time.get_ticks_msec()
 
@@ -58,6 +62,7 @@ class Player:
 	var conn = null
 	var room = null
 	var name := ""
+	var user := 0             # numero dell'account, 0 senza account
 	var deck: Array = []
 	var token := ""
 	var view = null
@@ -130,9 +135,12 @@ class Room:
 	var closed := false
 	var think_ms := 0
 	var touched := Time.get_ticks_msec()
+	var began := 0
+	var report := Callable()  # registra il risultato negli account
 
 	func start() -> void:
 		playing = true
+		began = Time.get_ticks_msec()
 		players.shuffle()     # chi comincia e' a caso
 		duel = Duel.new(players[0].deck, players[1].deck, rules)
 		duel.agents = players.duplicate()
@@ -145,6 +153,8 @@ class Room:
 			pl.outbox.clear()
 			pl.post({"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "snap": pl.view.snapshot()})
 		await duel.run()
+		if not closed:
+			report.call(self, duel.winner, "fine")
 		playing = false
 		touched = Time.get_ticks_msec()
 
@@ -176,6 +186,7 @@ func _ready() -> void:
 				"move": move_ms = int(kv[1]) * 1000
 				"slack": slack_ms = int(kv[1]) * 1000
 				"grace": grace_ms = int(kv[1]) * 1000
+				"accounts": accounts = kv[1]
 	Engine.max_fps = 30
 	var err := tcp.listen(port, bind)
 	if err != OK:
@@ -274,14 +285,17 @@ func _check_time(pl: Player, now: int) -> void:
 func _handle(c: Conn, msg: Dictionary) -> void:
 	var pl: Player = c.player
 	match msg.t:
-		"create", "join", "resume":
-			if pl == null and c.knock == null and not c.watching:
+		"resume":
+			if pl == null and c.knock == null and not c.watching and not c.checking:
+				_enter(c, msg)
+		"create", "join":
+			if pl == null and c.knock == null and not c.watching and await _known(c, msg):
 				_enter(c, msg)
 		"list":
-			if pl == null and c.knock == null and not c.watching:
+			if pl == null and c.knock == null and not c.watching and not c.checking:
 				_watch(c, msg)
 		"knock":
-			if pl == null and c.knock == null and not c.watching:
+			if pl == null and c.knock == null and not c.watching and await _known(c, msg):
 				_knock(c, msg)
 		"admit":
 			if pl != null and msg.get("n") is int:
@@ -350,6 +364,7 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 			_refuse(c, "Il server è pieno, riprova tra poco.")
 			return
 		room = Room.new()
+		room.report = _report
 		last_id += 1
 		room.id = last_id
 		# Chi ha una versione senza elenco non sa rispondere alle richieste: stanza nascosta.
@@ -368,11 +383,15 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 			if c.misses >= 10:
 				c.ws.close(1008, "troppi tentativi")
 			return
-	_seat(c, room, P.clean_name(msg.get("name")), msg.deck)
+	if msg.user > 0 and room.players.any(func(x): return x.user == msg.user):
+		_refuse(c, "Questa stanza è tua: per giocare serve un altro account.")
+		return
+	_seat(c, room, P.clean_name(msg.get("name")), msg.deck, msg.user)
 
 
-func _seat(c: Conn, room: Room, who: String, deck: Array) -> void:
+func _seat(c: Conn, room: Room, who: String, deck: Array, user: int) -> void:
 	var pl := Player.new()
+	pl.user = user
 	pl.conn = c
 	pl.room = room
 	pl.name = who
@@ -388,6 +407,61 @@ func _seat(c: Conn, room: Room, who: String, deck: Array) -> void:
 			_unknock(k, "La stanza ha appena iniziato con un altro giocatore.")
 		print("Partita iniziata, stanze aperte: %d" % rooms.size())
 		room.start()
+
+
+# ---------------------------------------------------------------- account
+
+## Domanda ad account/server.py. Dizionario con "error" se non va.
+func _account(what: String, data: Dictionary) -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = 8.0
+	add_child(http)
+	var out := {"error": "Gli account non rispondono: riprova tra poco.", "down": true}
+	if http.request("%s/internal/%s" % [accounts, what], ["Content-Type: application/json", "X-Key: " + key], HTTPClient.METHOD_POST, JSON.stringify(data)) == OK:
+		var r: Array = await http.request_completed
+		var got: Variant = JSON.parse_string(r[3].get_string_from_utf8()) if r[0] == HTTPRequest.RESULT_SUCCESS else null
+		if got is Dictionary and r[1] < 500:
+			out = got
+	http.queue_free()
+	return out
+
+
+## Controlla il biglietto dell'account e scrive nel messaggio chi e'. Nome e numero li decide il server.
+func _known(c: Conn, msg: Dictionary) -> bool:
+	msg.user = 0
+	if accounts == "":
+		return true
+	if c.checking:
+		return false
+	if msg.get("v") != P.version():
+		return true  # verra' rifiutato con l'invito ad aggiornare
+	if not msg.get("ticket") is String:
+		_refuse(c, "Per giocare online serve un account.")
+		return false
+	c.checking = true
+	var r := await _account("ticket", {"ticket": msg.ticket.left(100)})
+	c.checking = false
+	if not c in conns:
+		return false
+	if r.has("error"):
+		_refuse(c, r.error)
+		return false
+	msg.user = int(r.id)
+	msg.name = r.name
+	return true
+
+
+## Salva il risultato. Se gli account non rispondono riprova un paio di volte.
+func _report(room: Room, winner: int, reason: String) -> void:
+	if accounts == "" or room.players.size() != 2:
+		return
+	var data := {"p0": room.players[0].user, "p1": room.players[1].user, "winner": winner, "turns": room.duel.turn,
+		"secs": (Time.get_ticks_msec() - room.began) / 1000, "reason": reason, "rules": room.rules}
+	for i in 3:
+		if not (await _account("match", data)).has("down"):
+			return
+		await get_tree().create_timer(10.0).timeout
+	printerr("Risultato di una partita non salvato.")
 
 
 # ---------------------------------------------------------------- elenco e richieste
@@ -443,6 +517,9 @@ func _knock(c: Conn, msg: Dictionary) -> void:
 	if room == null or room.players.size() != 1:
 		_refuse(c, "La stanza non è più libera.")
 		return
+	if msg.user > 0 and room.players[0].user == msg.user:
+		_refuse(c, "Questa stanza è tua: per giocare serve un altro account.")
+		return
 	if room.knocks.size() >= MAX_KNOCKS:
 		_refuse(c, "Ci sono già troppe richieste per questa stanza.")
 		return
@@ -453,6 +530,7 @@ func _knock(c: Conn, msg: Dictionary) -> void:
 	k.room = room
 	k.name = P.clean_name(msg.get("name"))
 	k.deck = msg.deck
+	k.user = msg.user
 	c.knock = k
 	room.knocks.append(k)
 	c.ws.send(P.encode({"t": "waiting"}))
@@ -468,7 +546,7 @@ func _admit(k: Knock, yes: bool) -> void:
 	if room.players.size() != 1:
 		return
 	_unknock(k, "")
-	_seat(c, room, k.name, k.deck)
+	_seat(c, room, k.name, k.deck, k.user)
 
 
 ## Toglie una richiesta. Con un testo avvisa anche chi l'aveva mandata.
@@ -503,6 +581,8 @@ func _close(room: Room, text: String, by: Player = null) -> void:
 	if room.closed:
 		return
 	var was_playing := room.playing
+	if was_playing and by != null:
+		_report(room, 1 - room.players.find(by), "abbandono")
 	room.closed = true
 	for k in room.knocks.duplicate():
 		_unknock(k, "La stanza è stata chiusa.")

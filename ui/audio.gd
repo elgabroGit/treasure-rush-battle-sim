@@ -5,6 +5,7 @@ extends Node
 
 const Settings := preload("res://ui/settings.gd")
 const Playlist := preload("res://ui/playlist.gd")
+const WebDeck := preload("res://ui/web_deck.gd")
 const EXT := ["ogg", "wav", "mp3"]
 
 signal preview_changed
@@ -43,8 +44,9 @@ func _ready() -> void:
 		add_child(v)
 		voices.append(v)
 	for i in 2:
-		var d := AudioStreamPlayer.new()
-		d.bus = "Musica"
+		var d: Node = WebDeck.new(i) if OS.has_feature("web") else AudioStreamPlayer.new()
+		if d is AudioStreamPlayer:
+			d.bus = "Musica"
 		d.volume_db = -60.0
 		d.finished.connect(_finished.bind(i))
 		add_child(d)
@@ -61,6 +63,9 @@ func _apply(bus: String, v: float) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
 	AudioServer.set_bus_mute(i, v <= 0.001 or muted[bus])
+	for d in decks:
+		if d is WebDeck:
+			d.refresh()
 
 
 func set_volume(bus: String, v: float) -> void:
@@ -184,13 +189,16 @@ func _start(song: String, time := 1.2, from := 0.0) -> void:
 	if fade != null:
 		fade.kill()
 	now = song
-	var old: AudioStreamPlayer = decks[live]
+	var old: Node = decks[live]
 	live = 1 - live
-	var new: AudioStreamPlayer = decks[live]
+	var new: Node = decks[live]
 	new.stop()
 	fade = create_tween().set_parallel()
 	if song != "":
-		new.stream = Playlist.stream(song)
+		if new is WebDeck:
+			new.song = song
+		else:
+			new.stream = Playlist.stream(song)
 		new.volume_db = -30.0
 		new.play(from)
 		fade.tween_property(new, "volume_db", _gain(), time)
@@ -206,7 +214,7 @@ func _gain() -> float:
 static func duck(time: float) -> void:
 	if me == null or me.now == "" or (me.fade != null and me.fade.is_running()):
 		return
-	var deck: AudioStreamPlayer = me.decks[me.live]
+	var deck: Node = me.decks[me.live]
 	me.fade = me.create_tween()
 	me.fade.tween_property(deck, "volume_db", me._gain() - 16.0, 0.3)
 	me.fade.tween_interval(time)

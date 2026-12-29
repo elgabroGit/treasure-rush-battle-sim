@@ -1,0 +1,57 @@
+"""Prove del servizio account:  python account/test_server.py"""
+import os, sys, tempfile, time
+sys.path.insert(0, os.path.dirname(__file__)); os.environ['INTERNAL_KEY'] = 'k'
+import server
+bad = 0
+def ok(x, what):
+    global bad; bad += not x; print('OK      ' if x else 'FALLITO ', what)
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
+    app = server.App(D + '/a.db', D + '/mail')
+    def go(p, ip='1.1.1.1', key='', **d): return app.run(p, d, ip, key)
+    def code(mail): return open(f'{D}/mail/{mail}.txt', encoding='utf-8').read().split('è:')[1].split()[0]
+    for d in [dict(username='ab'), dict(username='a b c'), dict(email='boh'), dict(password='corta'), dict(username=5)]:
+        ok(go('/api/register', **({'username': 'Mario', 'email': 'm@x.it', 'password': 'password1'} | d))[0] == 400, f'rifiuta {d}')
+    s, r = go('/api/register', username='Mario', email='m@x.it', password='password1'); T = r['token']
+    ok(s == 200 and r['me']['username'] == 'Mario' and not r['me']['verified'], 'registrazione')
+    ok(go('/api/register', username='mario', email='z@x.it', password='password1')[0] == 400, 'nome doppio, maiuscole comprese')
+    ok(go('/api/register', username='Altro', email='M@x.it', password='password1')[0] == 400, 'email doppia')
+    raw = open(D + '/a.db', 'rb').read() + (open(D + '/a.db-wal', 'rb').read() if os.path.exists(D + '/a.db-wal') else b'')
+    ok(b'password1' not in raw and T.encode() not in raw, 'password e accessi non sono mai in chiaro nel database')
+    ok(go('/api/login', who='MARIO', password='password1')[0] == 200 and go('/api/login', who='m@x.it', password='password1')[0] == 200, 'accesso con nome o email')
+    a, b = go('/api/login', who='Mario', password='sbagliata'), go('/api/login', who='nessuno', password='sbagliata')
+    ok(a == b and a[0] == 400, 'stesso errore se manca l\'utente o la password e\' sbagliata')
+    ok(go('/api/me', token='x')[0] == 401 and go('/api/me')[0] == 401, 'senza accesso non si vede nulla')
+    ok(go('/api/verify', token=T, code='000')[0] == 400 and go('/api/verify', token=T, code=code('m@x.it'))[1]['me']['verified'], 'conferma email')
+    ok(go('/api/verify', token=T, code=code('m@x.it'))[0] == 400, 'un codice vale una volta')
+    s, r = go('/api/update', token=T, name='Super Mario', bio='Ciao\na tutti', place='Verona', favorite='Judas', shown=['bio', 'email', 'stats'])
+    ok(r['me']['name'] == 'Super Mario' and r['me']['shown'] == ['bio', 'stats'], 'profilo modificato, si mostra solo il previsto')
+    ok(go('/api/update', token=T, bio='x' * 401)[0] == 400, 'descrizione troppo lunga')
+    T2 = go('/api/register', username='Luigi', email='l@x.it', password='password2')[1]['token']
+    p = go('/api/profile', token=T2, username='mario')[1]['profile']
+    ok(p['bio'] == 'Ciao\na tutti' and 'place' not in p and 'email' not in p, 'agli altri solo cio\' che si e\' scelto')
+    tick = go('/api/ticket', token=T)[1]['ticket']
+    ok(go('/internal/ticket', ticket=tick)[0] == 404 and go('/internal/ticket', key='no', ticket=tick)[0] == 404, 'la parte interna vuole la chiave')
+    s, one = go('/internal/ticket', key='k', ticket=tick); ok(s == 200 and one['name'] == 'Super Mario', 'biglietto valido')
+    ok(go('/internal/ticket', key='k', ticket=tick)[0] == 400, 'biglietto usa e getta')
+    two = go('/internal/ticket', key='k', ticket=go('/api/ticket', token=T2)[1]['ticket'])[1]
+    for w in (0, 0, 1, -1): go('/internal/match', key='k', p0=one['id'], p1=two['id'], winner=w, turns=7, secs=300, reason='fine', rules={'goal': 3})
+    ok(go('/api/me', token=T)[1]['me']['stats'] == {'played': 4, 'won': 2, 'drawn': 1, 'lost': 1} and go('/api/me', token=T2)[1]['me']['stats']['won'] == 1, 'statistiche')
+    m = go('/api/matches', token=T2)[1]['matches']; ok([x['result'] for x in m] == ['patta', 'vinta', 'persa', 'persa'] and m[0]['foe'] == 'Mario', 'storico')
+    ok(go('/api/save_decks', token=T, decks={'Mio': ['01_BLUE'] * 25})[0] == 200 and go('/api/decks', token=T)[1]['decks']['Mio'][0] == '01_BLUE', 'mazzi')
+    ok(go('/api/save_decks', token=T, decks={'Mio': [1]})[0] == 400, 'mazzi non validi')
+    d = go('/api/export', token=T)[1]['dump']; ok(len(d['partite']) == 4 and d['mazzi'] and d['profilo']['email'] == 'm@x.it' and 'pw' not in str(d), 'esportazione completa, senza password')
+    ok(go('/api/forgot', email='nessuno@x.it') == go('/api/forgot', email='m@x.it'), 'il recupero non rivela chi e\' iscritto')
+    c = code('m@x.it'); ok(go('/api/reset', email='m@x.it', code='1', password='nuovissima')[0] == 400, 'recupero con codice sbagliato')
+    s, r = go('/api/reset', email='m@x.it', code=c, password='nuovissima'); ok(s == 200 and go('/api/me', token=T)[0] == 401, 'password recuperata, vecchi accessi chiusi'); T = r['token']
+    go('/api/forgot', email='l@x.it'); c = code('l@x.it')
+    for i in range(5): go('/api/reset', email='l@x.it', code='x', password='nuovissima')
+    ok(go('/api/reset', email='l@x.it', code=c, password='nuovissima')[0] == 400, 'dopo 5 errori il codice non vale piu\'')
+    ok(go('/api/password', token=T, old='no', password='password9')[0] == 400 and go('/api/password', token=T, old='nuovissima', password='password9')[0] == 200, 'cambio password')
+    ok(go('/api/email', token=T, old='password9', email='l@x.it')[0] == 400, 'email di un altro')
+    go('/api/email', token=T, old='password9', email='n@x.it'); before = go('/api/me', token=T)[1]['me']['email']
+    ok(before == 'm@x.it' and go('/api/verify', token=T, code=code('n@x.it'))[1]['me']['email'] == 'n@x.it', 'cambio email solo dopo il codice')
+    ok([go('/api/login', ip='9.9.9.9', who='Luigi', password='x')[0] for _ in range(12)][-1] == 429, 'limite ai tentativi')
+    ok(go('/api/delete', token=T, old='no')[0] == 400 and go('/api/delete', token=T, old='password9')[0] == 200 and go('/api/me', token=T)[0] == 401, 'eliminazione')
+    ok(go('/api/matches', token=T2)[1]['matches'][0]['foe_name'] == 'Giocatore eliminato', 'le partite restano all\'avversario, senza nome')
+    ok(go('/api/__init__', token=T2)[0] == 404 and go('/run/x')[0] == 404 and go('/api/nulla', token=T2)[0] == 404, 'indirizzi inesistenti')
+print('account:', 'tutto OK' if not bad else f'{bad} ERRORI'); sys.exit(bad > 0)

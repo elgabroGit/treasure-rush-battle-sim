@@ -16,7 +16,7 @@ SU ANDROID
 Scarica TreasureRush.apk, aprilo dal telefono e consenti l'installazione
 quando te lo chiede. Android avvisa perché non arriva dal Play Store: procedi
 solo se arriva da chi l'ha fatto.
-Chi gioca da telefono e chi gioca da PC possono sfidarsi online.
+Da telefono, PC e browser ci si può sfidare online.
 
 
 AGGIORNAMENTI
@@ -26,7 +26,10 @@ I mazzi e le opzioni restano.
 
 
 GIOCARE ONLINE
-1. Dal menu premi "Gioca online", scrivi il tuo nome e scegli il mazzo.
+0. La prima volta crea un account: nome utente, email e password. Vale anche
+   su telefono e browser (https://treasurerushgame.elgabroweb.it).
+   Contro il computer non serve.
+1. Dal menu premi "Gioca online" e scegli il mazzo.
 2. In "Partite" vedi chi aspetta un avversario e chi sta già giocando.
    Premi "Chiedi di giocare": se l'altro accetta, la partita comincia da sola.
 3. Oppure "Crea una stanza", con le tue regole, e scegli chi può entrare:

@@ -19,7 +19,9 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Opzioni** dal menu e durante il duello: volumi, muto, vista 3D ed effetti grafici da spegnere sui dispositivi deboli.
 - **Aggiornamenti**: il menu avvisa quando c'è una versione nuova su GitHub (`elgabroGit/treasure-rush-battle-sim`, pubblico). Su Windows si scarica e si installa da sola, su Android si apre il download dell'APK. Si pubblica con `deploy/pubblica-gioco.sh`.
 - Online su `treasure.elgabroweb.it`: stanze aperte (con richiesta all'host), solo su invito, nascoste. 90 secondi per mossa, 2 minuti per rientrare, rivincita.
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.3), che giocano insieme.
+- **Browser**: `treasurerushgame.elgabroweb.it`, stesso gioco e stesso online.
+- **Account** (dalla 1.4, obbligatori solo per l'online): nome utente, email, password; recupero via email, profilo con campi da mostrare o no, storico delle partite, mazzi da portare su altri dispositivi, esportazione ed eliminazione dei dati.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.4), che giocano insieme.
 
 ## Decisioni dell'utente
 - Il passo del segnalino aumenta di 1 ogni 10 turni.
@@ -34,6 +36,8 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 
 ## Cose in sospeso
 Da verificare:
+- **Pubblicazione della 1.4**: account, server, sito e Release vanno pubblicati insieme, in quest'ordine. Serve una casella email da cui spedire i codici.
+- Gioco nel browser su un telefono vero e su Safari/iPhone (provato in Chrome sul PC, anche simulando un telefono).
 - **Vista 3D su un telefono vero**: provata solo sul PC in modalità telefono. Guardare la fluidità.
 - La scelta sul tavolo di Formicidae, Fisk e Canguro funziona online solo dopo aver aggiornato il server; fino ad allora compare il vecchio elenco. `PROTOCOL` non è cambiato.
 - **Android su un telefono vero**: non risulta ancora provato. Guardare fluidità, leggibilità, audio. La schermata online nuova è stata provata solo in modalità telefono sul PC (`-- --touch`).

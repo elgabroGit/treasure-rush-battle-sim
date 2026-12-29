@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Account di Treasure Rush: registrazione, accesso, profili, mazzi e storico delle partite.
+Solo libreria standard di Python (3.10+). Sta dietro nginx, che espone soltanto /api/.
+
+  python account/server.py --port 8788 --db account.db [--mail-dir cartella]
+
+Le password non si salvano: resta solo un'impronta scrypt, da cui non si torna indietro. Anche di sessioni,
+biglietti e codici email si salva solo l'impronta. /internal/ e' per il server di gioco, con la chiave.
+Variabili: INTERNAL_KEY, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, WEB_ORIGIN."""
+import argparse, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, sys, threading, time, traceback
+from email.message import EmailMessage
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+DAY = 86400
+SESSION_S = 90 * DAY
+CODE_S = 1800                    # durata dei codici mandati per email
+TICKET_S = 60
+MAX_BODY = 300_000
+PUBLIC = ['bio', 'place', 'favorite', 'stats', 'matches']   # cosa si puo' mostrare agli altri
+SCHEMA = """
+create table if not exists users(id integer primary key, username text unique collate nocase not null,
+  email text unique collate nocase not null, pw text not null, name text not null, bio text not null default '',
+  place text not null default '', favorite text not null default '', shown text not null default '["bio","stats"]',
+  verified integer not null default 0, decks text not null default '{}', created integer not null);
+create table if not exists sessions(hash text primary key, user integer not null references users on delete cascade,
+  created integer not null, seen integer not null);
+create table if not exists codes(user integer not null references users on delete cascade, kind text not null,
+  hash text not null, email text not null, expires integer not null, tries integer not null default 0, primary key(user, kind));
+create table if not exists matches(id integer primary key, at integer not null, p0 integer references users on delete set null,
+  p1 integer references users on delete set null, winner integer not null, turns integer not null, secs integer not null,
+  reason text not null, rules text not null);
+create index if not exists m0 on matches(p0, at); create index if not exists m1 on matches(p1, at);
+"""
+
+
+class Bad(Exception):
+    """Errore da mostrare al giocatore."""
+    def __init__(self, text, code=400):
+        super().__init__(text); self.code = code
+
+
+def digest(s): return hashlib.sha256(s.encode()).hexdigest()
+
+SCRYPT = threading.Semaphore(3)  # ogni calcolo usa 32 MB: pochi per volta, o la memoria del server finisce
+def scrypt(pw, salt):
+    with SCRYPT:
+        return hashlib.scrypt(pw.encode(), salt=salt, n=2**15, r=8, p=1, maxmem=2**26).hex()
+
+def hash_pw(pw):
+    salt = secrets.token_bytes(16); return salt.hex() + '$' + scrypt(pw, salt)
+
+def check_pw(pw, stored):
+    salt, h = stored.split('$'); return hmac.compare_digest(scrypt(pw, bytes.fromhex(salt)), h)
+
+NOBODY = hash_pw(secrets.token_hex(8))   # per rispondere con lo stesso tempo anche se l'utente non esiste
+
+
+# ---------------------------------------------------------------- controlli su cio' che arriva
+def text(d, key, longest, lines=False):
+    v = d.get(key, '')
+    if not isinstance(v, str): raise Bad('Richiesta non valida.')
+    v = ''.join(c for c in v if c.isprintable() or (lines and c == '\n')).strip()
+    if len(v) > longest: raise Bad(f'Testo troppo lungo: massimo {longest} caratteri.')
+    return v
+
+def username(d):
+    v = text(d, 'username', 16)
+    if not re.fullmatch(r'[A-Za-z0-9_-]{3,16}', v): raise Bad('Nome utente: da 3 a 16 lettere, numeri, - o _.')
+    return v
+
+def email(d):
+    v = text(d, 'email', 120)
+    if not re.fullmatch(r'[^@\s<>",;]+@[^@\s<>",;]+\.[A-Za-z]{2,}', v) or not v.isascii(): raise Bad('Email non valida.')
+    return v
+
+def password(d, key='password'):
+    v = d.get(key)
+    if not isinstance(v, str) or not 8 <= len(v) <= 200: raise Bad('La password deve avere almeno 8 caratteri.')
+    return v
+
+
+# ---------------------------------------------------------------- limiti contro chi tira a indovinare
+class Limiter:
+    def __init__(self): self.hits, self.lock = {}, threading.Lock()
+    def hit(self, key, most, secs):
+        now = time.time()
+        with self.lock:
+            if len(self.hits) > 20000:
+                self.hits = {k: v for k, v in self.hits.items() if v and v[-1] > now - 3600}
+            h = self.hits[key] = [t for t in self.hits.get(key, []) if t > now - secs]
+            if len(h) >= most: raise Bad('Troppi tentativi: riprova tra qualche minuto.', 429)
+            h.append(now)
+    def clear(self, key):
+        with self.lock: self.hits.pop(key, None)
+
+
+class App:
+    def __init__(self, db, mail_dir=None):
+        self.path, self.mail_dir, self.limit = db, mail_dir, Limiter()
+        self.key = os.environ.get('INTERNAL_KEY', '')
+        self.tickets, self.lock = {}, threading.Lock()
+        with self.db() as c: c.executescript('pragma journal_mode=wal;' + SCHEMA)
+
+    def db(self):
+        c = sqlite3.connect(self.path, timeout=10); c.row_factory = sqlite3.Row
+        c.execute('pragma foreign_keys=on'); return c
+
+    # ---- posta
+    def mail(self, to, subject, body):
+        m = EmailMessage(); m['To'] = to; m['Subject'] = subject
+        m['From'] = os.environ.get('MAIL_FROM', 'Treasure Rush <noreply@localhost>'); m.set_content(body)
+        if self.mail_dir:   # prove sul PC
+            os.makedirs(self.mail_dir, exist_ok=True)
+            with open(os.path.join(self.mail_dir, to + '.txt'), 'w', encoding='utf-8') as f: f.write(body)
+            return
+        def send():
+            try:
+                port = int(os.environ.get('SMTP_PORT', '587'))
+                kind = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
+                with kind(os.environ['SMTP_HOST'], port, timeout=20) as s:
+                    if port == 587: s.starttls()
+                    if os.environ.get('SMTP_USER'): s.login(os.environ['SMTP_USER'], os.environ['SMTP_PASS'])
+                    s.send_message(m)
+            except Exception as e:   # mai l'indirizzo nei registri
+                print('Email non inviata:', type(e).__name__, file=sys.stderr, flush=True)
+        threading.Thread(target=send, daemon=True).start()
+
+    def send_code(self, c, user, kind, to):
+        code = f'{secrets.randbelow(10**6):06d}'
+        c.execute('insert or replace into codes values(?,?,?,?,?,0)', (user['id'], kind, digest(f"{user['id']}{kind}{code}"), to, int(time.time()) + CODE_S))
+        c.commit()
+        what = 'confermare la tua email' if kind == 'verify' else 'scegliere una nuova password'
+        self.mail(to, f'Treasure Rush: codice {code}', f"Ciao {user['username']},\n\nil codice per {what} è:\n\n    {code}\n\n"
+            'Scrivilo nel gioco entro 30 minuti. Se non l\'hai chiesto tu, ignora questa email: non cambia nulla.\n')
+
+    def use_code(self, c, uid, kind, d):
+        """Controlla un codice e restituisce l'email a cui era stato mandato."""
+        r = c.execute('select * from codes where user=? and kind=?', (uid, kind)).fetchone()
+        if not r or r['expires'] < time.time() or r['tries'] >= 5: raise Bad('Codice scaduto: chiedine un altro.')
+        c.execute('update codes set tries=tries+1 where user=? and kind=?', (uid, kind)); c.commit()
+        if not hmac.compare_digest(r['hash'], digest(f"{uid}{kind}{text(d, 'code', 12)}")): raise Bad('Codice sbagliato.')
+        c.execute('delete from codes where user=? and kind=?', (uid, kind))
+        return r['email']
+
+    # ---- sessioni
+    def login_as(self, c, uid):
+        t = secrets.token_urlsafe(32); now = int(time.time())
+        c.execute('insert into sessions values(?,?,?,?)', (digest(t), uid, now, now))
+        return {'token': t, 'me': self.me(c, uid)}
+
+    def user(self, c, token):
+        now = int(time.time())
+        r = c.execute('select u.*, s.seen from sessions s join users u on u.id=s.user where s.hash=? and s.seen>?', (digest(token or ''), now - SESSION_S)).fetchone()
+        if not r: raise Bad('Accesso scaduto: entra di nuovo.', 401)
+        if now - r['seen'] > 3600: c.execute('update sessions set seen=? where hash=?', (now, digest(token)))
+        return r
+
+    # ---- cosa si vede
+    def stats(self, c, uid):
+        r = c.execute('select count(*) n, sum(case when (p0=:u and winner=0) or (p1=:u and winner=1) then 1 else 0 end) w, sum(winner=-1) d from matches where p0=:u or p1=:u', {'u': uid}).fetchone()
+        w, d = r['w'] or 0, r['d'] or 0
+        return {'played': r['n'], 'won': w, 'drawn': d, 'lost': r['n'] - w - d}
+
+    def matches(self, c, uid, most):
+        out = []
+        for m in c.execute('select m.*, a.username u0, b.username u1, a.name n0, b.name n1 from matches m left join users a on a.id=m.p0 left join users b on b.id=m.p1 where m.p0=:u or m.p1=:u order by m.at desc, m.id desc limit :n', {'u': uid, 'n': most}):
+            i = 0 if m['p0'] == uid else 1
+            out.append({'at': m['at'], 'result': 'patta' if m['winner'] < 0 else ('vinta' if m['winner'] == i else 'persa'), 'foe': m[f'u{1-i}'] or '',
+                'foe_name': m[f'n{1-i}'] or 'Giocatore eliminato', 'turns': m['turns'], 'secs': m['secs'], 'reason': m['reason'], 'rules': json.loads(m['rules'])})
+        return out
+
+    def me(self, c, uid):
+        u = c.execute('select * from users where id=?', (uid,)).fetchone()
+        return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created')} | {
+            'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'decks': len(json.loads(u['decks']))}
+
+    # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
+    OPEN = {'register', 'login', 'forgot', 'reset'}
+
+    def api_register(self, c, d, ip):
+        name, mail, pw = username(d), email(d), password(d)
+        self.limit.hit('reg' + ip, 6, 3600)
+        if c.execute('select 1 from users where username=?', (name,)).fetchone(): raise Bad('Questo nome utente è già preso.')
+        if c.execute('select 1 from users where email=?', (mail,)).fetchone(): raise Bad('C\'è già un account con questa email: entra o recupera la password.')
+        try: uid = c.execute('insert into users(username,email,pw,name,created) values(?,?,?,?,?)', (name, mail, hash_pw(pw), name, int(time.time()))).lastrowid
+        except sqlite3.IntegrityError: raise Bad('Nome utente o email già usati.')
+        out = self.login_as(c, uid)
+        self.send_code(c, {'id': uid, 'username': name}, 'verify', mail)
+        return out
+
+    def api_login(self, c, d, ip):
+        who, pw = text(d, 'who', 120), d.get('password')
+        if not isinstance(pw, str) or len(pw) > 200: raise Bad('Richiesta non valida.')
+        self.limit.hit('ip' + ip, 30, 600); self.limit.hit('who' + who.lower(), 10, 600)
+        u = c.execute('select * from users where username=? or email=?', (who, who)).fetchone()
+        if not check_pw(pw, u['pw'] if u else NOBODY) or not u: raise Bad('Nome utente o password sbagliati.')
+        self.limit.clear('who' + who.lower())
+        return self.login_as(c, u['id'])
+
+    def api_forgot(self, c, d, ip):
+        mail = email(d); self.limit.hit('mail' + ip, 6, 3600); self.limit.hit('mail' + mail.lower(), 3, 3600)
+        u = c.execute('select * from users where email=?', (mail,)).fetchone()
+        if u: self.send_code(c, u, 'reset', u['email'])
+        return {'text': 'Se c\'è un account con questa email, tra poco arriva un codice.'}
+
+    def api_reset(self, c, d, ip):
+        self.limit.hit('reset' + ip, 20, 3600); pw = password(d)
+        u = c.execute('select * from users where email=?', (email(d),)).fetchone()
+        if not u: raise Bad('Codice scaduto: chiedine un altro.')
+        self.use_code(c, u['id'], 'reset', d)
+        c.execute('update users set pw=?, verified=1 where id=?', (hash_pw(pw), u['id']))
+        c.execute('delete from sessions where user=?', (u['id'],))   # fuori tutti, anche chi aveva la password vecchia
+        self.limit.clear('who' + u['username'].lower()); self.limit.clear('who' + u['email'].lower())
+        return self.login_as(c, u['id'])
+
+    def api_me(self, c, d, u): return {'me': self.me(c, u['id'])}
+    def api_logout(self, c, d, u):
+        c.execute('delete from sessions where hash=?', (digest(d['token']),)); return {}
+
+    def api_verify(self, c, d, u):
+        mail = self.use_code(c, u['id'], 'verify', d)
+        try: c.execute('update users set verified=1, email=? where id=?', (mail, u['id']))
+        except sqlite3.IntegrityError: raise Bad('Questa email è già usata da un altro account.')
+        return {'me': self.me(c, u['id'])}
+
+    def api_resend(self, c, d, u):
+        self.limit.hit(f"mailu{u['id']}", 4, 3600); self.send_code(c, u, 'verify', u['email']); return {'text': 'Codice inviato.'}
+
+    def api_update(self, c, d, u):
+        name = text(d, 'name', 16) or u['username']; shown = d.get('shown', [])
+        if not isinstance(shown, list): raise Bad('Richiesta non valida.')
+        c.execute('update users set name=?, bio=?, place=?, favorite=?, shown=? where id=?', (name, text(d, 'bio', 400, True), text(d, 'place', 60),
+            text(d, 'favorite', 60), json.dumps([k for k in PUBLIC if k in shown]), u['id']))
+        return {'me': self.me(c, u['id'])}
+
+    def confirm(self, d, u):
+        self.limit.hit(f"pw{u['id']}", 8, 600)
+        if not isinstance(d.get('old'), str) or not check_pw(d['old'][:200], u['pw']): raise Bad('La password attuale è sbagliata.')
+
+    def api_password(self, c, d, u):
+        pw = password(d); self.confirm(d, u)
+        c.execute('update users set pw=? where id=?', (hash_pw(pw), u['id']))
+        c.execute('delete from sessions where user=? and hash<>?', (u['id'], digest(d['token'])))
+        return {'text': 'Password cambiata. Gli altri dispositivi dovranno entrare di nuovo.'}
+
+    def api_email(self, c, d, u):
+        """L'email nuova vale solo dopo il codice: un errore di battitura non fa perdere l'account."""
+        mail = email(d); self.confirm(d, u); self.limit.hit(f"mailu{u['id']}", 4, 3600)
+        r = c.execute('select id from users where email=?', (mail,)).fetchone()
+        if r and r['id'] != u['id']: raise Bad('Questa email è già usata da un altro account.')
+        self.send_code(c, u, 'verify', mail); return {'text': 'Ti ho mandato un codice alla nuova email.'}
+
+    def api_decks(self, c, d, u): return {'decks': json.loads(u['decks'])}
+    def api_save_decks(self, c, d, u):
+        decks = d.get('decks')
+        if not isinstance(decks, dict) or len(decks) > 200 or not all(isinstance(k, str) and len(k) <= 60 and isinstance(v, list) and len(v) <= 200
+                and all(isinstance(x, str) and len(x) <= 20 for x in v) for k, v in decks.items()): raise Bad('Mazzi non validi.')
+        c.execute('update users set decks=? where id=?', (json.dumps(decks, ensure_ascii=False), u['id'])); return {'text': f'Mazzi salvati: {len(decks)}.'}
+
+    def api_matches(self, c, d, u): return {'matches': self.matches(c, u['id'], 50)}
+
+    def api_profile(self, c, d, u):
+        r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
+        if not r: raise Bad('Giocatore non trovato.')
+        show = json.loads(r['shown']); out = {'username': r['username'], 'name': r['name'], 'created': r['created']}
+        for k in ('bio', 'place', 'favorite'):
+            if k in show: out[k] = r[k]
+        if 'stats' in show: out['stats'] = self.stats(c, r['id'])
+        if 'matches' in show: out['matches'] = [{k: m[k] for k in ('at', 'result', 'foe_name', 'turns')} for m in self.matches(c, r['id'], 10)]
+        return {'profile': out}
+
+    def api_export(self, c, d, u):
+        return {'dump': {'formato': 'treasure-rush-account-1', 'esportato': int(time.time()), 'profilo': self.me(c, u['id']),
+            'mazzi': json.loads(u['decks']), 'partite': self.matches(c, u['id'], -1),
+            'accessi': [dict(r) for r in c.execute('select created, seen from sessions where user=?', (u['id'],))]}}
+
+    def api_delete(self, c, d, u):
+        self.confirm(d, u); c.execute('delete from users where id=?', (u['id'],)); return {'text': 'Account eliminato.'}
+
+    def api_ticket(self, c, d, u):
+        """Biglietto usa e getta: il server di gioco riceve questo, mai la chiave di accesso."""
+        t = secrets.token_urlsafe(24); now = time.time()
+        with self.lock:
+            self.tickets = {k: v for k, v in self.tickets.items() if v[1] > now}
+            self.tickets[digest(t)] = (u['id'], now + TICKET_S)
+        return {'ticket': t}
+
+    # ---- richieste del server di gioco
+    def internal_ticket(self, c, d):
+        with self.lock: v = self.tickets.pop(digest(text(d, 'ticket', 100)), None)
+        u = c.execute('select id, username, name from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
+        if not u: raise Bad('Accesso non valido: entra di nuovo nel tuo account.')
+        return dict(u)
+
+    def internal_match(self, c, d):
+        ids = [d['p0'], d['p1']]
+        if not all(isinstance(d[k], int) for k in ('p0', 'p1', 'winner', 'turns', 'secs')) or d['winner'] not in (-1, 0, 1): raise Bad('Partita non valida.')
+        ids = [i if c.execute('select 1 from users where id=?', (i,)).fetchone() else None for i in ids]
+        c.execute('insert into matches(at,p0,p1,winner,turns,secs,reason,rules) values(?,?,?,?,?,?,?,?)', (int(time.time()), *ids, d['winner'], d['turns'], d['secs'], text(d, 'reason', 20), json.dumps(d.get('rules', {}))))
+        return {}
+
+    def run(self, path, d, ip, key):
+        c = self.db()
+        try:
+            part = path.strip('/').split('/')
+            if len(part) != 2 or not re.fullmatch('[a-z_]+', part[1]): raise Bad('Non trovato.', 404)
+            fn = getattr(self, f'{part[0]}_{part[1]}', None) if part[0] in ('api', 'internal') else None
+            if fn is None: raise Bad('Non trovato.', 404)
+            if part[0] == 'internal':
+                if not self.key or not hmac.compare_digest(key.encode(), self.key.encode()): raise Bad('Non trovato.', 404)
+                out = fn(c, d)
+            elif part[1] in self.OPEN: out = fn(c, d, ip)
+            else: out = fn(c, d, self.user(c, text(d, 'token', 100)))
+            c.commit(); return 200, out
+        except Bad as e: c.rollback(); return e.code, {'error': str(e)}
+        finally: c.close()
+
+
+def handler(app, origins):
+    class H(BaseHTTPRequestHandler):
+        timeout = 15
+        def log_message(self, *a): pass      # niente indirizzi IP nei registri
+        def reply(self, code, out):
+            raw = json.dumps(out, ensure_ascii=False).encode()
+            self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(raw)))
+            self.send_header('Cache-Control', 'no-store'); self.send_header('X-Content-Type-Options', 'nosniff')
+            if self.headers.get('Origin') in origins:
+                self.send_header('Access-Control-Allow-Origin', self.headers['Origin']); self.send_header('Vary', 'Origin')
+                self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+            self.end_headers(); self.wfile.write(raw)
+        def do_OPTIONS(self): self.reply(200, {})
+        def do_POST(self):
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                if not 0 <= n <= MAX_BODY: self.close_connection = True; return self.reply(413, {'error': 'Richiesta troppo grande.'})
+                d = json.loads(self.rfile.read(n) or b'{}')
+                if not isinstance(d, dict): raise ValueError
+            except ValueError: return self.reply(400, {'error': 'Richiesta non valida.'})
+            try: self.reply(*app.run(self.path, d, self.headers.get('X-Real-IP') or self.client_address[0], self.headers.get('X-Key', '')))
+            except Exception: traceback.print_exc(); self.reply(500, {'error': 'Errore del server: riprova tra poco.'})
+    return H
+
+
+if __name__ == '__main__':
+    a = argparse.ArgumentParser(); a.add_argument('--port', type=int, default=8788); a.add_argument('--db', default='account.db'); a.add_argument('--mail-dir')
+    a = a.parse_args()
+    srv = ThreadingHTTPServer(('127.0.0.1', a.port), handler(App(a.db, a.mail_dir), os.environ.get('WEB_ORIGIN', '').split())); srv.daemon_threads = True
+    print('Account in ascolto su', a.port, flush=True); srv.serve_forever()

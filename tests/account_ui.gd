@@ -1,0 +1,213 @@
+## Prova account e partite: schermate, biglietti, risultati salvati. Servono i due server locali (vedi deploy/test.sh).
+## godot --path . --script res://tests/account_ui.gd -- --server=ws://127.0.0.1:8791 --account=http://127.0.0.1:8792/api --mail=<cartella> [--touch] [<immagini>]
+extends SceneTree
+
+const Net := preload("res://net/client.gd")
+const DB := preload("res://core/card_db.gd")
+
+var bad := 0
+var shots := ""
+var mails := ""
+var main
+var tag := "%d" % (OS.get_process_id() % 100000)
+
+
+func _initialize() -> void:
+	root.unfocusable = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mail="):
+			mails = a.trim_prefix("--mail=")
+		elif not a.begins_with("--"):
+			shots = a
+	_run()
+
+
+func ok(good: bool, what: String) -> void:
+	print(("OK       " if good else "FALLITO  ") + what)
+	if not good:
+		bad += 1
+
+
+func until(cond: Callable, secs := 12.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not cond.call():
+		if Time.get_ticks_msec() - t0 > secs * 1000:
+			return false
+		await process_frame
+	return true
+
+
+func shot(name: String) -> void:
+	if shots != "":
+		await create_timer(0.3).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [shots, name])
+
+
+func press(text: String) -> void:
+	for b in main.screen.find_children("*", "Button", true, false):
+		if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			b.pressed.emit()
+			return
+	ok(false, "manca il pulsante " + text)
+
+
+func fill(v: Dictionary) -> void:
+	for k in v:
+		main.screen.f[k].text = v[k]
+
+
+func done() -> bool:
+	return await until(func(): return not main.screen.busy)
+
+
+func code(mail: String) -> String:
+	return FileAccess.get_file_as_string("%s/%s.txt" % [mails, mail]).split("è:")[1].strip_edges().left(6)
+
+
+func fits(what: String) -> void:
+	await process_frame
+	await process_frame
+	var r: Rect2 = main.screen.get_children().filter(func(c): return c is PanelContainer)[0].get_global_rect()
+	ok(Rect2(0, 0, 1920, 1080).encloses(r), "%s sta nello schermo %s" % [what, r])
+
+
+func _run() -> void:
+	await process_frame
+	var Main = load("res://ui/main.gd")
+	Main.profile = "user://online_test_account_%s.cfg" % tag
+	load("res://ui/settings.gd").file = "user://impostazioni_test_%s.cfg" % tag
+	load("res://ui/updater.gd").source = "no"
+	load("res://net/account.gd").file = "user://account_test_%s.cfg" % tag
+	DB.user_file = "user://mazzi_test_%s.json" % tag
+	main = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	await fits("menu")
+	await shot("menu")
+	var acc = main.account
+	var user := "Gio" + tag
+	var mail := "g%s@prova.it" % tag
+	press("Gioca online")
+	await process_frame
+	ok(main.screen.page == "login" and "serve un account" in main.screen.status.text, "senza account si va all'accesso")
+	await fits("accesso")
+	await shot("accesso")
+	press("Crea un account")
+	fill({"username": user, "email": mail, "password": "segretissima", "again": "diversa"})
+	press("Crea l'account")
+	ok("diverse" in main.screen.status.text, "password ripetuta male")
+	await shot("registrazione")
+	fill({"again": "segretissima"})
+	press("Crea l'account")
+	ok(await until(func(): return main.in_lobby and "lobby" in main.screen), "registrato, si passa subito al gioco online")
+	ok(acc.inside() and main.screen.who.text == user and not main.screen.who.editable, "in partita vale il nome dell'account")
+
+	# Il secondo giocatore, senza grafica
+	var acc2 = load("res://net/account.gd").new()
+	acc2.url = load("res://net/account.gd").server_url()
+	var other := await _login(acc2, "Altro" + tag)
+	ok(other, "secondo account")
+	var foe := Net.new()
+	foe.url = Net.server_url()
+	root.add_child(foe)
+	var deck: Array = DB.all_decks().values()[0]
+	var state := {"error": "", "started": false}
+	foe.failed.connect(func(t): state.error = t)
+	foe.started.connect(func(_i): state.started = true)
+	foe.enter({"t": "create", "name": "Furbo", "deck": deck, "rules": {}, "vis": "hidden"})
+	await until(func(): return state.error != "")
+	ok("serve un account" in state.error, "il server rifiuta chi non ha un account: " + state.error)
+	state.error = ""
+	foe.enter({"t": "create", "name": "Furbo", "deck": deck, "rules": {}, "vis": "hidden", "ticket": "inventato"})
+	await until(func(): return state.error != "")
+	ok("Accesso non valido" in state.error, "biglietto falso")
+	main.screen.show_page("create")
+	main.screen._create()
+	ok(await until(func(): return main.screen.page == "room"), "stanza creata")
+	var room: String = main.screen.code_label.text
+	state.error = ""
+	foe.enter({"t": "join", "code": room, "deck": deck, "ticket": (await acc.ask("ticket")).ticket})
+	await until(func(): return state.error != "")
+	ok("è tua" in state.error, "non si gioca contro se stessi")
+	foe.enter({"t": "join", "code": room, "name": "Furbo", "deck": deck, "ticket": (await acc2.ask("ticket")).ticket})
+	ok(await until(func(): return state.started and "duel" in main.screen), "partita iniziata")
+	ok(main.screen.foe_name == "Altro" + tag, "il nome lo decide l'account: " + str(main.screen.foe_name))
+	await create_timer(1.0).timeout
+	foe.leave()
+	var won := false
+	for i in 20:
+		var r: Dictionary = await acc.ask("matches")
+		won = r.matches.size() == 1 and r.matches[0].result == "vinta" and r.matches[0].reason == "abbandono" and r.matches[0].foe == "Altro" + tag
+		if won:
+			break
+		await create_timer(0.3).timeout
+	ok(won, "risultato salvato nell'account")
+
+	main.show_account()
+	ok(await until(func(): return main.screen.page == "profile"), "profilo")
+	ok(acc.me.stats.won == 1, "statistiche")
+	await fits("profilo")
+	await shot("profilo")
+	fill({"code": code(mail)})
+	press("Conferma")
+	await until(func(): return acc.me.verified)
+	ok(acc.me.verified, "email confermata")
+	fill({"name": "Il Grande Gio", "place": "Verona", "favorite": "Judas", "bio": "Gioco solo Blu.\nSfidatemi!"})
+	press("Salva il profilo")
+	await done()
+	ok(acc.me.name == "Il Grande Gio" and acc.me.bio.contains("\n"), "profilo salvato")
+	press("Partite")
+	await done()
+	await fits("partite")
+	await shot("partite")
+	fill({"search": user})
+	press("Vedi il profilo")
+	await done()
+	ok(main.screen.page == "other", "profilo pubblico")
+	await shot("pubblico")
+
+	DB.save_user_decks({"Mio": deck})
+	press("Sicurezza e dati")
+	await fits("sicurezza")
+	await shot("sicurezza")
+	press("Salva i mazzi nell'account")
+	await until(func(): return "salvati" in main.screen.status.text)
+	DB.save_user_decks({})
+	main.screen.load_decks()
+	await until(func(): return "aggiunti" in main.screen.status.text)
+	ok(DB.user_decks().get("Mio") == deck, "mazzi ripresi dall'account")
+	var dump: Dictionary = (await acc.ask("export")).dump
+	ok(dump.mazzi.has("Mio") and dump.partite.size() == 1, "esportazione")
+
+	await acc.leave()
+	main.show_account()
+	press("Ho dimenticato la password")
+	fill({"email": mail})
+	press("Mandami un codice")
+	await until(func(): return main.screen.page == "reset")
+	await create_timer(0.3).timeout
+	fill({"code": code(mail), "password": "tuttanuova"})
+	press("Cambia password ed entra")
+	ok(await until(func(): return main.screen.page == "profile"), "password recuperata con l'email")
+	press("Sicurezza e dati")
+	fill({"old": "tuttanuova"})
+	main.screen._delete()
+	await process_frame
+	press("Elimina")
+	ok(await until(func(): return main.screen.page == "login"), "account eliminato")
+	ok(not acc.inside(), "e uscito")
+	for x in [Main.profile, load("res://ui/settings.gd").file, load("res://net/account.gd").file, DB.user_file]:
+		DirAccess.remove_absolute(x)
+	print("account: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)
+	quit(1 if bad > 0 else 0)
+
+
+func _login(a, name: String) -> bool:
+	root.add_child(a)
+	a.token = ""
+	a.file = "user://account_test_%s.cfg" % tag
+	var keep := FileAccess.get_file_as_string(a.file)
+	var r: Dictionary = await a.ask("register", {"username": name, "email": name + "@prova.it", "password": "password2"})
+	FileAccess.open(a.file, FileAccess.WRITE).store_string(keep)
+	return not r.has("error")

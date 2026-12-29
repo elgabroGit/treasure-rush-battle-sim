@@ -57,6 +57,9 @@ func setup(menu) -> void:
 	var you := _hbox(top, 40)
 	who = main._field(you, "Il tuo nome", "Ospite", 16)
 	who.text = main.nick
+	if main.account.on():  # il nome e' quello dell'account
+		who.editable = false
+		who.text = main.account.me.get("name", "...")
 	who.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main._option(you, "Il tuo mazzo", "mine", DB.all_decks().keys())
 	var bar := _hbox(top, 14)
@@ -198,9 +201,18 @@ func _go(first: Dictionary) -> bool:
 	if err != "":
 		status.text = err
 		return false
-	main.save_nick(who.text.strip_edges())
 	busy = true
 	status.text = "Mi collego..."
+	if main.account.on():
+		var r: Dictionary = await main.account.ask("ticket")
+		if not is_inside_tree():
+			return false
+		if r.has("error"):
+			_on_fail(r.error)
+			return false
+		first.ticket = r.ticket
+	else:
+		main.save_nick(who.text.strip_edges())
 	first.merge({"name": main.nick, "deck": deck})
 	net.enter(first)
 	return true
@@ -218,8 +230,10 @@ func _join() -> void:
 
 func _ask(id: int) -> void:
 	for r in lobby.rooms:
-		if r.id == id and _go({"t": "knock", "id": id}):
-			target = r
+		if r.id == id:
+			if await _go({"t": "knock", "id": id}):
+				target = r
+			return
 
 
 func _on_room(c: String) -> void:

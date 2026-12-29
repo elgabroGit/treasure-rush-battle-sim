@@ -464,6 +464,11 @@ func _export() -> void:
 func _import() -> void:
 	if not await _can_leave():
 		return
+	if OS.has_feature("web"):  # il browser non fa leggere gli appunti: ci pensa la sua finestra
+		var typed: Variant = JavaScriptBridge.eval("prompt('Incolla il codice del mazzo ricevuto')")
+		if typed is String and typed.strip_edges() != "":
+			import_code(typed.left(5000))
+		return
 	var field := LineEdit.new()
 	field.placeholder_text = "TR1...."
 	field.custom_minimum_size = Vector2(700, 48)

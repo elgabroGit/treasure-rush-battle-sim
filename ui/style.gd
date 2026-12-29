@@ -16,7 +16,7 @@ const BOLD_FONT := preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 ## Telefono o tablet: comandi piu' grandi e lettura delle carte tenendo premuto.
 ## Sul PC si prova con "-- --touch".
 static func touch() -> bool:
-	return OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or "--touch" in OS.get_cmdline_user_args()
 
 
 ## Misura per il mouse o per le dita.

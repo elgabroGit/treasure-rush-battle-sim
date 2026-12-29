@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Pagina del gioco nel browser. Godot riempie le parti con il dollaro durante l'esportazione. -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#02040f">
+<title>Treasure Rush</title>
+<meta name="description" content="Treasure Rush: duelli di carte contro il computer e online, direttamente nel browser.">
+<meta property="og:title" content="Treasure Rush">
+<meta property="og:description" content="Duelli di carte contro il computer e online, direttamente nel browser.">
+$GODOT_HEAD_INCLUDE
+<style>
+@font-face { font-family: Metal; src: url(titolo.ttf); font-display: block; }
+@font-face { font-family: Testo; src: url(testo.ttf); }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #02040f; color: #dfe8ff; font: 18px Testo, sans-serif; }
+#canvas { display: block; position: absolute; inset: 0; outline: none; touch-action: none; }
+#avvio { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; text-align: center; padding: 16px; box-sizing: border-box;
+  background: radial-gradient(circle at 25% 65%, #0a2a7a88, transparent 55%), radial-gradient(circle at 78% 28%, #2a1068aa, transparent 50%), #02040f; transition: opacity .5s; }
+h1 { font: 400 clamp(48px, 13vw, 190px)/1 Metal, serif; margin: 0; background: linear-gradient(#ccf5ff 20%, #145cff 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+button { font: inherit; font-size: 26px; padding: 16px 70px; color: #fff1c9; background: #12142f; border: 2px solid #ffc64d; border-radius: 10px; cursor: pointer; box-shadow: 0 0 18px #ffc64d55; }
+button:hover { background: #40300f; }
+#barra { width: min(420px, 80vw); height: 10px; border: 1px solid #29d9ff88; border-radius: 6px; overflow: hidden; }
+#barra div { height: 100%; width: 0; background: linear-gradient(90deg, #145cff, #b06bff); }
+#stato { min-height: 1.4em; margin: 0; }
+small, a { color: #8fa3d6; }
+[hidden] { display: none !important; }
+#gira { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: #02040fee; font-size: 24px; text-align: center; }
+@media (orientation: portrait) and (pointer: coarse) { #gira.attivo { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1">Il tuo browser non può mostrare il gioco.</canvas>
+<div id="avvio">
+  <h1>Treasure Rush</h1>
+  <button id="gioca">Gioca</button>
+  <div id="barra" hidden><div></div></div>
+  <p id="stato"></p>
+  <small>Su Windows e Android puoi anche <a href="https://github.com/elgabroGit/treasure-rush-battle-sim/releases/latest">scaricare il gioco</a>. <a href="privacy.html">I tuoi dati</a></small>
+</div>
+<div id="gira">Gira il telefono in orizzontale</div>
+<script src="$GODOT_URL"></script>
+<script>
+const CONFIG = $GODOT_CONFIG;
+const $ = id => document.getElementById(id);
+// Lettori della musica, usati da ui/web_deck.gd. Safari li sblocca solo se partono da un clic.
+const SILENZIO = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+const lettori = [window.trDeck0 = new Audio(), window.trDeck1 = new Audio()];
+let sospesi = [];
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { sospesi = lettori.filter(a => !a.paused); sospesi.forEach(a => a.pause()); }
+  else { sospesi.forEach(a => a.play().catch(() => {})); sospesi = []; }
+});
+
+function errore(testo) {
+  $('stato').textContent = testo;
+  $('barra').hidden = true;
+  $('gioca').hidden = false;
+  $('gioca').textContent = 'Riprova';
+  $('gioca').onclick = () => location.reload();
+}
+
+$('gioca').onclick = async () => {
+  for (const a of lettori) { a.src = SILENZIO; a.play().catch(() => {}); }
+  $('gioca').hidden = true;
+  $('barra').hidden = false;
+  $('stato').textContent = 'Carico...';
+  if (matchMedia('(pointer: coarse)').matches) {
+    $('gira').className = 'attivo';
+    try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) {}
+  }
+  const mancano = Engine.getMissingFeatures({ threads: false });
+  if (mancano.length) return errore('Questo browser non può far girare il gioco: ' + mancano.join(', '));
+  try {
+    await new Engine(CONFIG).startGame({ onProgress: (fatto, tot) => {
+      if (tot > 0) {
+        $('barra').firstElementChild.style.width = 100 * fatto / tot + '%';
+        $('stato').textContent = fatto < tot ? `Carico... ${Math.round(fatto / 1e6)} di ${Math.round(tot / 1e6)} MB` : 'Ci siamo quasi...';
+      }
+    } });
+    $('avvio').style.opacity = 0;
+    setTimeout(() => $('avvio').remove(), 500);
+  } catch (e) { console.error(e); errore('Il gioco non è partito. Controlla la connessione e riprova.'); }
+};
+</script>
+</body>
+</html>

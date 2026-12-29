@@ -7,3 +7,5 @@ deploy/
 
 # Vecchie musiche di Yu-Gi-Oh! Forbidden Memories: solo in locale, non si usano piu
 assets/audio/music/
+
+__pycache__/

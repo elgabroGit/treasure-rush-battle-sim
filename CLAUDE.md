@@ -1,6 +1,6 @@
 # Treasure Rush - Simulatore di duelli
 
-Gioco di carte in Godot 4.8 (GDScript, GL Compatibility): duelli contro l'IA e online, su Windows e Android.
+Gioco di carte in Godot 4.8 (GDScript, GL Compatibility): duelli contro l'IA e online, su Windows, Android e browser.
 Rispondi in **italiano**, con parole semplici: l'utente conosce bene il gioco e sta imparando come è fatto il codice.
 
 Prima di lavorare leggi quello che serve:
@@ -23,6 +23,8 @@ Prima di lavorare leggi quello che serve:
 - `ui/intro.gd` (avvio al posto del logo di Godot; le formule di `shaders/intro.gdshader` vanno tenute uguali a `nebula`), `ui/options.gd` (finestra Opzioni) e `ui/settings.gd` (volumi ed effetti grafici in `user://impostazioni.cfg`). Un effetto spento usa lo shader `*_lite` con gli stessi parametri.
 - `ui/playlist.gd`: le canzoni e quando suonano. `ui/audio.gd` le fa partire, `ui/songs.gd` è la pagina delle Opzioni per ascoltarle e spegnerle.
 - `ui/updater.gd`: cerca la versione nuova nelle Release di GitHub. Numero di versione e repository stanno in `data/version.json`.
+- `account/server.py`: registrazione, accesso, profili, mazzi e storico (Python senza dipendenze, SQLite). `net/account.gd` ci parla dal gioco, `ui/account.gd` è la schermata. Il server di gioco riceve un biglietto usa e getta e registra i risultati.
+- `web/index.html`: pagina del gioco nel browser. Lì la musica passa da `ui/web_deck.gd` e le canzoni non stanno nel pacchetto.
 - `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 
@@ -35,6 +37,6 @@ Prima di lavorare leggi quello che serve:
 - Mai `free()` su pulsanti o carte mentre gestiscono un clic: usa `hide()` e `queue_free()`. Ha già causato un crash.
 - Le lambda di GDScript copiano le variabili locali: per modificarle da dentro usa un Dictionary.
 - I test aprono finestre vere: se l'utente cambia finestra possono perdere un clic. Usa `--audio-driver Dummy`.
-- I test non devono scrivere nei file dell'utente: `DB.user_file`, `profile` di `ui/main.gd` e `file` di `ui/settings.gd` si possono deviare. `source = "no"` in `ui/updater.gd` spegne la ricerca di aggiornamenti.
+- I test non devono scrivere nei file dell'utente: `DB.user_file`, `profile` di `ui/main.gd` e `file` di `ui/settings.gd` si possono deviare. `file` di `net/account.gd` pure. `source = "no"` in `ui/updater.gd` spegne la ricerca di aggiornamenti.
 - L'utente può avere l'editor di Godot aperto: non chiuderlo.
 - Non mostrare mai le password in `deploy/android/` e non mettere `ControlMaster` in `~/.ssh/config`.
