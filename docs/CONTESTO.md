@@ -20,10 +20,11 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Browser**: `treasurerushgame.elgabroweb.it`, stesso gioco e stesso online.
 - **Account** (dalla 1.4, obbligatori solo per l'online): nome utente, email, password; recupero via email, profilo con campi da mostrare o no, storico delle partite, mazzi da portare su altri dispositivi, esportazione ed eliminazione dei dati.
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
-- **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file, pensato anche per chi vuole fare altri giochi di carte.
+- **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.5), che giocano insieme.
 
 ## Decisioni dell'utente
+- Il progetto è un proof of concept: illustrazioni e canzoni attuali sono provvisorie e verranno sostituite più avanti.
 - Il passo del segnalino aumenta di 1 ogni 10 turni.
 - Oltre 10 Token si mostra "18 × gemma" invece delle singole gemme.
 - Il Delfino chiede se riordinare le proprie carte, quelle avversarie o nessuna.
