@@ -12,11 +12,14 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Editor dei mazzi: i mazzi di base non si modificano, quelli del giocatore stanno in `user://mazzi.json`. Codici da copiare e importare, statistiche. Massimo 3 copie per carta, **1 per le Bianche**.
 - Carte giocabili con clic o trascinamento, anche per il riordino del Delfino.
 - Attacchi su slot vuoto che crescono col Valore: fino a 10, 11-20, 21-98, 99 o più (effetto cosmico).
-- Tre musiche di battaglia a rotazione, più menu ed editor. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
+- **Canzoni dell'utente** (18, fatte con Suno, in `assets/audio/songs/`): menu, editor, battaglia, quasi vittoria, quasi sconfitta, fine partita. Dalle Opzioni si ascoltano e si spengono una per una. Elenco e regole in `ui/playlist.gd`. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
 - **Vista 3D** del tavolo, con un pulsante durante il duello (anche online). La scelta viene ricordata.
 - **Modalità esperto** dal menu: regole libere contro l'IA, "Controlla carte e motore" (dati delle carte e 200 partite casuali) e modalità debug: carte avversarie visibili, Token, segnalino e carte modificabili, spiegazione di ogni Valore, controlli a ogni mossa.
+- **Avvio**: al posto del logo di Godot, titolo grande con uno swoosh sul vuoto cosmico che da blu diventa viola. Nel menu quattro carte a caso, una per colore.
+- **Opzioni** dal menu e durante il duello: volumi, muto, vista 3D ed effetti grafici da spegnere sui dispositivi deboli.
+- **Aggiornamenti**: il menu avvisa quando c'è una versione nuova su GitHub (`elgabroGit/treasure-rush-battle-sim`, pubblico). Su Windows si scarica e si installa da sola, su Android si apre il download dell'APK. Si pubblica con `deploy/pubblica-gioco.sh`.
 - Online su `treasure.elgabroweb.it`: stanze aperte (con richiesta all'host), solo su invito, nascoste. 90 secondi per mossa, 2 minuti per rientrare, rivincita.
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.2), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.3), che giocano insieme.
 
 ## Decisioni dell'utente
 - Il passo del segnalino aumenta di 1 ogni 10 turni.
@@ -26,13 +29,15 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Una sola copia per ogni carta Bianca.
 - Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino.
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
-- Le musiche in `assets/audio/music/` sono di Yu-Gi-Oh! Forbidden Memories: restano solo in locale, fuori da git, e l'utente vuole rifarle. Gli altri suoni vanno bene.
+- Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
+- Dopo un tema di battaglia non parte mai la sua variante. Musica di tensione sotto il 25% dei passi rimanenti.
 
 ## Cose in sospeso
 Da verificare:
 - **Vista 3D su un telefono vero**: provata solo sul PC in modalità telefono. Guardare la fluidità.
 - La scelta sul tavolo di Formicidae, Fisk e Canguro funziona online solo dopo aver aggiornato il server; fino ad allora compare il vecchio elenco. `PROTOCOL` non è cambiato.
 - **Android su un telefono vero**: non risulta ancora provato. Guardare fluidità, leggibilità, audio. La schermata online nuova è stata provata solo in modalità telefono sul PC (`-- --touch`).
+- **Su un telefono vero** anche: Opzioni, effetti spenti e aggiornamento dell'APK.
 - "Chiedi di giocare" in un test non è partito una volta, mentre altre stanze si aprivano e chiudevano. Non si è ripetuto in 6 prove: causa sconosciuta.
 
 Domande senza risposta dell'utente:
@@ -50,7 +55,7 @@ Proposte non ancora decise:
 - Potenziamenti dello Shop.
 - Riportare nel regolamento dell'app le regole nate qui: aumento del passo e limiti di copie.
 
-Prima di pubblicare davvero il gioco: le musiche vengono da YouTube (`assets/audio/music/sources.tsv`) e serve averne i diritti. Per evitare l'avviso di Windows la strada consigliata era il Microsoft Store; per giocare tra amici non serve firmare.
+Prima di pubblicare davvero il gioco: controllare che il piano Suno con cui sono state create le canzoni permetta l'uso commerciale. Per evitare l'avviso di Windows la strada consigliata era il Microsoft Store; per giocare tra amici non serve firmare.
 
 Osservazione dalle simulazioni: tra mazzi di un solo colore, chi ha il vantaggio vince l'88-100% delle partite.
 

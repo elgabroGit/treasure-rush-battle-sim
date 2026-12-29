@@ -122,6 +122,8 @@ func _on_card(at: Vector2) -> bool:
 
 
 func _send(to: SubViewport, e: InputEvent) -> void:
+	if not to.is_inside_tree():  # la vista si sta chiudendo
+		return
 	if not inside.has(to):
 		inside[to] = true
 		to.notify_mouse_entered()

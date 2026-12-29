@@ -13,10 +13,16 @@ Serve Windows 10 o 11 a 64 bit. Si gioca contro il computer
 o contro un amico via internet.
 
 SU ANDROID
-Fatti mandare TreasureRush.apk, aprilo dal telefono e consenti l'installazione
+Scarica TreasureRush.apk, aprilo dal telefono e consenti l'installazione
 quando te lo chiede. Android avvisa perché non arriva dal Play Store: procedi
-solo se l'hai ricevuto direttamente da chi l'ha fatto.
+solo se arriva da chi l'ha fatto.
 Chi gioca da telefono e chi gioca da PC possono sfidarsi online.
+
+
+AGGIORNAMENTI
+Quando esce una versione nuova compare un avviso nel menu: premi "Aggiorna".
+Su Windows si scarica e si installa da sola, su Android si apre il download.
+I mazzi e le opzioni restano.
 
 
 GIOCARE ONLINE
@@ -32,7 +38,7 @@ GIOCARE ONLINE
 Hai 90 secondi per ogni mossa: dopo tre mosse scadute di fila perdi.
 Se cade la linea il gioco prova a rientrare da solo per circa due minuti.
 Se chiudi il gioco o premi "Abbandona" vince l'altro.
-Se dice che hai una versione diversa, fatti mandare l'ultima.
+Se dice che hai una versione diversa, aggiorna il gioco dal menu.
 
 
 COME SI GIOCA
@@ -77,5 +83,7 @@ CONSIGLI
   colore il vantaggio decide quasi tutto.
 - In basso a destra puoi velocizzare le animazioni.
 - Sempre in basso a destra, "Vista 3D" inclina il tavolo verso di te.
+- "Opzioni", nel menu e durante il duello, regola i volumi e ti fa scegliere quali
+  canzoni sentire. Se il gioco va a scatti, da lì puoi spegnere gli effetti grafici.
 - "Modalità esperto", nel menu, ti fa cambiare liberamente Token, passi e
   altre regole contro il computer.

@@ -1,0 +1,149 @@
+## Prova le canzoni: rotazione, musica di tensione, anteprime e canzoni spente.
+## godot --path . --script res://tests/songs_ui.gd [-- --touch] [<cartella per le immagini>]
+extends SceneTree
+
+var bad := 0
+var shots := ""
+
+
+func _initialize() -> void:
+	root.unfocusable = true
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--"):
+			shots = a
+	_run()
+
+
+func ok(good: bool, what: String) -> void:
+	print(("OK       " if good else "FALLITO  ") + what)
+	if not good:
+		bad += 1
+
+
+func wait(t: float) -> void:
+	await create_timer(t).timeout
+
+
+func click(c: Control) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = c.get_global_rect().get_center()
+		e.global_position = e.position
+		root.push_input(e, true)
+		await process_frame
+	await wait(0.1)
+
+
+func shot(name: String) -> void:
+	if shots != "":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [shots, name])
+
+
+func _run() -> void:
+	await process_frame
+	var Main = load("res://ui/main.gd")
+	Main.profile = "user://online_test_nessuno.cfg"
+	var Settings = load("res://ui/settings.gd")
+	Settings.file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
+	load("res://ui/updater.gd").source = "no"
+	var P = load("res://ui/playlist.gd")
+	var Audio = load("res://ui/audio.gd")
+
+	var total := 0
+	for g in P.GROUPS:
+		for s in P.GROUPS[g][2]:
+			total += 1
+			ok(P.stream(s) != null and P.stream(s).get_length() > 5.0, "canzone " + s)
+	ok(total == 18, "18 canzoni")
+	var song := ""
+	var seen := {}
+	var clean := true
+	for i in 400:
+		var n: String = P.next("battle", song)
+		clean = clean and (song == "" or P.info(n)[1] != P.info(song)[1])
+		seen[n] = true
+		song = n
+	ok(clean and seen.size() == 6, "mai due versioni dello stesso tema di fila, e si sentono tutte")
+	for s in ["Battle_2", "Battle_2_var", "Battle_3", "Battle_3_var"]:
+		P.set_on(s, false)
+	ok(P.next("battle", "Battle_1") == "Battle_1_var", "se resta un tema solo si alternano le versioni")
+	P.set_on("Battle_1", false)
+	ok(P.next("battle", "Battle_1_var") == "Battle_1_var", "una sola accesa si ripete")
+	P.set_on("Battle_1_var", false)
+	ok(P.next("battle", "") == "", "tutte spente: silenzio")
+	for s in P.GROUPS.battle[2]:
+		P.set_on(s, true)
+	var moods := []
+	for pair in [[0, 3], [1, 3], [2, 3], [-2, 3], [1, 2], [0, 1], [3, 5], [-3, 5], [2, 4], [6, 10], [5, 10]]:
+		moods.append(P.duel_group(pair[0], pair[1]))
+	ok(moods == ["battle", "battle", "winning", "losing", "winning", "battle", "winning", "losing", "battle", "winning", "battle"], "musica secondo i passi: %s" % [moods])
+
+	var main = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	await wait(0.4)
+	var a = Audio.me
+	ok(a.now.begins_with("MainMenu") and a.decks[a.live].playing, "nel menu suona " + a.now)
+	var Options = load("res://ui/options.gd")
+	Options.open(main, false, func(_on): pass)
+	var o = main.get_child(main.get_child_count() - 1)
+	await wait(0.2)
+	await shot("opzioni")
+	ok(Rect2(0, 0, 1920, 1080).encloses(o.get_child(0).get_global_rect()), "le Opzioni stanno nello schermo: %s" % o.get_child(0).get_global_rect())
+	await click(o.songs_btn)
+	var page = o.songs
+	ok(page != null and page.listen.size() == 18, "si apre la pagina delle canzoni")
+	ok(Rect2(0, 0, 1920, 1080).encloses(page.get_child(0).get_global_rect()), "la pagina sta nello schermo: %s" % page.get_child(0).get_global_rect())
+	var before: String = a.now
+	await click(page.listen.Battle_2)
+	ok(a.previewing == "Battle_2" and a.now == "Battle_2" and page.listen.Battle_2.text == "Ferma", "anteprima")
+	await wait(0.5)
+	await shot("canzoni")
+	await click(page.toggles.Battle_2)
+	ok(not P.is_on("Battle_2") and a.now == "Battle_2", "spegnere una canzone non ferma la sua anteprima")
+	await click(page.listen.Battle_1)
+	ok(a.previewing == "Battle_1" and page.listen.Battle_2.text == "Ascolta", "un'anteprima per volta")
+	await click(page.listen.Battle_1)
+	ok(a.previewing == "" and a.now == before and a.decks[a.live].get_playback_position() > 0.2, "torna la musica di prima, da dov'era")
+	a.set_song(before, false)
+	ok(a.now.begins_with("MainMenu") and a.now != before, "spenta quella in corso, parte l'altra")
+	var other: String = a.now
+	a.set_song(other, false)
+	ok(a.now == "", "tutte spente: silenzio")
+	a.set_song(other, true)
+	ok(a.now == other, "riaccesa: riparte")
+	a.set_song(before, true)
+	await click(page.listen.Winning_1)
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.1)
+	ok(not is_instance_valid(page) and is_instance_valid(o) and a.previewing == "" and a.now == other, "Indietro chiude le canzoni, ferma l'anteprima e lascia le Opzioni")
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.1)
+	ok(not is_instance_valid(o), "poi chiude le Opzioni")
+
+	main.start_duel()
+	await wait(0.3)
+	ok(a.track == "battle" and a.now.begins_with("Battle") and a.now != "Battle_2", "nel duello suona " + a.now)
+	var d = main.screen
+	d.duel.marker = -(int(d.duel.rules.goal) - 1)
+	d.on_event("turn", {"turn": 2})
+	ok(a.now.begins_with("Losing"), "a un passo dalla sconfitta: " + a.now)
+	d.duel.marker = 0
+	d.on_event("turn", {"turn": 3})
+	ok(a.now.begins_with("Battle"), "pericolo passato: " + a.now)
+	Audio.finale("victory", "victory")
+	ok(a.now.begins_with("Victory"), "vittoria: " + a.now)
+	a.decks[a.live].stop()
+	a._finished(a.live)
+	ok(a.now.begins_with("Victory") and not a.decks[a.live].playing, "la fanfara non si ripete")
+	a.set_muted("Musica", true)
+	Audio.finale("gameover", "defeat")
+	ok(a.now == "" and a.voices.any(func(v): return v.playing and "defeat" in v.stream.resource_path), "musica spenta: suona l'effetto")
+	a.set_muted("Musica", false)
+	main.show_menu()
+	ok(a.now.begins_with("MainMenu"), "tornando al menu: " + a.now)
+	DirAccess.remove_absolute(Settings.file)
+	print("canzoni: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)
+	quit(1 if bad > 0 else 0)

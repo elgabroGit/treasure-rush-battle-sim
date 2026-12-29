@@ -59,20 +59,73 @@ func my_turn(s) -> void:
 	ok(s.placing, "non tocca mai a noi")
 	await wait(0.6)
 
+func middle(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+func options_of(s: Node) -> Control:
+	for c in s.get_children():
+		if c.get_script() == load("res://ui/options.gd") and not c.is_queued_for_deletion():
+			return c
+	return null
+
+func press(s: Node, text: String) -> void:
+	for b in s.find_children("*", "Button", true, false):
+		if b.text == text and b.is_visible_in_tree():
+			await click(middle(b))
+			await wait(0.1)
+			return
+	ok(false, "manca il pulsante " + text)
+
+## Opzioni dal menu: volumi, muto, effetti; tutto salvato e applicato subito.
+func _options(main) -> void:
+	var Settings = load("res://ui/settings.gd")
+	var Audio = load("res://ui/audio.gd")
+	DirAccess.remove_absolute(Settings.file)
+	await press(main, "Opzioni")
+	var o := options_of(main)
+	ok(o != null, "le Opzioni non si aprono dal menu")
+	await shot("opzioni_menu")
+	ok(Rect2(0, 0, 1920, 1080).encloses(o.get_child(0).get_global_rect()), "Opzioni fuori dallo schermo: %s" % o.get_child(0).get_global_rect())
+	o.sliders.Musica.value = 0.35
+	await click(middle(o.mutes.Musica))
+	var bus := AudioServer.get_bus_index("Musica")
+	ok(AudioServer.is_bus_mute(bus) and is_equal_approx(Audio.me.volume.Musica, 0.35), "muto")
+	await click(middle(o.mutes.Musica))
+	ok(not AudioServer.is_bus_mute(bus), "muto non si toglie")
+	await click(middle(o.mutes.Effetti))
+	var nebula: Shader = load("res://shaders/nebula.gdshader")
+	var full := nebula.code
+	await click(middle(o.switches.sfondo))
+	ok(not Settings.on("sfondo") and nebula.code != full and main.screen.material.shader == nebula, "sfondo leggero")
+	Settings.load_all()  # come a un nuovo avvio
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.file)
+	ok(not Settings.on("sfondo") and Settings.on("scosse") and cfg.get_value("muto", "Effetti") == true and is_equal_approx(cfg.get_value("volume", "Musica"), 0.35), "opzioni non salvate")
+	await click(middle(o.switches.sfondo))
+	ok(nebula.code == full, "sfondo animato non torna")
+	o.mutes.Effetti.button_pressed = true
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	ok(options_of(main) == null and main.screen != null, "Indietro non chiude le Opzioni")
+
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if not a.begins_with("--"):
 			dir = a
 	DB.user_file = "user://mazzi_test_esperto.json"
 	var Main = load("res://ui/main.gd")
-	Main.profile = "user://online_test_esperto.cfg"
+	Main.profile = "user://online_test_esperto_%d.cfg" % OS.get_process_id()
 	DirAccess.remove_absolute(Main.profile)
 	root.mode = Window.MODE_WINDOWED
 	root.mouse_passthrough = true
+	root.unfocusable = true  # le altre finestre di prova non le rubano i clic
 	root.size = Vector2i(1920, 1080)
+	load("res://ui/settings.gd").file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
+	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await shot("menu")
+	await _options(main)
 	main.show_expert()
 	await wait(0.2)
 	# Numeri liberi: clic vero su +
@@ -117,6 +170,35 @@ func _initialize() -> void:
 	ok(s.views[s.duel.sides[1].slots[1]].face, "carta avversaria non visibile")
 	s.panel.hide()
 	await shot("3d_mano")
+	# Opzioni durante il duello: tutto leggero, poi vista e ritorno
+	await press(s, "Opzioni")
+	var o := options_of(s)
+	ok(o != null and o.view.button_pressed, "Opzioni nel duello")
+	await shot("opzioni_duello")
+	await press(o, "Spegni tutti gli effetti")
+	ok(not o._any() and o.all_btn.text.begins_with("Accendi"), "spegni tutti")
+	await click(middle(o.view))
+	await wait(0.2)
+	ok(s.deep == null and not main.three, "vista 3D dalle Opzioni")
+	await click(middle(o.view))
+	await press(o, "Chiudi")
+	ok(options_of(s) == null and s.deep != null and s.placing, "chiusura Opzioni")
+	var before: int = s.fx.get_child_count()
+	s.fx.burst(Vector2(900, 500), Color.WHITE)
+	s.fx.shockwave(Vector2(900, 500))
+	s.fx.shake = 30.0
+	await process_frame
+	ok(s.fx.get_child_count() == before and not s.fx.wave.visible and s.stage.position == Vector2.ZERO, "effetti spenti che partono lo stesso")
+	s.fx.shake = 0.0
+	await wait(0.6)
+	await shot("3d_leggero")
+	s.set_view(false)
+	await wait(0.5)
+	await shot("2d_leggero")
+	s.set_view(true)
+	await wait(0.6)
+	for e in s.Options.Settings.EFFECTS:
+		s.Options.Settings.set_effect(e, true)
 	for p in [Vector2(500, 300), Vector2(960, 540), Vector2(1400, 800)]:
 		ok(s.deep.unproject(s.deep.project(p)).distance_to(p) < 0.5, "andata e ritorno di %s" % p)
 	# Trascina dalla mano a uno slot del tavolo inclinato
@@ -245,7 +327,10 @@ func _initialize() -> void:
 		var b1: Vector2 = s._at(s._slot_pos(0, 2)) + up
 		button(a1, true)
 		await move(a1, b1)
+		var held: bool = s.dragged == foe2
+		var over: Vector2 = s.views[foe2].center()
 		button(b1, false)
+		ok(held and s.swap_done >= 0, "%s: scambio trascinando (presa %s, lasciata a %s)" % [name, held, over])
 		await wait(0.5)
 		await shot("formicidae_" + name)
 		s.answered.emit(0)
@@ -305,5 +390,6 @@ func _initialize() -> void:
 			await wait(2.0)
 			table.sides[x[0]].slots[x[1]] = null
 	DirAccess.remove_absolute(Main.profile)
+	DirAccess.remove_absolute(load("res://ui/settings.gd").file)
 	print("%s esperto: %d controlli, %d falliti" % ["OK" if fails == 0 else "ERRORI", checks, fails])
 	quit(1 if fails > 0 else 0)

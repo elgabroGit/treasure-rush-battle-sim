@@ -5,5 +5,5 @@ build/
 # Istruzioni e script per server e build: solo in locale
 deploy/
 
-# Musiche di Yu-Gi-Oh! Forbidden Memories: solo in locale, saranno rifatte
+# Vecchie musiche di Yu-Gi-Oh! Forbidden Memories: solo in locale, non si usano piu
 assets/audio/music/

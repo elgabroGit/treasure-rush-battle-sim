@@ -1,14 +1,13 @@
-## Suoni e musica. Cerca i file per nome in assets/audio; se mancano usa quelli provvisori
-## in assets/audio/placeholder (generati da tools/make_audio.py).
+## Suoni e musica. Gli effetti si cercano per nome in assets/audio/sfx; se mancano usa quelli sintetizzati
+## in assets/audio/placeholder/sfx (tools/make_audio.py). Le canzoni sono in ui/playlist.gd.
 ## Varianti: clash.ogg, clash_1.ogg, clash_2.ogg... vengono scelte a caso. Elenco in docs/AUDIO.md.
 extends Node
 
-const SETTINGS := "user://impostazioni.cfg"
+const Settings := preload("res://ui/settings.gd")
+const Playlist := preload("res://ui/playlist.gd")
 const EXT := ["ogg", "wav", "mp3"]
-## Nomi dei file del giocatore in assets/audio/music (con _1 ... _5 per averne diversi).
-const TRACKS := {"music_menu": "MainMenu", "music_duel": "Battle", "music_deck": "Deck_selection"}
-## Correzione di volume in dB, per portare i brani tutti a circa -17 LUFS.
-const GAIN := {"Battle_1": -5.6, "Battle_2": -1.5, "Battle_3": -1.5, "MainMenu": -3.9, "Deck_selection": -2.7}
+
+signal preview_changed
 
 static var me: Node = null
 
@@ -16,10 +15,15 @@ var cache := {}
 var voices: Array = []
 var decks: Array = []      # due lettori, per le dissolvenze tra tracce
 var live := 0
-var track := ""
-var last := {}             # ultimo brano suonato per ogni traccia
+var track := ""            # momento del gioco: "menu", "battle"...
+var now := ""              # canzone che si sente
+var once := false          # fine partita: la canzone non si ripete
+var last := {}             # ultima canzone suonata per ogni momento
+var previewing := ""       # canzone in anteprima dalle Opzioni
+var held: Array = ["", 0.0]   # canzone interrotta dall'anteprima e punto in cui era
 var fade: Tween
 var volume := {"Musica": 0.6, "Effetti": 0.8}
+var muted := {"Musica": false, "Effetti": false}   # spenti senza perdere il volume scelto
 
 
 func _ready() -> void:
@@ -29,8 +33,9 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS)
+	cfg.load(Settings.file)
 	for bus in volume:
+		muted[bus] = cfg.get_value("muto", bus, false) == true
 		_apply(bus, float(cfg.get_value("volume", bus, volume[bus])))
 	for i in 14:
 		var v := AudioStreamPlayer.new()
@@ -55,15 +60,18 @@ func _apply(bus: String, v: float) -> void:
 	volume[bus] = v
 	var i := AudioServer.get_bus_index(bus)
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
-	AudioServer.set_bus_mute(i, v <= 0.001)
+	AudioServer.set_bus_mute(i, v <= 0.001 or muted[bus])
 
 
 func set_volume(bus: String, v: float) -> void:
 	_apply(bus, v)
-	var cfg := ConfigFile.new()
-	for b in volume:
-		cfg.set_value("volume", b, volume[b])
-	cfg.save(SETTINGS)
+	Settings.save("volume", bus, v)
+
+
+func set_muted(bus: String, on: bool) -> void:
+	muted[bus] = on
+	_apply(bus, volume[bus])
+	Settings.save("muto", bus, on)
 
 
 func find(folder: String, sound: String) -> Array:
@@ -100,85 +108,106 @@ static func play(sound: String, fallback := "", pitch := 0.05) -> void:
 			return
 
 
-## Passa a una traccia in dissolvenza. Se il file manca, continua quella attuale.
-static func music(sound: String) -> void:
-	if me != null:
-		me._music(sound)
+## Passa alla musica di un momento del gioco (vedi ui/playlist.gd). Se le sue canzoni sono tutte spente c'e' silenzio.
+static func music(group: String) -> void:
+	if me != null and group != me.track:
+		me.track = group
+		me.once = false
+		if me.previewing == "":
+			me._next()
 
 
-static func stop_music() -> void:
-	if me != null and me.track != "":
-		me.track = ""
-		me._crossfade(null)
-
-
-## File di una traccia: prima quelli del giocatore, poi i provvisori.
-func _tracks(sound: String) -> Array:
-	for path in [["music", TRACKS.get(sound, sound)], ["music", sound], ["placeholder/music", sound]]:
-		var found := find(path[0], path[1])
-		if not found.is_empty():
-			return found
-	return []
-
-
-func _music(sound: String) -> void:
-	if sound == track or _tracks(sound).is_empty():
+## Fine partita: una sola canzone, senza ripetere. Se non si puo' sentire suona l'effetto sintetizzato.
+static func finale(group: String, fallback: String) -> void:
+	if me == null:
 		return
-	track = sound
-	_crossfade(_next())
+	me.track = group
+	me.once = true
+	if me.previewing != "":
+		return
+	if me.silent() or Playlist.active(group).is_empty():
+		me._start("")
+		play(fallback, "", 0.0)
+	else:
+		me._next(0.05)
 
 
-## Una traccia a caso tra quelle disponibili, mai due volte di fila la stessa.
-func _next() -> AudioStream:
-	var found := _tracks(track)
-	var fresh := found.filter(func(x): return x != last.get(track))
-	var pick: AudioStream = (fresh if not fresh.is_empty() else found).pick_random()
-	last[track] = pick
-	_loop(pick, found.size() == 1)  # con piu' tracce, a fine brano si passa a un'altra
-	return pick
+func silent() -> bool:
+	return muted.Musica or volume.Musica <= 0.001
+
+
+func _next(time := 1.2) -> void:
+	var song := Playlist.next(track, last.get(track, "")) if track != "" else ""
+	if song != "":
+		last[track] = song
+	_start(song, time)
 
 
 func _finished(deck: int) -> void:
-	if deck == live and track != "":
-		_crossfade(_next())
+	if deck != live:
+		return
+	if previewing != "":
+		preview("")
+	elif not once:
+		_next()
 
 
-static func _loop(stream: AudioStream, on: bool) -> void:
-	if stream is AudioStreamWAV:
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD if on else AudioStreamWAV.LOOP_DISABLED
-		stream.loop_begin = 0
-		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
-	elif "loop" in stream:
-		stream.loop = on
+## Accende o spegne una canzone. Se e' quella che si sente si passa subito a un'altra.
+func set_song(song: String, on: bool) -> void:
+	Playlist.set_on(song, on)
+	if previewing != "" or once or track == "":
+		return
+	if song == now and not on or now == "" and on and song in Playlist.active(track):
+		_next()
 
 
-func _gain(stream: AudioStream) -> float:
-	return GAIN.get(stream.resource_path.get_file().get_basename(), 0.0) if stream != null else 0.0
+## Fa sentire una canzone; con "" si torna alla musica di prima, dal punto in cui era.
+func preview(song: String) -> void:
+	if song == previewing:
+		return
+	if previewing == "":
+		held = [now, decks[live].get_playback_position()]
+	previewing = song
+	if song != "":
+		_start(song, 0.3)
+	elif held[0] != "" and held[0] in Playlist.active(track) and not once:
+		_start(held[0], 0.8, held[1])
+	elif once:
+		_start("")
+	else:
+		_next()
+	preview_changed.emit()
 
 
-func _crossfade(stream: AudioStream) -> void:
+## Dissolvenza verso una canzone ("" = silenzio).
+func _start(song: String, time := 1.2, from := 0.0) -> void:
 	if fade != null:
 		fade.kill()
+	now = song
 	var old: AudioStreamPlayer = decks[live]
 	live = 1 - live
 	var new: AudioStreamPlayer = decks[live]
 	new.stop()
 	fade = create_tween().set_parallel()
-	if stream != null:
-		new.stream = stream
+	if song != "":
+		new.stream = Playlist.stream(song)
 		new.volume_db = -30.0
-		new.play()
-		fade.tween_property(new, "volume_db", _gain(stream), 1.2)
-	fade.tween_property(old, "volume_db", -50.0, 1.4)
+		new.play(from)
+		fade.tween_property(new, "volume_db", _gain(), time)
+	fade.tween_property(old, "volume_db", -50.0, minf(time + 0.2, 1.4))
 	fade.chain().tween_callback(old.stop)
+
+
+func _gain() -> float:
+	return Playlist.info(now)[2]
 
 
 ## Abbassa la musica per qualche secondo, per lasciare spazio a un effetto enorme.
 static func duck(time: float) -> void:
-	if me == null or me.track == "" or (me.fade != null and me.fade.is_running()):
+	if me == null or me.now == "" or (me.fade != null and me.fade.is_running()):
 		return
 	var deck: AudioStreamPlayer = me.decks[me.live]
 	me.fade = me.create_tween()
-	me.fade.tween_property(deck, "volume_db", me._gain(deck.stream) - 16.0, 0.3)
+	me.fade.tween_property(deck, "volume_db", me._gain() - 16.0, 0.3)
 	me.fade.tween_interval(time)
-	me.fade.tween_property(deck, "volume_db", me._gain(deck.stream), 1.5)
+	me.fade.tween_property(deck, "volume_db", me._gain(), 1.5)

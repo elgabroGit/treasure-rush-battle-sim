@@ -54,8 +54,11 @@ func _go() -> void:
 			dir = a
 	root.mode = Window.MODE_WINDOWED
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
+	root.unfocusable = true  # le altre finestre di prova non le rubano i clic
 	root.size = Vector2i(1920, 1080)
 	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
+	load("res://ui/settings.gd").file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
+	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

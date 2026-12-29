@@ -82,6 +82,8 @@ func _initialize() -> void:
 	enter(p2, {"t": "join", "code": p1.get_meta("code")})
 	await until(func(): return p2.has_meta("started"))
 	load("res://ui/main.gd").profile = "user://online_test_%s.cfg" % tag
+	load("res://ui/settings.gd").file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
+	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

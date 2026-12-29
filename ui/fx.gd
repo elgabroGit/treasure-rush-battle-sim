@@ -2,6 +2,7 @@
 extends Control
 
 const Style := preload("res://ui/style.gd")
+const Settings := preload("res://ui/settings.gd")
 
 var shake := 0.0
 var shaken: Array = []      # i nodi da far tremare
@@ -20,7 +21,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	shake = move_toward(shake, 0.0, delta * 45.0)
-	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
+	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake)) if Settings.on("scosse") else Vector2.ZERO
 	for n in shaken:
 		# Un nodo dentro l'altro tremerebbe due volte.
 		n.position = Vector2.ZERO if n.get_parent() in shaken else off
@@ -59,6 +60,8 @@ static func particles(c: Color, amount: int, life: float) -> CPUParticles2D:
 
 
 func burst(at: Vector2, c: Color, amount := 60, power := 420.0) -> void:
+	if not Settings.on("particelle"):
+		return
 	var p := particles(c, amount, 0.9)
 	p.position = at
 	p.one_shot = true
@@ -76,6 +79,8 @@ func burst(at: Vector2, c: Color, amount := 60, power := 420.0) -> void:
 
 ## Braci che salgono da una carta che brucia.
 func embers(at: Vector2, extents: Vector2, c: Color) -> void:
+	if not Settings.on("particelle"):
+		return
 	var p := particles(c, 46, 1.1)
 	p.position = at
 	p.one_shot = true
@@ -111,6 +116,8 @@ func _timed(shader: String, at: Vector2, d: float, time: float, params: Dictiona
 
 
 func shockwave(at: Vector2, strength := 0.03) -> void:
+	if not Settings.on("scosse"):
+		return
 	var m: ShaderMaterial = wave.material
 	m.set_shader_parameter("center", at / Vector2(1920, 1080))
 	m.set_shader_parameter("strength", strength)
@@ -122,6 +129,8 @@ func shockwave(at: Vector2, strength := 0.03) -> void:
 
 ## Scia luminosa da un punto a un altro.
 func bolt(from: Vector2, to: Vector2, c: Color, time: float) -> void:
+	if not Settings.on("particelle"):
+		return
 	var p := particles(c, 60, 0.45)
 	p.position = from
 	p.spread = 180.0
@@ -154,6 +163,8 @@ func beam(from: Vector2, to: Vector2, width: float, c: Color, time: float, rough
 
 ## Energia che converge verso un punto.
 func gather(at: Vector2, c: Color, amount: int, radius: float, time: float) -> void:
+	if not Settings.on("particelle"):
+		return
 	var p := particles(c, amount, 0.45)
 	p.position = at
 	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE_SURFACE
@@ -188,6 +199,9 @@ func dim(alpha: float, time_in: float, hold: float) -> void:
 
 ## Buco nero e supernova a tutto schermo. L'esplosione arriva al 55% del tempo.
 func cosmic(at: Vector2, time: float) -> void:
+	if not Settings.on("particelle"):  # e' l'effetto piu' pesante: restano raggi e lampi
+		dim(0.6, 0.4, time * 0.7)
+		return
 	var r := Style.shader_rect("cosmic", Rect2(0, 0, 1920, 1080))
 	r.material.set_shader_parameter("center", at / Vector2(1920, 1080))
 	add_child(r)

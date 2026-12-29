@@ -11,6 +11,10 @@ const DeckEditor := preload("res://ui/deck_editor.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Online := preload("res://ui/online.gd")
 const Expert := preload("res://ui/expert.gd")
+const Options := preload("res://ui/options.gd")
+const Settings := preload("res://ui/settings.gd")
+const Updater := preload("res://ui/updater.gd")
+const Intro := preload("res://ui/intro.gd")
 const Net := preload("res://net/client.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
@@ -27,10 +31,19 @@ var in_expert := false
 var opts := {"mine": 0, "foe": 0, "easy": 0, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
 var expert := {}            # valori della Modalita' esperto
 var three := false          # tavolo in 3D
+var updater := Updater.new()
+var intro: Intro = null       # solo all'avvio
+var news: PanelContainer = null   # avviso di versione nuova, solo nel menu
+var news_text: Label
+var news_btn: Button
 
 
 func _ready() -> void:
 	theme = Style.theme()
+	Settings.load_all()
+	if Updater.installing() != "":
+		_install()
+		return
 	add_child(Audio.new())
 	net.url = Net.server_url()
 	net.started.connect(_start_online)
@@ -40,7 +53,106 @@ func _ready() -> void:
 		nick = str(cfg.get_value("online", "nome", ""))
 		three = cfg.get_value("schermo", "3d", false) == true
 	expert = Expert.clean(cfg.get_value("esperto", "valori", {}))
+	updater.changed.connect(_show_news)
+	add_child(updater)
+	if Intro.wanted(get_tree()):
+		intro = Intro.new(_title_at())
 	show_menu()
+	if intro != null:  # il menu si prepara sotto, nascosto, e la musica parte quando si vede
+		screen.hide()
+		add_child(intro)
+		intro.reveal.connect(func():
+			intro = null
+			screen.show()
+			Audio.music("menu"))
+	updater.check()
+
+
+func _title_at() -> Vector2:
+	return Vector2(1070, 40) if not Style.touch() else Vector2(600, 24)
+
+
+## Quattro carte a caso per il menu, una per colore, in ordine sparso.
+static func random_fan() -> Array:
+	var by := {"BLUE": [], "RED": [], "GREEN": [], "WHITE": []}
+	for id in DB.cards():
+		if by.has(DB.cards()[id].colore):
+			by[DB.cards()[id].colore].append(id)
+	var fan := by.values().map(func(ids): return ids.pick_random())
+	fan.shuffle()
+	return fan
+
+
+## Siamo la versione nuova, avviata da quella vecchia: ne prendiamo il posto e ripartiamo da li'.
+func _install() -> void:
+	add_child(Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080)))
+	var l := Style.label("Installo la nuova versione...", 60, Color.WHITE, true)
+	l.size = Vector2(1920, 1080)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(l)
+	var to := Updater.installing()
+	if await Updater.replace(OS.get_executable_path(), to, get_tree()):
+		OS.create_process(to, [])
+	else:
+		l.text = "Non riesco a sostituire la versione vecchia."
+		OS.shell_open(updater.page())
+		await get_tree().create_timer(5.0).timeout
+	get_tree().quit()
+
+
+## Avviso in alto a sinistra nel menu, quando c'e' una versione nuova.
+func _show_news() -> void:
+	if news == null or not is_instance_valid(news):
+		return
+	news.visible = updater.state != ""
+	if not news.visible:
+		return
+	var name: String = updater.found.get("name", "")
+	news_btn.disabled = updater.state == "loading"
+	match updater.state:
+		"found":
+			news_text.text = "È pronta la versione %s!\n%s" % [name, updater.found.notes]
+			news_btn.text = "Aggiorna"
+		"loading":
+			news_text.text = "Scarico la versione %s...\nPuoi continuare a giocare." % name
+			news_btn.text = "%d%%" % roundi(updater.progress() * 100.0)
+		"ready":
+			news_text.text = "La versione %s è pronta.\nI tuoi mazzi e le opzioni restano." % name
+			news_btn.text = "Installa e riavvia"
+		"error":
+			news_text.text = "Aggiornamento non riuscito.\n" + updater.problem
+			news_btn.text = "Scarica a mano"
+
+
+func _process(_dt: float) -> void:
+	if updater.state == "loading":
+		_show_news()
+
+
+func _build_news(root: Control) -> void:
+	var tiny := Style.label("Versione " + str(Updater.current().name), 18, Color(1, 1, 1, 0.5))
+	tiny.position = Vector2(24, 1044)
+	root.add_child(tiny)
+	news = PanelContainer.new()
+	news.position = Vector2(60, 40) if not Style.touch() else Vector2(20, 14)
+	news.custom_minimum_size.x = Style.px(860, 560)
+	news.add_theme_stylebox_override("panel", Style.box(Color(0.04, 0.045, 0.13, 0.96), Style.GOLD, 2, 14, 14))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	news_text = Label.new()
+	news_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	news_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	news_text.add_theme_font_size_override("font_size", 20)
+	news_text.max_lines_visible = 4
+	row.add_child(news_text)
+	news_btn = _button(row, "", updater.act)
+	news_btn.custom_minimum_size.x = Style.px(230, 210)
+	news_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	news_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	news.add_child(row)
+	root.add_child(news)
+	_show_news()
 
 
 ## Tasto Indietro di Android.
@@ -48,6 +160,11 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST or screen == null:
 		return
 	for c in screen.get_children() + get_children():
+		if c is Options:
+			if not c.is_queued_for_deletion():
+				c.close()
+				return
+			continue
 		if c is Inspector:
 			if c.reading:
 				c.queue_free()
@@ -81,7 +198,8 @@ func _swap(to: Control) -> void:
 
 func show_menu() -> void:
 	net.leave()
-	Audio.music("music_menu")
+	if intro == null:
+		Audio.music("menu")
 	var root := Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080))
 	_swap(root)
 	var dust := Fx.particles(Style.VOID, 70, 9.0)
@@ -93,8 +211,10 @@ func show_menu() -> void:
 	dust.initial_velocity_min = 50.0
 	dust.initial_velocity_max = 150.0
 	dust.preprocess = 9.0
+	dust.add_to_group("sfondo")  # si spegne dalle Opzioni
+	dust.visible = Settings.on("sfondo")
 	root.add_child(dust)
-	var fan := ["17_RED", "02_WHITE", "14_BLUE", "10_GREEN"]
+	var fan := random_fan()
 	for i in (0 if Style.touch() else fan.size()):
 		var v := CardView.new(350)
 		v.show_face(fan[i])
@@ -116,10 +236,15 @@ func show_menu() -> void:
 		col.add_theme_constant_override("v_separation", 16)
 	var title := Style.label("Treasure Rush", 124, Color.WHITE, true)
 	title.add_theme_constant_override("outline_size", 0)
-	title.position = Vector2(1070, 40) if not Style.touch() else Vector2(600, 24)
+	title.position = _title_at()
 	title.material = Style.shader("title")
 	title.material.set_shader_parameter("height", 150.0)
 	root.add_child(title)
+	if intro != null:  # finche' vola quello dell'intro, questo non si vede
+		title.hide()
+		intro.tree_exited.connect(func():
+			if is_instance_valid(title):
+				title.show())
 	var panel := PanelContainer.new()
 	panel.position = Vector2(1070, 215) if not Style.touch() else Vector2(110, 196)
 	panel.custom_minimum_size.x = Style.px(720, 1700)
@@ -139,8 +264,6 @@ func show_menu() -> void:
 	_option(col, "Token iniziali", "tokens", TOKENS)
 	_option(col, "Vantaggio di colore", "adv", ["Valore + costo", "Valore raddoppiato"])
 	_option(col, "Mostro senza avversario di fronte", "open", ["Muove il segnalino", "Non succede nulla"])
-	_slider(col, "Musica")
-	_slider(col, "Effetti")
 	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = Style.px(64, 96)
 	_button(col, "Gioca online", show_online)
 	var pair: Container = col
@@ -150,7 +273,14 @@ func show_menu() -> void:
 		col.add_child(pair)
 	_button(pair, "Modalità esperto", show_expert)
 	_button(pair, "Editor mazzi", func(): _open_editor())
-	_button(col, "Esci", func(): get_tree().quit())
+	var last: Container = col
+	if not Style.touch():
+		last = HBoxContainer.new()
+		last.add_theme_constant_override("separation", 10)
+		col.add_child(last)
+	_button(last, "Opzioni", func(): Options.open(self, three, _set_three))
+	_button(last, "Esci", func(): get_tree().quit())
+	_build_news(root)
 
 
 func show_expert() -> void:
@@ -186,11 +316,14 @@ func start_duel(free := false) -> void:
 	_open_table(s)
 
 
+func _set_three(on: bool) -> void:
+	three = on
+	save_setting("schermo", "3d", on)
+
+
 func _open_table(s: DuelScreen) -> void:
 	s.three = three
-	s.view_changed.connect(func(on):
-		three = on
-		save_setting("schermo", "3d", on))
+	s.view_changed.connect(_set_three)
 	_swap(s)
 
 
@@ -244,7 +377,7 @@ func _start_online(info: Dictionary) -> void:
 
 
 func _open_editor() -> void:
-	Audio.music("music_deck")
+	Audio.music("deck")
 	var e := DeckEditor.new()
 	e.start_with = DB.all_decks().keys()[mini(opts.mine, DB.all_decks().size() - 1)]
 	var foe: String = DB.all_decks().keys()[mini(opts.foe, DB.all_decks().size() - 1)]
@@ -273,24 +406,6 @@ func _option(col: Control, text: String, key: String, items: Array) -> void:
 	o.item_selected.connect(func(i): opts[key] = i)
 	row.add_child(l)
 	row.add_child(o)
-	col.add_child(row)
-
-
-func _slider(col: Control, bus: String) -> void:
-	var row := HBoxContainer.new()
-	var l := Label.new()
-	l.text = "Volume " + bus.to_lower()
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var s := HSlider.new()
-	s.max_value = 1.0
-	s.step = 0.05
-	s.value = Audio.me.volume[bus]
-	s.custom_minimum_size = Vector2(Style.px(320, 400), Style.px(34, 60))
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.value_changed.connect(func(v): Audio.me.set_volume(bus, v))
-	s.drag_ended.connect(func(_c): if bus == "Effetti": Audio.play("ui_click"))
-	row.add_child(l)
-	row.add_child(s)
 	col.add_child(row)
 
 

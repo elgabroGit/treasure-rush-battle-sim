@@ -20,6 +20,9 @@ Prima di lavorare leggi quello che serve:
 - `net/server.gd` fa girare la partita sulla VPS e manda a ciascuno solo ciò che può vedere (`net/protocol.gd`: `View` sul server, `Mirror` nel client). `net/lobby.gd` riceve l'elenco delle partite.
 - `ui/style.gd`: `Style.touch()` e `Style.px(mouse, dito)` per le differenze tra PC e telefono. Un'altra schermata: `ui/online.gd`.
 - `ui/table3d.gd` e `shaders/table3d.gdshader`: la vista 3D. I nodi restano in coordinate "tavolo"; in `ui/duel_screen.gd` gli effetti a schermo passano da `_at()` e `_c()`.
+- `ui/intro.gd` (avvio al posto del logo di Godot; le formule di `shaders/intro.gdshader` vanno tenute uguali a `nebula`), `ui/options.gd` (finestra Opzioni) e `ui/settings.gd` (volumi ed effetti grafici in `user://impostazioni.cfg`). Un effetto spento usa lo shader `*_lite` con gli stessi parametri.
+- `ui/playlist.gd`: le canzoni e quando suonano. `ui/audio.gd` le fa partire, `ui/songs.gd` è la pagina delle Opzioni per ascoltarle e spegnerle.
+- `ui/updater.gd`: cerca la versione nuova nelle Release di GitHub. Numero di versione e repository stanno in `data/version.json`.
 - `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 
@@ -28,10 +31,10 @@ Prima di lavorare leggi quello che serve:
 - Cambi a regole, effetti o messaggi già esistenti: `PROTOCOL` +1 in `net/protocol.gd`, poi server e build insieme. I messaggi nuovi che le versioni vecchie possono ignorare non lo richiedono.
 - Pubblicare il server interrompe le partite: prima controlla che nessuno sia collegato.
 - Nuovi script usati dal server: aggiungili a `export_files` del preset "Server".
-- A ogni nuovo APK aumenta `version/code`.
+- A ogni nuova versione aumenta codice e nome in `data/version.json` e nei due preset Android: devono essere uguali.
 - Mai `free()` su pulsanti o carte mentre gestiscono un clic: usa `hide()` e `queue_free()`. Ha già causato un crash.
 - Le lambda di GDScript copiano le variabili locali: per modificarle da dentro usa un Dictionary.
 - I test aprono finestre vere: se l'utente cambia finestra possono perdere un clic. Usa `--audio-driver Dummy`.
-- I test non devono scrivere nei file dell'utente: `DB.user_file` e `profile` di `ui/main.gd` si possono deviare.
+- I test non devono scrivere nei file dell'utente: `DB.user_file`, `profile` di `ui/main.gd` e `file` di `ui/settings.gd` si possono deviare. `source = "no"` in `ui/updater.gd` spegne la ricerca di aggiornamenti.
 - L'utente può avere l'editor di Godot aperto: non chiuderlo.
 - Non mostrare mai le password in `deploy/android/` e non mettere `ControlMaster` in `~/.ssh/config`.

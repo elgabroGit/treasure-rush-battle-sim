@@ -12,12 +12,14 @@ const CardView := preload("res://ui/card_view.gd")
 const Style := preload("res://ui/style.gd")
 const Fx := preload("res://ui/fx.gd")
 const Audio := preload("res://ui/audio.gd")
+const Playlist := preload("res://ui/playlist.gd")
 const TokenBar := preload("res://ui/token_bar.gd")
 const P := preload("res://net/protocol.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Table3D := preload("res://ui/table3d.gd")
 const DebugPanel := preload("res://ui/debug_panel.gd")
 const Checker := preload("res://core/checker.gd")
+const Options := preload("res://ui/options.gd")
 const GOLD := Style.GOLD
 const MID := 960.0
 const CARD_W := 190.0
@@ -98,7 +100,7 @@ var tested := 0
 
 func _ready() -> void:
 	_static_ui()
-	Audio.music("music_duel")
+	Audio.music("battle")
 	if net != null:
 		_start_online()
 		return
@@ -261,12 +263,13 @@ func _static_ui() -> void:
 	clock_label.position = Vector2(1240, 682) if not Style.touch() else Vector2(1420, 610)
 	add_child(clock_label)
 	_button(speed_btn, "Velocità x1", Rect2(1570, 1015, 160, 44) if not Style.touch() else Rect2(1570, 906, 330, 76), _toggle_speed)
-	_button(view_btn, "", Rect2(1570, 961, 160 if debug else 330, 44) if not Style.touch() else Rect2(1570, 822, 160 if debug else 330, 76), func(): set_view(not three))
+	_button(view_btn, "", Rect2(1570, 961, 160, 44) if not Style.touch() else Rect2(1570, 822, 160, 76), func(): set_view(not three))
+	_button(Button.new(), "Opzioni", Rect2(1740, 961, 160, 44) if not Style.touch() else Rect2(1740, 822, 160, 76), func(): Options.open(self, three, set_view, net != null))
 	if debug:
-		_button(Button.new(), "Debug", Rect2(1740, 961, 160, 44) if not Style.touch() else Rect2(1740, 822, 160, 76), func(): panel.visible = not panel.visible)
+		_button(Button.new(), "Debug", Rect2(1570, 907, 330, 44) if not Style.touch() else Rect2(1570, 738, 330, 76), func(): panel.visible = not panel.visible)
 	_button(Button.new(), "Abbandona", Rect2(1740, 1015, 160, 44) if not Style.touch() else Rect2(1570, 990, 330, 76), _give_up)
 	log_box.position = Vector2(1570, 20)
-	log_box.size = Vector2(330, Style.px(926, 788))
+	log_box.size = Vector2(330, Style.px(926, 788) - (Style.px(54, 84) if debug else 0.0))
 	log_box.bbcode_enabled = true
 	log_box.scroll_following = true
 	log_box.add_theme_font_size_override("normal_font_size", 16)
@@ -672,6 +675,7 @@ func on_event(type: String, e: Dictionary) -> void:
 			_log("[b]— Turno %d —[/b]  (scontri da %s)" % [e.turn, "sinistra" if (e.turn % 2 == 1) != flip else "destra"])
 			_refresh()
 			Audio.play("turn_start")
+			Audio.music(Playlist.duel_group(duel.marker, int(duel.rules.goal)))
 			var step := duel.step_value()
 			var grows: bool = e.turn > 1 and int(duel.rules.escalate) > 0 and (e.turn - 1) % int(duel.rules.escalate) == 0
 			if grows:
@@ -951,8 +955,7 @@ func _finish(winner: int, why := "") -> void:
 	var text := "Patta" if winner == -1 else ("Vittoria" if winner == 0 else "Sconfitta")
 	var c := GOLD if winner == 0 else (Color("ff3355") if winner == 1 else Style.VOID)
 	_log("[b]%s[/b]" % text)
-	Audio.stop_music()
-	Audio.play("victory" if winner == 0 else "defeat", "", 0.0)
+	Audio.finale("victory" if winner == 0 else "gameover", "victory" if winner == 0 else "defeat")
 	var rays := Style.shader_rect("rays", Rect2(0, 0, 1920, 1080))
 	rays.material.set_shader_parameter("tint", c)
 	fx.add_child(rays)

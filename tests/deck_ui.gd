@@ -72,6 +72,8 @@ func _go() -> void:
 	ok(DB.code_to_deck(DB.deck_to_code("x", ["99_RED"])).has("error"), "carta inesistente accettata")
 	ok(DB.code_to_deck("ciao").has("error"), "testo qualsiasi accettato")
 	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
+	load("res://ui/settings.gd").file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
+	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

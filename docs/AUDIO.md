@@ -1,6 +1,6 @@
 # File audio
 
-Metti i file nelle cartelle qui sotto con questi nomi esatti: il gioco li usa da solo, senza toccare il codice.
+Metti gli effetti nella cartella `assets/audio/sfx/` con questi nomi esatti: il gioco li usa da solo, senza toccare il codice.
 Finché un file manca, suona la versione provvisoria in `assets/audio/placeholder/`: non serve cancellarla,
 il tuo file ha sempre la precedenza. Se metti solo `clash`, vale anche per i colori che non hai ancora.
 I provvisori si rigenerano con `python tools/make_audio.py [nome]`.
@@ -8,18 +8,24 @@ I provvisori si rigenerano con `python tools/make_audio.py [nome]`.
 Formati: `.ogg` (consigliato), `.wav`, `.mp3`.
 Per avere varianti scelte a caso aggiungi `_1` ... `_5`, per esempio `card_place_1.ogg`, `card_place_2.ogg`.
 
-## Musica: `assets/audio/music/`
-| Nome | Quando | Carattere | Durata |
-|---|---|---|---|
-| `MainMenu` | menu | in uso: `MainMenu.mp3` | loop |
-| `Deck_selection` | editor dei mazzi | in uso: `Deck_selection.mp3` | loop |
-| `Battle_1` ... `Battle_5` | duello | in uso: 3 brani, a rotazione casuale, mai due volte lo stesso di fila | a fine brano ne parte un altro |
+## Musica: `assets/audio/songs/`
+Le canzoni sono elencate in `ui/playlist.gd`: momento, nome mostrato nelle Opzioni, tema e correzione di volume.
+Per aggiungerne una: metti l'mp3 nella cartella e aggiungi la sua riga nell'elenco.
 
-I brani nuovi vanno pareggiati di volume nella tabella `GAIN` di `ui/audio.gd` (obiettivo circa -17 LUFS).
+| Momento | File | Quando |
+|---|---|---|
+| `battle` | `Battle_1`, `_2`, `_3` e le loro `_var` | duello, a caso; mai due versioni dello stesso tema di fila |
+| `winning` / `losing` | `Winning_1-2` / `Losing_1-2` | mancano meno del 25% dei passi del tracciato, o uno solo (si decide a inizio turno) |
+| `menu` / `deck` | `MainMenu_1-2` / `DeckBuild_1-2` | menu / editor dei mazzi, alternate |
+| `victory` / `gameover` | `Victory_1-2` / `GameOver_1-2` | fine partita, una volta sola |
+
+La correzione porta tutte a circa -17 LUFS: si misura con `ffmpeg -i file.mp3 -af ebur128 -f null -`.
+Se la musica e' spenta, a fine partita suonano gli effetti `victory` e `defeat`.
 
 ## Effetti indispensabili: `assets/audio/sfx/`
 | Nome | Quando | Cosa cercare | Durata |
 |---|---|---|---|
+| `intro_swoosh` | titolo all'avvio | swoosh ampio con coda cosmica | 2-3 s |
 | `ui_click` | pulsanti | click secco, digitale | 0,1 s |
 | `card_draw` | pesca | fruscio di carte | 0,3 s |
 | `card_place` | carta sul tavolo | colpo di carta con un po' di basso | 0,3 s |
