@@ -53,6 +53,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `card_picker.gd` | Scelta di una carta da aggiungere in debug | [Schermate](Schermate.md) |
 | `stepper.gd` | Numero con - e + | [Schermate](Schermate.md) |
 | `options.gd` | Finestra delle Opzioni | [Schermate](Schermate.md) |
+| `rules.gd` | Pagina "Come si gioca", con il video | [Schermate](Schermate.md) |
 | `settings.gd` | Volumi ed effetti grafici salvati | [Shader](Shader.md) |
 | `audio.gd` | Suoni e dissolvenze | [Audio](Audio.md) |
 | `playlist.gd` | Quali canzoni e quando | [Audio](Audio.md) |
@@ -86,7 +87,7 @@ Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, 
 
 ## `tests/`
 
-Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
 
 ## `tools/`: script da lanciare a mano
 

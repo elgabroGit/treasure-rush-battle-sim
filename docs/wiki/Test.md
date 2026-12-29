@@ -31,6 +31,7 @@ flowchart TB
 | `expert_ui.gd` | Opzioni, Modalità esperto, debug, vista 3D |
 | `songs_ui.gd` | Rotazione delle canzoni, tensione, anteprime |
 | `intro_ui.gd` | Avvio completo e saltato |
+| `rules_ui.gd` | Pagina "Come si gioca", dal menu e in duello |
 | `update_ui.gd` | Aggiornamento, con un finto GitHub sul PC |
 | `lobby_ui.gd` | Stanze, richieste, rifiuti |
 | `online_ui.gd` | Due finestre di gioco una contro l'altra |

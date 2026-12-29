@@ -10,6 +10,8 @@ Qui è descritto **come è fatto il gioco**: prima la logica generale, poi ogni 
 
 Due giocatori, tre slot a testa, un segnalino al centro. Ogni turno si pesca, si posano carte coperte pagando Token, si rivelano, e slot per slot vince il Valore più alto. Chi vince uno scontro tira il segnalino verso di sé. Vince chi lo porta fino al proprio traguardo.
 
+Regole in video, da 2:00 a 5:05: [regolamento di Treasure Rush](https://youtu.be/CLL1CvJ3qtE?t=120). Nel gioco: "Come si gioca".
+
 ## La logica in un minuto
 
 ```mermaid

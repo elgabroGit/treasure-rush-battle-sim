@@ -19,8 +19,9 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Online su `treasure.elgabroweb.it`: stanze aperte (con richiesta all'host), solo su invito, nascoste. 90 secondi per mossa, 2 minuti per rientrare, rivincita.
 - **Browser**: `treasurerushgame.elgabroweb.it`, stesso gioco e stesso online.
 - **Account** (dalla 1.4, obbligatori solo per l'online): nome utente, email, password; recupero via email, profilo con campi da mostrare o no, storico delle partite, mazzi da portare su altri dispositivi, esportazione ed eliminazione dei dati.
+- **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file, pensato anche per chi vuole fare altri giochi di carte.
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.4), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.5), che giocano insieme.
 
 ## Decisioni dell'utente
 - Il passo del segnalino aumenta di 1 ogni 10 turni.
@@ -51,6 +52,7 @@ Domande senza risposta dell'utente:
 - Quali sono le liste ufficiali dei mazzi archetipo? Quelle in `data/decks.json` sono inventate.
 - Dove carta stampata e dati non coincidono (tabella in `docs/REGOLE.md`), qual è il valore giusto?
 - L'aumento del passo vale anche per l'effetto di Vyxion? Per ora sì.
+- Ordine degli effetti: il video dice "prima la carta con il Valore più alto, a parità quella che costa di più". Il gioco usa copie, spostamenti, poi il resto a partire da chi comincia il turno. Va cambiato?
 
 Proposte non ancora decise:
 - Guardare le partite in corso, senza rivelare le carte coperte.

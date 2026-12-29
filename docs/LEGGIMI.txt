@@ -45,7 +45,10 @@ Se dice che hai una versione diversa, aggiorna il gioco dal menu.
 
 
 COME SI GIOCA
-Spingi la sfera dorata fino al lato "VINCI TU".
+Le regole complete sono nel gioco: "Come si gioca", nel menu e nelle Opzioni.
+In video, da 2:00 a 5:05: https://youtu.be/CLL1CvJ3qtE?t=120
+
+In breve: spingi la sfera dorata fino al lato "VINCI TU".
 
 Ogni turno:
 1. PESCA       Scegli quante Carte Vuoto prendere; il resto arriva dal mazzo.

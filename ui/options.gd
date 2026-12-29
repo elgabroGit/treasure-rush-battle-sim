@@ -13,6 +13,8 @@ var view: CheckButton
 var all_btn := Button.new()
 var songs_btn := Button.new()
 var songs: Control = null      # pagina delle canzoni, se aperta
+var rules_btn := Button.new()
+var rules: Control = null      # pagina delle regole, se aperta
 
 
 ## three: la vista 3D e' accesa? on_three: cosa fare quando cambia.
@@ -62,6 +64,7 @@ func _build(three: bool, on_three: Callable, online: bool) -> void:
 		var on := not _any()
 		for e in switches:
 			switches[e].button_pressed = on)
+	_button(row, rules_btn, func(): rules = load("res://ui/rules.gd").show_in(self)).text = "Come si gioca"
 	_button(row, Button.new(), close).text = "Chiudi"
 	col.add_child(row)
 	_name_all()
@@ -164,8 +167,9 @@ func _open_songs() -> void:
 
 
 func close() -> void:
-	if songs != null and is_instance_valid(songs) and not songs.is_queued_for_deletion():
-		songs.close()
-		return
+	for page in [songs, rules]:
+		if page != null and is_instance_valid(page) and not page.is_queued_for_deletion():
+			page.close()
+			return
 	hide()
 	queue_free()

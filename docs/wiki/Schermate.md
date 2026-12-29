@@ -16,6 +16,8 @@ flowchart TB
     O -- "serve l'accesso" --> A
     O -- "avversario trovato" --> D
     M -. "sopra" .-> OP["Opzioni"]
+    M -. "sopra" .-> RU["Come si gioca"]
+    OP --> RU
     D -. "sopra" .-> OP
     OP --> C["Canzoni"]
 ```
@@ -48,6 +50,10 @@ A sinistra i mazzi, al centro le carte con ricerca e filtri, a destra il mazzo a
 ### `options.gd` e `settings.gd`: le opzioni
 
 `options.gd` è la finestra, `settings.gd` i valori. Tutto si applica e si salva subito, senza un tasto "Conferma". La stessa finestra si apre dal menu e a duello in corso.
+
+### `rules.gd`: come si gioca
+
+Le regole in breve, una carta spiegata e il pulsante per il video. I testi sono nell'elenco `TEXT`, in cima al file. Si apre dal menu e dalle Opzioni, quindi anche durante un duello.
 
 ### `expert.gd`: la Modalità esperto
 

@@ -25,7 +25,7 @@ Due giocatori, tre slot a testa, un segnalino al centro. Vince chi lo porta dall
 4. **Scontro**: slot per slot, vince il Valore più alto e il segnalino si muove.
 5. **Pulizia**: le carte sconfitte vanno nella pila giusta e ricomincia il turno.
 
-I colori danno vantaggio: Blu su Rosso, Rosso su Verde, Verde su Blu, Bianco su tutti. Le carte sono 111, più 8 Carte Vuoto. Regole complete e interpretazioni in [docs/REGOLE.md](docs/REGOLE.md).
+I colori danno vantaggio: Blu su Rosso, Rosso su Verde, Verde su Blu, Bianco su tutti. Le carte sono 111, più 8 Carte Vuoto. Le regole sono spiegate nel gioco ("Come si gioca") e nel [video del regolamento](https://youtu.be/CLL1CvJ3qtE?t=120), da 2:00 a 5:05. Interpretazioni delle singole carte in [docs/REGOLE.md](docs/REGOLE.md).
 
 ---
 
