@@ -27,6 +27,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 1.6), che giocano insieme.
 
 ## Decisioni dell'utente
+- Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
 - Il progetto è un proof of concept: illustrazioni e canzoni attuali sono provvisorie e verranno sostituite più avanti.
 - Il passo del segnalino aumenta di 1 ogni 10 turni.
 - Oltre 10 Token si mostra "18 × gemma" invece delle singole gemme.
@@ -49,7 +50,6 @@ Da verificare:
 - "Chiedi di giocare" in un test non è partito una volta, mentre altre stanze si aprivano e chiudevano. Non si è ripetuto in 6 prove: causa sconosciuta.
 
 Domande senza risposta dell'utente:
-- Che licenza dare al codice su GitHub? Senza, gli altri possono leggerlo ma non riusarlo.
 - 15 carte costano più dei 10 Token iniziali e quasi non si giocano: sono pensate per avere più Token?
 - Serpente del Sogno: la carta dice "per questa partita", il gioco lo applica per un round. Qual è giusto?
 - Djiin-Tech .EXE chiede "Esprimi un desiderio?" ma non ha effetto: cosa deve fare?

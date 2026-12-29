@@ -48,4 +48,6 @@ flowchart LR
 
 ## Licenza e materiale
 
-Al momento il repository non ha una licenza: si può leggere e studiare, ma per riusare il codice serve il permesso dell'autore. Illustrazioni e canzoni appartengono a Treasure Rush.
+Il codice ha la [licenza MIT](../../LICENSE): puoi usarlo e modificarlo per il tuo gioco, anche a pagamento, lasciando il testo della licenza con il nome dell'autore.
+
+Illustrazioni, canzoni, nomi e testi delle carte sono **esclusi**: vanno sostituiti con i tuoi. L'elenco preciso è in [LICENZA-MATERIALI.md](../../LICENZA-MATERIALI.md).

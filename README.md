@@ -488,3 +488,7 @@ godot --path . -- --server=ws://127.0.0.1:8787
 - [docs/REGOLE.md](docs/REGOLE.md): regole applicate e interpretazioni delle singole carte
 - [docs/AUDIO.md](docs/AUDIO.md): elenco dei suoni e delle canzoni
 - [docs/CONTESTO.md](docs/CONTESTO.md): decisioni prese e cose in sospeso
+
+## Licenza
+
+Il codice ha la [licenza MIT](LICENSE): si può riusare liberamente, anche in giochi a pagamento, lasciando il testo della licenza. Illustrazioni, canzoni, nomi e testi delle carte sono **esclusi**: vedi [LICENZA-MATERIALI.md](LICENZA-MATERIALI.md).
