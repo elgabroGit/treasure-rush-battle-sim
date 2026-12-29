@@ -1,0 +1,255 @@
+## godot --headless --path . --script res://tests/run_tests.gd               test delle regole
+## godot --headless --path . --script res://tests/run_tests.gd -- fuzz 0 400   partite casuali, semi 0..399
+extends SceneTree
+
+const Duel := preload("res://core/duel.gd")
+const Card := preload("res://core/card.gd")
+const DB := preload("res://core/card_db.gd")
+const AI := preload("res://core/ai_agent.gd")
+
+var failed := 0
+var checks := 0
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 3 and args[0] == "fuzz":
+		await _fuzz(int(args[1]), int(args[2]))
+	else:
+		await _run()
+	print("%d controlli, %d falliti" % [checks, failed])
+	quit(1 if failed > 0 or checks == 0 else 0)
+
+func ok(cond: bool, what: String) -> void:
+	checks += 1
+	if not cond:
+		failed += 1
+		print("FALLITO: ", what)
+
+func duel(rules := {}) -> Duel:
+	var d := Duel.new([], [], rules, 1)
+	d.agents = [AI.new(), AI.new()]
+	d.turn = 1
+	return d
+
+func put(d: Duel, p: int, i: int, id: String, up := false) -> Card:
+	var c := Card.new(id, DB.cards()[id], p)
+	c.face_up = up
+	d.sides[p].slots[i] = c
+	return c
+
+func battle(d: Duel) -> void:
+	await d._reveal_phase()
+	if not d.over():
+		await d._combat_phase()
+	if not d.over():
+		d._cleanup()
+
+func _run() -> void:
+	var d := duel({"goal": 9})
+	# Colori
+	var a := put(d, 0, 0, "08_BLUE", true)
+	var b := put(d, 1, 0, "08_RED", true)
+	ok(d.value(a, b) == 6 and d.value(b, a) == 3, "Blu>Rosso somma il costo")
+	d.rules.advantage = "doppio"
+	a = put(d, 0, 0, "13_BLUE", true)
+	ok(d.value(a, b) == 14, "variante valore doppio")
+	# Vittoria, vincitrice in campo, segnalino
+	d = duel({"goal": 9})
+	a = put(d, 0, 0, "19_BLUE")
+	b = put(d, 1, 0, "01_BLUE")
+	await battle(d)
+	ok(d.marker == 1 and d.sides[0].slots[0] == a and b in d.sides[1].discard, "scontro base")
+	# Pareggio
+	d = duel({"goal": 9})
+	put(d, 0, 1, "01_BLUE")
+	put(d, 1, 1, "01_BLUE")
+	await battle(d)
+	ok(d.marker == 0 and d.field().is_empty(), "pareggio scarta entrambe")
+	# Vuoto
+	d = duel({"goal": 9})
+	put(d, 0, 1, "19_BLUE")
+	put(d, 1, 1, "01_VOID")
+	await battle(d)
+	ok(d.marker == 0 and d.sides[1].used_voids.size() == 1, "Vuoto fa da scudo")
+	# Slot scoperto
+	d = duel({"goal": 9})
+	put(d, 1, 1, "01_BLUE")
+	await battle(d)
+	ok(d.marker == -1, "slot scoperto colpito")
+	d = duel({"goal": 9, "open_slot_hits": false})
+	put(d, 1, 1, "01_BLUE")
+	await battle(d)
+	ok(d.marker == 0, "slot scoperto disattivato")
+	# Vendetta
+	d = duel({"goal": 9})
+	put(d, 0, 0, "24_GREEN")
+	put(d, 1, 0, "19_BLUE")
+	put(d, 0, 1, "01_VOID")
+	await battle(d)
+	ok(d.value(Card.new("24_GREEN", DB.cards()["24_GREEN"], 0)) == 6, "Grumsh base")
+	d = duel({"goal": 9})
+	put(d, 0, 0, "24_GREEN")
+	put(d, 1, 0, "28_GREEN")
+	await battle(d)
+	ok(d.marker == 0 and d.field().is_empty(), "Vendetta: entrambe scartate, segnalino fermo")
+	# Vaelor
+	d = duel({"goal": 9})
+	a = put(d, 0, 0, "32_BLUE", true)
+	b = put(d, 1, 0, "23_BLUE", true)
+	ok(d.value(b, a) == 5, "Vaelor annulla Judas")
+	# Destra e sinistra dipendono dal lato
+	d = duel({"goal": 9})
+	put(d, 0, 1, "02_BLUE", true)
+	ok(d.value(put(d, 0, 2, "19_BLUE", true)) == 5 and d.value(put(d, 0, 0, "19_BLUE", true)) == 10, "Lupo Feroce, lato 0")
+	put(d, 1, 1, "02_BLUE", true)
+	ok(d.value(put(d, 1, 0, "19_BLUE", true)) == 5 and d.value(put(d, 1, 2, "19_BLUE", true)) == 10, "Lupo Feroce, lato 1")
+	# Supremazia
+	d = duel({"goal": 9})
+	a = put(d, 0, 0, "02_GREEN", true)
+	b = put(d, 0, 1, "11_GREEN", true)
+	ok(d.compare(b, put(d, 1, 1, "28_GREEN", true)) == 1, "Ridente Capo da' Supremazia a destra")
+	ok(d.compare(put(d, 0, 2, "27_GREEN", true), put(d, 1, 2, "27_BLUE", true)) == 1, "Kost contro Terrore")
+	# Kida
+	d = duel()
+	ok(d.compare(put(d, 0, 0, "26_RED", true), put(d, 1, 0, "14_RED", true)) == 1, "Kida batte chi e' piu' forte")
+	ok(d.compare(d.sides[0].slots[0], put(d, 1, 0, "09_RED", true)) == -1, "Kida perde contro i piu' deboli")
+	# Judas, Panthamimius, Pinzimonio
+	d = duel()
+	a = put(d, 0, 0, "23_BLUE", true)
+	put(d, 0, 1, "01_BLUE", true)
+	put(d, 1, 1, "01_GREEN", true)
+	ok(d.value(a) == 25, "Judas +10 per Blu e Verdi")
+	put(d, 0, 2, "36_RED", true)
+	ok(d.colour(a) == "WHITE" and d.value(a) == 15, "Panthamimius rende Bianche")
+	d = duel()
+	a = put(d, 0, 0, "16_RED", true)
+	put(d, 0, 1, "10_RED", true)
+	ok(d.value(a) == 3 + 8 + 5, "Pinzimonio")
+	# Costi
+	d = duel()
+	put(d, 0, 0, "33_BLUE", true)
+	ok(d.cost_of(0, Card.new("35_BLUE", DB.cards()["35_BLUE"], 0)) == 6, "Wulfred a 6 con l'Archilich")
+	d.sides[0].half_cost = true
+	ok(d.cost_of(0, Card.new("12_RED", DB.cards()["12_RED"], 0)) == 2, "Nobile Verde dimezza")
+	# Token
+	d = duel()
+	d.pay(0, 10)
+	await d._draw_phase(0)
+	ok(d.sides[0].avail == 10 and d.sides[0].spent == 0, "recupero a zero")
+	d.pay(0, 4)
+	await d._draw_phase(0)
+	ok(d.sides[0].avail == 6, "nessun recupero parziale")
+	d.sides[0].rested = true
+	await d._draw_phase(0)
+	ok(d.sides[0].avail == 10, "recupero per riposo")
+	# Guntrox, Effimera
+	d = duel({"goal": 9})
+	a = put(d, 0, 0, "04_BLUE")
+	put(d, 1, 0, "19_BLUE")
+	await battle(d)
+	ok(d.sides[0].avail == 12 and d.sides[1].avail == 8 and a in d.sides[0].removed, "Guntrox ruba e sparisce")
+	# Maestro
+	d = duel({"goal": 9})
+	a = put(d, 0, 0, "23_GREEN")
+	put(d, 1, 0, "12_GREEN")
+	await battle(d)
+	ok(a.under.size() == 1 and d.value(a) == 9, "Il Maestro accumula")
+	# Olam, Vyxion, President, Totem, Centauro
+	d = duel({"goal": 9})
+	put(d, 0, 0, "01_WHITE")
+	put(d, 1, 0, "12_GREEN")
+	await battle(d)
+	ok(d.winner == 0, "Olam'Akhel vince la partita")
+	d = duel({"goal": 9})
+	put(d, 1, 0, "36_BLUE")
+	put(d, 0, 0, "01_VOID")
+	await battle(d)
+	ok(d.marker == -2, "Vyxion avanza di 2")
+	d = duel({"goal": 9})
+	put(d, 0, 0, "26_BLUE")
+	b = put(d, 1, 0, "12_GREEN")
+	await battle(d)
+	ok(b in d.sides[1].removed and d.marker == 0, "Mr. President rimuove e non colpisce")
+	d = duel({"goal": 9})
+	put(d, 0, 0, "10_BLUE")
+	for i in 3:
+		put(d, 1, i, "12_GREEN")
+	await battle(d)
+	ok(d.marker == 3 and d.field().is_empty(), "Canocchiacentauro contro tre")
+	# Meelena non rischia nulla quando sostituisce
+	d = duel({"goal": 9})
+	put(d, 0, 0, "09_RED")
+	a = put(d, 0, 1, "33_RED")
+	put(d, 1, 0, "12_RED")
+	put(d, 1, 1, "01_VOID")
+	await battle(d)
+	ok(d.marker == 1 and d.sides[0].slots[0] != null, "Meelena sostituisce")
+	# Scambio di lato: la carta torna al proprietario
+	d = duel({"goal": 9})
+	put(d, 0, 0, "17_RED")
+	put(d, 0, 1, "01_VOID")
+	b = put(d, 1, 1, "28_GREEN")
+	await battle(d)
+	ok(d.side_of(b) == 0 and b.owner == 1, "Canguro ruba la carta")
+	# Delfino: riordina il lato scelto, rispettando il Blocco
+	d = duel({"goal": 9})
+	a = put(d, 0, 0, "06_BLUE", true)
+	put(d, 1, 0, "28_GREEN", true)
+	b = put(d, 1, 1, "09_RED", true)
+	var orders: Array = Duel.Effects._orders(d, 0, 1)
+	ok(orders.size() == 6 and orders[0].slots == d.sides[1].slots, "sei ordini, il primo e' l'attuale")
+	d.blocked = [[1, 2]]
+	ok(Duel.Effects._orders(d, 0, 1).all(func(o): return o.slots[2] == null), "nessuna carta in uno slot bloccato")
+	d.blocked = []
+	await Duel.Effects._dolphin(d, 0, a)
+	ok(d.sides[1].slots[0] == b, "l'IA mette Pinzimonio davanti al Delfino")
+	# Passo crescente
+	d = duel({"goal": 9})
+	var steps := []
+	for t in [1, 10, 11, 20, 21]:
+		d.turn = t
+		steps.append(d.step_value())
+	ok(steps == [1, 1, 2, 2, 3], "passo +1 ogni 10 turni")
+	d.turn = 11
+	await d.move_marker(1, 1)
+	ok(d.marker == -2, "al turno 11 il segnalino si muove di 2")
+	d.rules.escalate = 0
+	ok(d.step_value() == 1, "aumento disattivato")
+	# Blocco
+	d = duel()
+	d.next_blocked = [[1, 0]]
+	d._begin_turn()
+	ok(not d.slot_free(1, 0) and d.slot_free(0, 0), "Blocco")
+
+## Partite casuali con tutte le carte: nessuna carta o Token deve apparire o sparire.
+func _fuzz(from: int, to: int) -> void:
+	var ids: Array = DB.cards().keys().filter(func(k): return not k.ends_with("VOID"))
+	var seen := {}
+	for g in range(from, to):
+		var r := RandomNumberGenerator.new()
+		r.seed = g
+		var decks := [[], []]
+		for p in 2:
+			for i in 25:
+				decks[p].append(ids[r.randi() % ids.size()])
+		var d := Duel.new(decks[0], decks[1], {"tokens": 30, "goal": 6, "max_turns": 25}, g)
+		d.agents = [AI.new(g % 2 == 0), AI.new(g % 3 == 0)]
+		while not d.over():
+			await d.play_turn()
+			for c in d.field():
+				seen[c.id] = true
+			var n := 0
+			for s in d.sides:
+				for pile in [s.deck, s.hand, s.discard, s.removed, s.voids, s.used_voids]:
+					n += pile.size()
+				for c in s.slots:
+					if c != null:
+						n += 1 + c.under.size()
+				if s.avail < 0 or s.spent < 0:
+					ok(false, "Token negativi, partita %d" % g)
+					return
+			if n != 60:
+				ok(false, "carte in gioco %d invece di 60, partita %d turno %d" % [n, g, d.turn])
+				return
+	ok(true, "fuzz")
+	print("Fuzz: partite %d-%d, %d carte diverse viste in campo a fine turno" % [from, to - 1, seen.size()])

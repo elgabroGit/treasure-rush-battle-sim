@@ -1,0 +1,35 @@
+# Treasure Rush - Simulatore di duelli
+
+Gioco di carte in Godot 4.8 (GDScript, GL Compatibility): duelli contro l'IA e online, su Windows e Android.
+Rispondi in **italiano**, con parole semplici: l'utente conosce bene il gioco e sta imparando come è fatto il codice.
+
+Prima di lavorare leggi quello che serve:
+- `docs/CONTESTO.md`: storia, decisioni prese, cose in sospeso (caricato qui sotto)
+- `docs/REGOLE.md`: regole applicate e interpretazioni delle singole carte
+- `deploy/DEPLOY.md`: test, server, build Windows e Android. **Da leggere prima di pubblicare**
+- `docs/AUDIO.md`: elenco dei suoni. `docs/LEGGIMI.txt`: istruzioni per gli amici, dentro lo zip
+
+@docs/CONTESTO.md
+
+## Com'è fatto
+- `core/duel.gd` è l'arbitro: turni, Token, scontri, segnalino. Non conosce la grafica.
+- `core/effects.gd` dice cosa fa ogni carta, cercandola per id (es. `"23_BLUE"`). Il motore lo interroga in momenti precisi: `value`, `cost`, `colour`, `on_pay`, `on_reveal`, `supremacy`, `substitute`, `after_fight`, `revenge`...
+- `core/ai_agent.gd`: l'IA. Umano, IA e giocatore online sono "agenti" con le stesse quattro domande: `choose_voids`, `choose_play`, `choose`, `arrange`.
+- Il motore avvisa la grafica con `emit()`, che chiama `on_event` del watcher (`ui/duel_screen.gd`).
+- I Valori non vengono mai salvati: si ricalcolano a ogni richiesta.
+- `net/server.gd` fa girare la partita sulla VPS e manda a ciascuno solo ciò che può vedere (`net/protocol.gd`: `View` sul server, `Mirror` nel client). `net/lobby.gd` riceve l'elenco delle partite.
+- `ui/style.gd`: `Style.touch()` e `Style.px(mouse, dito)` per le differenze tra PC e telefono. Un'altra schermata: `ui/online.gd`.
+- Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
+
+## Regole di lavoro
+- Dopo ogni modifica: `bash deploy/test.sh` (da Git Bash).
+- Cambi a regole, effetti o messaggi già esistenti: `PROTOCOL` +1 in `net/protocol.gd`, poi server e build insieme. I messaggi nuovi che le versioni vecchie possono ignorare non lo richiedono.
+- Pubblicare il server interrompe le partite: prima controlla che nessuno sia collegato.
+- Nuovi script usati dal server: aggiungili a `export_files` del preset "Server".
+- A ogni nuovo APK aumenta `version/code`.
+- Mai `free()` su pulsanti o carte mentre gestiscono un clic: usa `hide()` e `queue_free()`. Ha già causato un crash.
+- Le lambda di GDScript copiano le variabili locali: per modificarle da dentro usa un Dictionary.
+- I test aprono finestre vere: se l'utente cambia finestra possono perdere un clic. Usa `--audio-driver Dummy`.
+- I test non devono scrivere nei file dell'utente: `DB.user_file` e `profile` di `ui/main.gd` si possono deviare.
+- L'utente può avere l'editor di Godot aperto: non chiuderlo.
+- Non mostrare mai le password in `deploy/android/` e non mettere `ControlMaster` in `~/.ssh/config`.

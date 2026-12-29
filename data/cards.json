@@ -1,0 +1,1227 @@
+{
+ "01_BLUE": {
+  "nome": "Cucciolo di Lupo Armato",
+  "colore": "BLUE",
+  "costo": 1,
+  "valore": 2,
+  "effetto": "Un carinissimo cucciolo di lupo. E' pronto alla battaglia.",
+  "note": "Carta base",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "02_BLUE": {
+  "nome": "Feroce Lupo da Battaglia",
+  "colore": "BLUE",
+  "costo": 4,
+  "valore": 12,
+  "effetto": "Il valore della creatura alla tua destra diminuisce di 5.",
+  "note": "Se occupi lo spazio più a destra con questa carta, non hai praticamente debuff.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "03_BLUE": {
+  "nome": "Ulfur Bestia del Gelo",
+  "colore": "BLUE",
+  "costo": 12,
+  "valore": 20,
+  "effetto": "Se questa carta perde lo scontro, aumenta il valore delle altre carte \"Lupo\" di 5.",
+  "note": "Aumenta il valore delle carte lupo di 5, solo per le carte Lupo già in campo. Segnalo in qualche modo durante il duello.",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "04_BLUE": {
+  "nome": "Guntrox Golem dell'Avarizia",
+  "colore": "BLUE",
+  "costo": 0,
+  "valore": 6,
+  "effetto": "Ruba 2 Token all'avversario se questa carta viene sconfitta.",
+  "note": "",
+  "keywords": [
+   "Effimera"
+  ],
+  "rarita": "Non Comune"
+ },
+ "05_BLUE": {
+  "nome": "Formicidae",
+  "colore": "BLUE",
+  "costo": 10,
+  "valore": 10,
+  "effetto": "Scambia di posizione due carte qualsiasi (inclusa questa), in qualsiasi slot di qualsiasi giocatore.",
+  "note": "Puoi usare questo effetto alla rivelazione della carte oppure prima del combattimento, o dopo il combattimento.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "06_BLUE": {
+  "nome": "Delfino Tattico Nucleare",
+  "colore": "BLUE",
+  "costo": 4,
+  "valore": 3,
+  "effetto": "Rivela tutte le carte coperte, anche avversarie. Puoi riposizionare le carte prima dei combattimenti.",
+  "note": "Dopo avere rivelato tutte le carte, prima degli scontri, puoi applicare l'effetto del Delfino Tattico Nucleare.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "07_BLUE": {
+  "nome": "Squello",
+  "colore": "BLUE",
+  "costo": 1,
+  "valore": 2,
+  "effetto": "Aumenta di 1 il Valore se hai giocato un'altra carta Blu.",
+  "note": "La carta blu deve essere stata o stare in campo insieme a Squello. ",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "08_BLUE": {
+  "nome": "Difensore di Atelassyan",
+  "colore": "BLUE",
+  "costo": 3,
+  "valore": 3,
+  "effetto": "Questo guerriero marino protegge la città di Atelassyan con il suo tridente e potenti getti d'acqua incadescente.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "09_BLUE": {
+  "nome": "Narvalo della tribu' del sud",
+  "colore": "BLUE",
+  "costo": 10,
+  "valore": 5,
+  "effetto": "Puoi giocare dagli scarti gratuitamente una carta Blu al posto di questa. Questa carta viene scartata.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "10_BLUE": {
+  "nome": "Canocchiacentauro Galachron",
+  "colore": "BLUE",
+  "costo": 15,
+  "valore": 18,
+  "effetto": "Puoi attaccare tutti e tre i nemici con questa carta. Scartata a fine round.",
+  "note": "Il valore della carta non si abbassa dopo i combattimenti. Se la carta viene battuta durante uno scontro, non può affrontare la successiva.",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "11_BLUE": {
+  "nome": "Meta Lupo Nero",
+  "colore": "BLUE",
+  "costo": 2,
+  "valore": 3,
+  "effetto": "Un piccolo Metalupo nero del Nord.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "12_BLUE": {
+  "nome": "Corsaro Sbronzo",
+  "colore": "BLUE",
+  "costo": 4,
+  "valore": 5,
+  "effetto": "La pirateria e' un reato, ma ero troppo sbronzo per rispettarla.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "13_BLUE": {
+  "nome": "Lupo a 7 Code di Frenzhya",
+  "colore": "BLUE",
+  "costo": 5,
+  "valore": 7,
+  "effetto": "Le leggende narrano che questo leggendario lupo possa riportare sul loro cammino gli avventurieri sperduti.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "14_BLUE": {
+  "nome": "Re di Atelassyan",
+  "colore": "BLUE",
+  "costo": 6,
+  "valore": 8,
+  "effetto": "Il Re di Atelassyan non scende mai in campo. Quando succede, gli oceani interrompono i loro moti naturali in segno di rispetto.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "15_BLUE": {
+  "nome": "Falco del Rude Nord",
+  "colore": "BLUE",
+  "costo": 1,
+  "valore": 1,
+  "effetto": "Se batti la carta davanti, puoi ripescare subito una carta a scelta dagli scarti.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "16_BLUE": {
+  "nome": "Maestra di Squelli",
+  "colore": "BLUE",
+  "costo": 2,
+  "valore": 2,
+  "effetto": "Ogni \"Squello\" guadagna 2 di Valore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "17_BLUE": {
+  "nome": "Grande Mago Jack",
+  "colore": "BLUE",
+  "costo": 5,
+  "valore": 2,
+  "effetto": "Tutte le carte \"Atelassyan\" ottengono [Supremazia}.",
+  "note": "",
+  "keywords": [
+   "Supremazia"
+  ],
+  "rarita": "Non Comune"
+ },
+ "18_BLUE": {
+  "nome": "Una Letterale Papera",
+  "colore": "BLUE",
+  "costo": 8,
+  "valore": 4,
+  "effetto": "Scegli una qualsiasi carta nel tuo mazzo e piazzala in uno slot libero senza pagare costi.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "19_BLUE": {
+  "nome": "Cavaliere Nero",
+  "colore": "BLUE",
+  "costo": 7,
+  "valore": 10,
+  "effetto": "Fermo alla fine dei tempi, i Cavalieri Neri difendono un Re privo di senno e non morto. Una fiamma, riemerge dalle ceneri.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "20_BLUE": {
+  "nome": "Contabile Fantasma",
+  "colore": "BLUE",
+  "costo": 4,
+  "valore": 2,
+  "effetto": "Seleziona una carta dal mazzo o dagli scarti ed evocala in uno slot vuoto per 1 Token.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "21_BLUE": {
+  "nome": "Eroe di Falconia",
+  "colore": "BLUE",
+  "costo": 5,
+  "valore": 9,
+  "effetto": "Sacrificò ogni cosa per arrivare allo status di divinità. Amato da molti, odiato dai giusti.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "22_BLUE": {
+  "nome": "Il Maresciallo",
+  "colore": "BLUE",
+  "costo": 4,
+  "valore": 6,
+  "effetto": "Si è allenato duramente per raggiungere questi risultati. Odia chi è troppo secco. Campione di saluti romani zavorrati.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "23_BLUE": {
+  "nome": "Judas dal pianeta Terra",
+  "colore": "BLUE",
+  "costo": 10,
+  "valore": 5,
+  "effetto": "Guadagna 10 Valore per ogni carta Blu e Verde in campo.",
+  "note": "Judas è escluso dal conteggio dell'aggiunta di valore.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "24_BLUE": {
+  "nome": "L'Eroe",
+  "colore": "BLUE",
+  "costo": 3,
+  "valore": 4,
+  "effetto": "Condurra' il suo gruppo per 1000 avventure, sperando di sopravvivere anche la 1001esima.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "25_BLUE": {
+  "nome": "MalwareByte .EXE",
+  "colore": "BLUE",
+  "costo": 2,
+  "valore": 4,
+  "effetto": "Il difensore digitale per eccellenza. Non c'è Trojan che tenga.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "26_BLUE": {
+  "nome": "Mr. President",
+  "colore": "BLUE",
+  "costo": 20,
+  "valore": 0,
+  "effetto": "Tutte le carte dell'avversario in campo sono rimosse dalla partita. Questa carta non vince combattimenti.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "27_BLUE": {
+  "nome": "Phergonex Drago Bianco di Terrore",
+  "colore": "BLUE",
+  "costo": 12,
+  "valore": 18,
+  "effetto": "Il picco delle sfide nei ghiacci. Si dice difenda un tesoro antico migliaia di anni.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "28_BLUE": {
+  "nome": "Principessa Lyra di Atelassyan",
+  "colore": "BLUE",
+  "costo": 5,
+  "valore": 1,
+  "effetto": "Se batti una carta Vuoto, recupera tutti i tuoi Token spesi e le carte scartate.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "29_BLUE": {
+  "nome": "Sharknite",
+  "colore": "BLUE",
+  "costo": 6,
+  "valore": 7,
+  "effetto": "Hai mai sentito parlare di potenza estrema del vento, e squali assassini? Ecco a te.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "30_BLUE": {
+  "nome": "Skerwalash Terrore Sottomarino",
+  "colore": "BLUE",
+  "costo": 10,
+  "valore": 15,
+  "effetto": "Nel punto più profondo dei mari, alberga questo mostro leggendario. Si nutrira' di qualsiasi cosa lo affronti.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "31_BLUE": {
+  "nome": "Sommergatto",
+  "colore": "BLUE",
+  "costo": 2,
+  "valore": 2,
+  "effetto": "Puoi vivere avventure in fondo al mare, cercare tesori, e trovare anche da mangiare! Che vuoi di più?",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "32_BLUE": {
+  "nome": "Vaelor di Zuundarya",
+  "colore": "BLUE",
+  "costo": 5,
+  "valore": 5,
+  "effetto": "Annulla l'effetto della carta avversaria di fronte; il suo Valore diventa uguale a quello di Vaelor per lo scontro.",
+  "note": "L'effetto si attiva prima di qualsiasi altra carta. Se Delfino o carte simili sono state giocate, allora l'effetto si attiva dopo il posizionamento definitivo.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "33_BLUE": {
+  "nome": "Val'Kes'Tar l'Archilich",
+  "colore": "BLUE",
+  "costo": 13,
+  "valore": 17,
+  "effetto": "Il responsabile della fine di Zuundarya. Distrusse ogni traccia di magia Divina per raggiungere i suoi scopi.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "34_BLUE": {
+  "nome": "Vulgaarnaard Urla Draghi",
+  "colore": "BLUE",
+  "costo": 7,
+  "valore": 7,
+  "effetto": "Il Guerriero che poteva combattere draghi con il solo potere delle urla! (+10 Valore contro ogni carta con \"Drago\" nel nome)",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "35_BLUE": {
+  "nome": "Wulfred Flagello dei Lupi",
+  "colore": "BLUE",
+  "costo": 13,
+  "valore": 22,
+  "effetto": "Se Val'Kes'Tar è già in campo dal tuo lato, il costo di questa carta è ridotto a 6.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "36_BLUE": {
+  "nome": "Vyxion il Grande Arcimago Blu",
+  "colore": "BLUE",
+  "costo": 17,
+  "valore": 10,
+  "effetto": "Avanza il segnalino di vittoria automaticamente di due, prima del combattimento.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "01_RED": {
+  "nome": "Panda Corno di Fuoco",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 4,
+  "effetto": "Le tue carte Adiacenti guadagnano +1 Valore per il round.",
+  "note": "La dicitura sulla carta è stata creata prima della stampa. L'effetto è adiacente.",
+  "keywords": [
+   "Adiacente"
+  ],
+  "rarita": "Comune (2)"
+ },
+ "02_RED": {
+  "nome": "Djiin-Tech .EXE",
+  "colore": "RED",
+  "costo": 3,
+  "valore": 4,
+  "effetto": "Esprimi un desiderio? > Sì > No",
+  "note": "... Non ha effetto il testo è di flavour.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "03_RED": {
+  "nome": "Triassick Jack",
+  "colore": "RED",
+  "costo": 8,
+  "valore": 11,
+  "effetto": "+9 Valore se hai almeno 3 Token non utilizzati.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "04_RED": {
+  "nome": "Piparguta",
+  "colore": "RED",
+  "costo": 5,
+  "valore": 5,
+  "effetto": "Puoi ricaricare la Pila del Vuoto con 3 Carte Vuoto.",
+  "note": "Le carte vuoto devono essere già state usate. Non è possibile andare oltre 5 carte vuoto totali.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "05_RED": {
+  "nome": "Tigre del Sogno",
+  "colore": "RED",
+  "costo": 3,
+  "valore": 2,
+  "effetto": "+2 Valore per ogni Carta Vuoto scartata.",
+  "note": "... Per ogni carta vuoto scartata nel TUO campo.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "06_RED": {
+  "nome": "Shenlong del Sogno",
+  "colore": "RED",
+  "costo": 6,
+  "valore": 6,
+  "effetto": "Le tue Carte Vuoto in questo round hanno Valore 5.",
+  "note": "Si intende al momento dell'evocazione di questa carta. I turni successivi, tornano a 0.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "07_RED": {
+  "nome": "Soldato Semplice Goblin",
+  "colore": "RED",
+  "costo": 1,
+  "valore": 1,
+  "effetto": "+2 Valore se un altro Goblin è Adiacente.",
+  "note": "",
+  "keywords": [
+   "Adiacente"
+  ],
+  "rarita": "Comune"
+ },
+ "08_RED": {
+  "nome": "Magmahound",
+  "colore": "RED",
+  "costo": 3,
+  "valore": 3,
+  "effetto": "I Segugi di Magma proteggono i vulcani dai cercatori di zolfo, seria minaccia per l'ecosistema di Zuundarya.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "09_RED": {
+  "nome": "Pinzimonio",
+  "colore": "RED",
+  "costo": 1,
+  "valore": 1,
+  "effetto": "Non fargli del male ti prego.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "10_RED": {
+  "nome": "Pinzimonio Esasperato",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 5,
+  "effetto": "I tuoi Pinzimonio Adiacenti guadagnano +5 Valore.",
+  "note": "",
+  "keywords": [
+   "Adiacente"
+  ],
+  "rarita": "Comune (2)"
+ },
+ "11_RED": {
+  "nome": "Pinzimonio Mefitico",
+  "colore": "RED",
+  "costo": 2,
+  "valore": 3,
+  "effetto": "Il risultato di 10 anni di pranzi di Natale al sud.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "12_RED": {
+  "nome": "Lucertola Piritica",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 6,
+  "effetto": "Non lasciare mai vicino a fonti infiammabili, in spazi chiusi. Tenere lontano dalla portata dei bambini.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "13_RED": {
+  "nome": "Tartaruga del Sogno",
+  "colore": "RED",
+  "costo": 5,
+  "valore": 7,
+  "effetto": "Achille correva due volte più veloce della tartaruga. Eppure, entrambi dovevano fermarsi per dormire.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "14_RED": {
+  "nome": "Hob Goblin con Archibugio",
+  "colore": "RED",
+  "costo": 6,
+  "valore": 8,
+  "effetto": "Qualcuno ha studiato. Prendendo una laurea, adesso i Goblin sanno fabbricare armi da fuoco.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "15_RED": {
+  "nome": "Fabbricante di Maschere",
+  "colore": "RED",
+  "costo": 5,
+  "valore": 1,
+  "effetto": "Le carte Sogno e Vuoto guadagnano 3 di Valore per ogni carta Rossa in campo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "16_RED": {
+  "nome": "Pinzimonio Ultraistinto",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 3,
+  "effetto": "Guadagna 4 di Valore per ogni Pinzimonio dal tuo lato del campo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "17_RED": {
+  "nome": "Canguro del Sogno",
+  "colore": "RED",
+  "costo": 6,
+  "valore": 4,
+  "effetto": "Scambia di posto una tua Carta Vuoto con una carta dell'avversario. (Si risolve in Rivelazione, a carte scoperte.)",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "18_RED": {
+  "nome": "Gorilla del Sogno",
+  "colore": "RED",
+  "costo": 7,
+  "valore": 5,
+  "effetto": "Le altre carte Sogno guadagnano +5 Valore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "19_RED": {
+  "nome": "Serpente del Sogno",
+  "colore": "RED",
+  "costo": 3,
+  "valore": 3,
+  "effetto": "Puoi girare a faccia in giù una carta: è considerata una Carta Vuoto a tutti gli effetti per questa partita.",
+  "note": "Refuso: Viene considerata una carta vuoto per questo round!",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "20_RED": {
+  "nome": "Chimera del Sogno",
+  "colore": "RED",
+  "costo": 10,
+  "valore": 12,
+  "effetto": "Scambia una carta della tua mano con questa carta; le carte Adiacenti sono considerate Carte Vuoto per questo round.",
+  "note": "",
+  "keywords": [
+   "Adiacente"
+  ],
+  "rarita": "Non Comune"
+ },
+ "21_RED": {
+  "nome": "Armatura del Berserker",
+  "colore": "RED",
+  "costo": 7,
+  "valore": 10,
+  "effetto": "Al cavaliere nero fu portato via tutto. Nonostante la differenza, è della stessa speme dell'eroe di Falconia.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "22_RED": {
+  "nome": "Flame l'Ornitorinco",
+  "colore": "RED",
+  "costo": 3,
+  "valore": 6,
+  "effetto": "Un ornitorinco... FLAME L'ORNITORINCO!?",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "23_RED": {
+  "nome": "Cybeast .EXE",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 6,
+  "effetto": "Il primo della sua specie. Nato da un deploy andato male, direttamente in produzione. Sempre provare prima in staging.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "24_RED": {
+  "nome": "Gogogatto",
+  "colore": "RED",
+  "costo": 2,
+  "valore": 3,
+  "effetto": "Abbiamo fatto un gatto, ma ha bisogno di olio, potenziometri, induttori, bobine, diodi zener, relè, memorie EEPROM, un buzzer e un piccolo giroscopio!",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "25_RED": {
+  "nome": "Il Macellaio",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 7,
+  "effetto": "Puoi spendere da 1 a 3 Token aggiuntivi. Per ogni Token speso in questo modo questa carta ottiene +4 Valore.",
+  "note": "Solo per questo turno, non puoi giocare l'effetto dopo il turno in cui è stata evocata.",
+  "keywords": [
+   "Effimera"
+  ],
+  "rarita": "Non Comune"
+ },
+ "26_RED": {
+  "nome": "Kida Tanaka",
+  "colore": "RED",
+  "costo": 8,
+  "valore": 3,
+  "effetto": "Vinci il combattimento solo se l'avversario ha un Valore maggiore del tuo.",
+  "note": "Se l'avversario ha supremazia, vince Kida. Se Kida ha supremazia, vince l'avversario.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "27_RED": {
+  "nome": "Monaco delle Sabbie",
+  "colore": "RED",
+  "costo": 2,
+  "valore": 4,
+  "effetto": "Le tradizioni hanno portato questo monaco a combattere e rimanere saldo ai suoi principi. Resiste nel deserto per 20 giorni senza cibo né acqua.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "28_RED": {
+  "nome": "Mecha d'Assalto Desertico Goblin",
+  "colore": "RED",
+  "costo": 5,
+  "valore": 6,
+  "effetto": "Disegnato e progettato dai Goblin, per i Goblin!",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "29_RED": {
+  "nome": "Pinnacolo di Determinazione",
+  "colore": "RED",
+  "costo": 4,
+  "valore": 2,
+  "effetto": "Aggiungi Valore a questa carta pari a ogni scarto tuo e dell'avversario.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "30_RED": {
+  "nome": "Rodolfo",
+  "colore": "RED",
+  "costo": 1,
+  "valore": 30,
+  "effetto": "Quando giochi questa carta perdi permanentemente 3 Token.",
+  "note": "",
+  "keywords": [
+   "Effimera"
+  ],
+  "rarita": "Non Comune"
+ },
+ "31_RED": {
+  "nome": "Sun Ji Zoo Mago High-tech",
+  "colore": "RED",
+  "costo": 5,
+  "valore": 5,
+  "effetto": "Se già in campo, puoi evocare tutte le carte .EXE a costo 0.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "32_RED": {
+  "nome": "Volmaks Drago Rosso di Terrore",
+  "colore": "RED",
+  "costo": 12,
+  "valore": 18,
+  "effetto": "La fine di un viaggio per salvare la città. Volmaks regna da 10000 anni su Zuundarya ormai. Fermalo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "33_RED": {
+  "nome": "Meelena di Zuundarya",
+  "colore": "RED",
+  "costo": 9,
+  "valore": 10,
+  "effetto": "Puoi decidere di far combattere Meelena in ogni combattimento al posto delle tue altre carte, mantenendo sempre il suo Valore. Nei combattimenti di Meelena il segnalino può solo avanzare verso di te, mai retrocedere: se perde, non succede nulla.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "34_RED": {
+  "nome": "Vampiro Futuro .EXE",
+  "colore": "RED",
+  "costo": 7,
+  "valore": 7,
+  "effetto": "Un programma di attacco studiato dai maghi High-Tech per infiltrarsi nelle reti corporative.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "35_RED": {
+  "nome": "Xenivorn del Pianeta Pleum",
+  "colore": "RED",
+  "costo": 15,
+  "valore": 10,
+  "effetto": "Guadagna 15 Valore per ogni carta Rossa in campo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "36_RED": {
+  "nome": "Panthamimius",
+  "colore": "RED",
+  "costo": 20,
+  "valore": 10,
+  "effetto": "Ogni tua carta in campo diventa Bianca.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "01_GREEN": {
+  "nome": "Duustan Imperatore Rettile",
+  "colore": "GREEN",
+  "costo": 5,
+  "valore": 8,
+  "effetto": "Il temibile Duustan combatte fino a dodici guerrieri in simultanea. Niente può eguagliare la sua furia cieca.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "02_GREEN": {
+  "nome": "Ridente Capo Goblin",
+  "colore": "GREEN",
+  "costo": 3,
+  "valore": 0,
+  "effetto": "La carta alla tua destra ottiene Supremazia.",
+  "note": "",
+  "keywords": [
+   "Supremazia"
+  ],
+  "rarita": "Non Comune"
+ },
+ "03_GREEN": {
+  "nome": "Consiglio del Saggio",
+  "colore": "GREEN",
+  "costo": 0,
+  "valore": 1,
+  "effetto": "Le tue carte Adiacenti guadagnano +3 Valore.",
+  "note": "",
+  "keywords": [
+   "Adiacente"
+  ],
+  "rarita": "Non Comune"
+ },
+ "04_GREEN": {
+  "nome": "Bastardo di Strada",
+  "colore": "GREEN",
+  "costo": 5,
+  "valore": 0,
+  "effetto": "Copia effetto e Valore della carta più a destra.",
+  "note": "Alcuni effetti potrebbero generare loop. Chiedere al Game Master per la risoluzione in caso di problemi.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "05_GREEN": {
+  "nome": "Tuuk il Prode",
+  "colore": "GREEN",
+  "costo": 2,
+  "valore": 3,
+  "effetto": "Un giovane roditore alato pronto all'avventura! Chissà cosa lo aspetta...",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "06_GREEN": {
+  "nome": "Roditore Distruttore di Massa",
+  "colore": "GREEN",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "Aggiungi 1 Valore per ogni Token speso per giocare questa carta.",
+  "note": "Il valore della carta resta FISSO al momento dell'evocazione. Il costo è considerato 0. Segna il valore da qualche parte per necessità.",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "07_GREEN": {
+  "nome": "Giovane Cacciatore del Bosco",
+  "colore": "GREEN",
+  "costo": 1,
+  "valore": 2,
+  "effetto": "Puoi spendere un Token aggiuntivo per aumentare il Valore di 1.",
+  "note": "Il token speso NON conta come valore di Evocazione.",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "08_GREEN": {
+  "nome": "Rhododendron",
+  "colore": "GREEN",
+  "costo": 3,
+  "valore": 3,
+  "effetto": "Un Treant nella foresta Dorata. Attacca ogni intruso facendo crescere liane e rovi dal suo corpo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "09_GREEN": {
+  "nome": "Guardiano della Soglia",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 3,
+  "effetto": "Scegli uno slot sul campo. Il prossimo turno quello slot va in Blocco.",
+  "note": "",
+  "keywords": [
+   "Blocco"
+  ],
+  "rarita": "Non Comune"
+ },
+ "10_GREEN": {
+  "nome": "Bashoon",
+  "colore": "GREEN",
+  "costo": 12,
+  "valore": 12,
+  "effetto": "La creatura sconfitta da questa carta è rimossa dalla partita. Aumenta il Valore di 1 per ogni scarto nemico.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "11_GREEN": {
+  "nome": "Goblin Tromba",
+  "colore": "GREEN",
+  "costo": 1,
+  "valore": 2,
+  "effetto": "LA SMETTIAMO DI FARE CASINO!? SONO LE DUE DI NOTTE DOMANI DEVO ANDARE A LAVORO.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "12_GREEN": {
+  "nome": "Pantera Smaterializzante",
+  "colore": "GREEN",
+  "costo": 3,
+  "valore": 4,
+  "effetto": "Trovarsene una contro è come avere un intero branco di assassine pronte ad azzannarti al collo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "13_GREEN": {
+  "nome": "Il \"DURO\" dei Goblin",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 5,
+  "effetto": "Quanti pettorali hai? 2!?!?!? Io 13!!!",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "14_GREEN": {
+  "nome": "Goblin Astronauta",
+  "colore": "GREEN",
+  "costo": 6,
+  "valore": 8,
+  "effetto": "Più che un viaggio un'esperienza. O7",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "15_GREEN": {
+  "nome": "Lombrico Pugilista",
+  "colore": "GREEN",
+  "costo": 2,
+  "valore": 1,
+  "effetto": "Guadagni 1 Valore per ogni slot occupato in campo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "16_GREEN": {
+  "nome": "Soldato Durian",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 3,
+  "effetto": "Anche se le tue carte, ad eccezione di questa, perdono gli scontri, puoi decidere di lasciarle nello slot in cui le hai messe.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "17_GREEN": {
+  "nome": "Cat of Cthulhu",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 2,
+  "effetto": "Decidi le prossime carte da pescare, scegliendole direttamente dal mazzo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "18_GREEN": {
+  "nome": "Fisk il Ladro",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 4,
+  "effetto": "Scambia di posto due carte dell'avversario a tua scelta.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "19_GREEN": {
+  "nome": "Gleech .EXE",
+  "colore": "GREEN",
+  "costo": 3,
+  "valore": 4,
+  "effetto": "Alcuni rinunciano alla propria anima per rendersi immortali. Alcuni, la sacrificano per sfruttare il sistema.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune"
+ },
+ "20_GREEN": {
+  "nome": "Gambetto di Re",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 1,
+  "effetto": "Se giocata nello slot più alla tua sinistra, la tua carta nello slot più alla tua destra ottiene Supremazia.",
+  "note": "",
+  "keywords": [
+   "Supremazia"
+  ],
+  "rarita": "Non Comune"
+ },
+ "21_GREEN": {
+  "nome": "Gerald Mago delle Mille Bombe",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 6,
+  "effetto": "Nessuna donna, nessun dolore! E non ti preoccupare, sii felice. Perché ogni piccola cosa, andrà bene!",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "22_GREEN": {
+  "nome": "Golem Esperto di Musica",
+  "colore": "GREEN",
+  "costo": 3,
+  "valore": 3,
+  "effetto": "Ha trovato un triangolo in una grotta. Sta provando a capire come suonarci degli accordi.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "23_GREEN": {
+  "nome": "Il Maestro",
+  "colore": "GREEN",
+  "costo": 7,
+  "valore": 5,
+  "effetto": "Se batti la carta avversaria, aggiungila sotto di te. Somma al proprio Valore quello di tutte le carte sotto di questa.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "24_GREEN": {
+  "nome": "Grumsh di Zuundarya",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 6,
+  "effetto": "Ottieni anche 1 Valore per ogni carta di Zuundarya dal tuo lato del campo.",
+  "note": "",
+  "keywords": [
+   "Vendetta"
+  ],
+  "rarita": "Non Comune"
+ },
+ "25_GREEN": {
+  "nome": "Nashara dei Mille Coltelli",
+  "colore": "GREEN",
+  "costo": 5,
+  "valore": 7,
+  "effetto": "Uno dei guerrieri più forti delle legioni del deserto. Si dice che anche solo guardarlo possa portare alla morte.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "26_GREEN": {
+  "nome": "Kaila la Maga Verde",
+  "colore": "GREEN",
+  "costo": 2,
+  "valore": 3,
+  "effetto": "Una maga verde conosciuta in tutta la foresta e oltre. Ha un ottimo rapporto con tutte le creature dei boschi.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "27_GREEN": {
+  "nome": "Kost Difensore della Foresta",
+  "colore": "GREEN",
+  "costo": 5,
+  "valore": 6,
+  "effetto": "Questa carta ha Supremazia quando affronta una carta \"Terrore\".",
+  "note": "",
+  "keywords": [
+   "Supremazia"
+  ],
+  "rarita": "Non Comune"
+ },
+ "28_GREEN": {
+  "nome": "Golem Galattico",
+  "colore": "GREEN",
+  "costo": 8,
+  "valore": 11,
+  "effetto": "Delle pietre che hanno deciso di mettersi in comunità ed esplorare l'universo intero!",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "29_GREEN": {
+  "nome": "Ysgarooth Drago Verde di Terrore",
+  "colore": "GREEN",
+  "costo": 12,
+  "valore": 18,
+  "effetto": "La fine naturale di un viaggio in antiche foreste. Chi abbatterà Ysgarooth?",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "30_GREEN": {
+  "nome": "Mimic Astrale",
+  "colore": "GREEN",
+  "costo": 10,
+  "valore": 2,
+  "effetto": "Perdi per sempre un Token per aggiungere 5 Valore a questa carta. Il Token non è recuperabile. L'effetto è ripetibile.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "31_GREEN": {
+  "nome": "Piantina Verde",
+  "colore": "GREEN",
+  "costo": 1,
+  "valore": 2,
+  "effetto": "Attore principale in \"Pinocchio\".",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "32_GREEN": {
+  "nome": "Scheletonto",
+  "colore": "GREEN",
+  "costo": 1,
+  "valore": 1,
+  "effetto": "MAMMA, pare che sono resuscitato!",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "33_GREEN": {
+  "nome": "Star del Sottosuolo",
+  "colore": "GREEN",
+  "costo": 4,
+  "valore": 6,
+  "effetto": "Chi ha bisogno delle braccia, con delle gambe come queste?",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "34_GREEN": {
+  "nome": "Terrore Coleottero",
+  "colore": "GREEN",
+  "costo": 5,
+  "valore": 8,
+  "effetto": "Le foreste vengono protette dai soldati di Bashoon, fra cui anche questi temibili coleotteri giganti.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
+ "35_GREEN": {
+  "nome": "Totem Proibito di Bashoon",
+  "colore": "GREEN",
+  "costo": 11,
+  "valore": 6,
+  "effetto": "Rimuovi tutte le carte posizionate, ad eccezione di questa. Tutte le altre carte vengono scartate.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "36_GREEN": {
+  "nome": "Nobile Verde",
+  "colore": "GREEN",
+  "costo": 13,
+  "valore": 7,
+  "effetto": "Per questa partita, i tuoi costi di evocazione sono dimezzati per difetto.",
+  "note": "",
+  "keywords": [
+   "Effimera"
+  ],
+  "rarita": "Rara"
+ },
+ "01_WHITE": {
+  "nome": "Olam'Akhel",
+  "colore": "WHITE",
+  "costo": 4,
+  "valore": 99,
+  "effetto": "Se batti la carta avversaria, hai vinto la partita.",
+  "note": "",
+  "keywords": [
+   "Effimera"
+  ],
+  "rarita": "Segreta"
+ },
+ "02_WHITE": {
+  "nome": "Zerakiel",
+  "colore": "WHITE",
+  "costo": 8,
+  "valore": 28,
+  "effetto": "Le tue carte Adiacenti ottengono Supremazia.",
+  "note": "La dicitura sulla carta è stata creata prima della stampa. L'effetto è adiacente.",
+  "keywords": [
+   "Adiacente",
+   "Supremazia"
+  ],
+  "rarita": "Segreta"
+ },
+ "03_WHITE": {
+  "nome": "Re Oltre la Soglia",
+  "colore": "WHITE",
+  "costo": 12,
+  "valore": 25,
+  "effetto": "Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Segreta"
+ },
+ "01_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "02_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "03_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "04_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "05_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "06_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "07_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ },
+ "08_VOID": {
+  "nome": "Carta Vuoto",
+  "colore": "VOID",
+  "costo": 0,
+  "valore": 0,
+  "effetto": "",
+  "note": "",
+  "keywords": [],
+  "rarita": "vanilla"
+ }
+}

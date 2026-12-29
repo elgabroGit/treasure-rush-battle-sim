@@ -1,0 +1,241 @@
+## Cio' che server e client condividono: versione, limiti e "fotografie" del duello.
+## Ogni giocatore vede il tavolo dal proprio lato: per lui e' sempre il lato 0, in basso.
+extends RefCounted
+
+const Card := preload("res://core/card.gd")
+const DB := preload("res://core/card_db.gd")
+
+const PROTOCOL := 1          # da aumentare quando cambiano regole, effetti o messaggi
+const MIN_DECK := 25
+const MAX_DECK := 60
+const GOALS := [2, 3, 4, 5]
+const ESCALATE := [10, 5, 0]
+const TOKENS := [10, 15, 20, 30]
+const VISIBILITY := ["open", "invite", "hidden"]   # in lista con richiesta, in lista ma solo col codice, mai in lista
+const STATE := ["face_up", "defeated", "stay", "as_void", "bonus", "fixed_value", "void_value", "copied_id", "copied_value"]
+
+
+## Client e server devono avere lo stesso protocollo e le stesse carte.
+static func version() -> String:
+	return "%d-%s" % [PROTOCOL, FileAccess.get_file_as_string("res://data/cards.json").replace("\r", "").md5_text().left(8)]
+
+
+static func encode(msg: Dictionary) -> PackedByteArray:
+	return var_to_bytes(msg)
+
+
+## Dizionario vuoto se il pacchetto non e' valido. bytes_to_var non crea mai oggetti.
+static func decode(raw: PackedByteArray) -> Dictionary:
+	if raw.size() < 4:
+		return {}
+	var v: Variant = bytes_to_var(raw)
+	return v if v is Dictionary else {}
+
+
+static func deck_error(deck: Variant) -> String:
+	if not deck is Array or deck.size() < MIN_DECK or deck.size() > MAX_DECK:
+		return "Il mazzo deve avere da %d a %d carte." % [MIN_DECK, MAX_DECK]
+	for id in deck:
+		if not id is String or not DB.cards().has(id) or DB.cards()[id].colore == "VOID":
+			return "Il mazzo contiene una carta non valida."
+	var many := DB.over_limit(deck)
+	if many != "":
+		return "Troppe copie nel mazzo: massimo %s." % many
+	return ""
+
+
+## Accetta solo i valori previsti dal menu.
+static func clean_rules(r: Variant) -> Dictionary:
+	var src: Dictionary = r if r is Dictionary else {}
+	var out := {"goal": 3, "escalate": 10, "tokens": 10, "advantage": "costo", "open_slot_hits": true}
+	for pair in [["goal", GOALS], ["escalate", ESCALATE], ["tokens", TOKENS], ["advantage", ["costo", "doppio"]], ["open_slot_hits", [true, false]]]:
+		var v: Variant = src.get(pair[0])
+		if typeof(v) == typeof(pair[1][0]) and v in pair[1]:
+			out[pair[0]] = v
+	return out
+
+
+static func clean_name(n: Variant) -> String:
+	var out := ""
+	for ch in (n if n is String else "").left(40):
+		if ch.unicode_at(0) >= 32 and not ch in "[]":
+			out += ch
+	out = out.strip_edges().left(16)
+	return out if out != "" else "Ospite"
+
+
+# ---------------------------------------------------------------- vista di un giocatore (lato server)
+
+## Traduce il duello per un solo giocatore e toglie cio' che non puo' sapere.
+class View:
+	var duel
+	var me: int
+	var alias := {}          # carta -> numero, solo per le carte che il giocatore vede sul tavolo
+	var next_alias := 1
+	var frozen: Array = []   # Token avversari all'inizio del posizionamento, per non rivelare i costi
+
+	func _init(d, seat: int) -> void:
+		duel = d
+		me = seat
+
+	func side(p: int) -> int:
+		return p if me == 0 else 1 - p
+
+	func slot(i: int) -> int:
+		return i if me == 0 else 2 - i
+
+	func seen(c) -> bool:
+		return c.face_up or duel.side_of(c) != 1 - me
+
+	## Riferimento a una carta: quelle coperte dell'avversario restano anonime.
+	func ref(c, known := false) -> Dictionary:
+		var r := {"a": alias.get(c, 0), "o": side(c.owner)}
+		if not known and not seen(c):
+			return r
+		r.id = c.id
+		for k in STATE:
+			if c.get(k) != (-1 if k == "fixed_value" else ("" if k == "copied_id" else (false if c.get(k) is bool else 0))):
+				r[k] = c.get(k)
+		if not c.under.is_empty():
+			r.under = c.under.map(func(u): return u.id)
+		return r
+
+	func snapshot() -> Dictionary:
+		# Una carta che torna nel mazzo o in mano all'avversario perde il suo numero:
+		# altrimenti la si potrebbe riconoscere quando viene rigiocata coperta.
+		var now := {}
+		for p in 2:
+			var s = duel.sides[p]
+			for c in s.slots + s.discard + (s.hand if p == me else []):
+				if c != null:
+					if alias.has(c):
+						now[c] = alias[c]
+					else:
+						now[c] = next_alias
+						next_alias += 1
+		alias = now
+		var out := {"turn": duel.turn, "marker": duel.marker if me == 0 else -duel.marker,
+			"winner": duel.winner if duel.winner < 0 else side(duel.winner),
+			"blocked": duel.blocked.map(func(b): return [side(b[0]), slot(b[1])]), "sides": []}
+		for q in 2:
+			var p := side(q)
+			var s = duel.sides[p]
+			var tokens: Array = frozen if q == 1 and not frozen.is_empty() else [s.avail, s.spent]
+			out.sides.append({"avail": tokens[0], "spent": tokens[1], "half": s.half_cost,
+				"deck": s.deck.size(), "voids": s.voids.size(), "used": s.used_voids.size(),
+				"hand": s.hand.map(func(c): return ref(c)) if q == 0 else s.hand.size(),
+				"discard": s.discard.map(func(c): return ref(c, true)),
+				"slots": [0, 1, 2].map(func(i): return null if s.slots[slot(i)] == null else ref(s.slots[slot(i)]))})
+		return out
+
+	## Evento tradotto, oppure vuoto se rivelerebbe qualcosa.
+	func event(type: String, e: Dictionary) -> Dictionary:
+		if type == "choice" and e.p != me and (not e.card.face_up or e.card.id == "17_GREEN"):
+			return {}
+		var out := e.duplicate()
+		if type == "clash" and me == 1:
+			out = {"a": e.b, "b": e.a, "va": e.vb, "vb": e.va, "result": -e.result}
+		for k in out:
+			if k == "p":
+				out.p = side(e.p)
+			elif k == "slot":
+				out.slot = slot(e.slot)
+			elif k == "winner":
+				out.winner = e.winner if e.winner < 0 else side(e.winner)
+			elif out[k] is Card:
+				out[k] = ref(out[k])
+		return out
+
+	func request(req: Dictionary) -> Dictionary:
+		var out := {"card": ref(req.card, true)}
+		if req.has("options"):
+			out.title = req.title
+			out.options = []
+			for o in req.options:
+				var x := {"label": o.label}
+				if o.has("card"):
+					x.card = ref(o.card, true)
+				out.options.append(x)
+		else:
+			out.side = side(req.side)
+			out.orders = []
+			for o in req.orders:
+				var row: Array = o.slots.map(func(c): return 0 if c == null else alias.get(c, 0))
+				if me == 1:
+					row.reverse()
+				out.orders.append(row)
+		return out
+
+
+# ---------------------------------------------------------------- copia del duello (lato client)
+
+## Tiene un Duel locale, senza motore in funzione, allineato alle fotografie del server.
+## L'interfaccia lo legge come se fosse quello vero.
+class Mirror:
+	var duel
+	var known := {}   # numero -> carta
+
+	func _init(d) -> void:
+		duel = d
+
+	func apply(snap: Dictionary) -> void:
+		duel.turn = snap.turn
+		duel.marker = snap.marker
+		duel.winner = snap.winner
+		duel.blocked = snap.blocked
+		var used := {}
+		for p in 2:
+			var from: Dictionary = snap.sides[p]
+			var s = duel.sides[p]
+			s.avail = from.avail
+			s.spent = from.spent
+			s.half_cost = from.half
+			for pair in [[s.deck, from.deck], [s.voids, from.voids], [s.used_voids, from.used]]:
+				pair[0].clear()
+				pair[0].resize(pair[1])
+			if from.hand is Array:
+				s.hand = from.hand.map(func(r): return card(r, used))
+			else:
+				s.hand = []
+				s.hand.resize(from.hand)
+			s.discard = from.discard.map(func(r): return card(r, used))
+			for i in 3:
+				s.slots[i] = null if from.slots[i] == null else card(from.slots[i], used)
+		known = used
+
+	func card(r: Dictionary, used = null):
+		var c = known.get(r.a) if r.a > 0 else null
+		if c == null and used != null:
+			c = used.get(r.a)
+		if c == null:
+			c = Card.new("", {"nome": "Carta coperta", "colore": "", "costo": 0, "valore": 0, "keywords": []}, r.o)
+		if r.has("id"):
+			if c.id != r.id:
+				c.id = r.id
+				c.data = DB.cards()[r.id]
+				c.is_void = c.data.colore == "VOID"
+			c.reset()
+			for k in STATE:
+				if r.has(k):
+					c.set(k, r[k])
+			for id in r.get("under", []):
+				c.under.append(Card.new(id, DB.cards()[id], r.o))
+		if used != null and r.a > 0:
+			used[r.a] = c
+		return c
+
+	func event(e: Dictionary) -> Dictionary:
+		var out := e.duplicate()
+		for k in out:
+			if out[k] is Dictionary:
+				out[k] = card(out[k])
+		return out
+
+	func request(q: Dictionary) -> Dictionary:
+		var out := q.duplicate()
+		out.card = card(q.card)
+		if q.has("options"):
+			out.options = q.options.map(func(o): return {"label": o.label, "card": card(o.card)} if o.has("card") else {"label": o.label})
+		else:
+			out.orders = q.orders.map(func(row): return {"slots": row.map(func(a): return null if a == 0 else known.get(a))})
+		return out

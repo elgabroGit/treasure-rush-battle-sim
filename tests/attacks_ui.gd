@@ -1,0 +1,43 @@
+## Mostra i quattro livelli d'attacco su slot vuoto e ne salva i fotogrammi.
+## godot --path . --audio-driver Dummy --script res://tests/attacks_ui.gd -- <cartella output>
+extends SceneTree
+
+const Card := preload("res://core/card.gd")
+const DB := preload("res://core/card_db.gd")
+# carta, lato, istanti da fotografare
+const CASES := [["13_BLUE", 0, [0.5]], ["30_BLUE", 0, [0.72, 0.85]], ["32_RED", 0, [0.95]], ["35_BLUE", 1, [0.7, 1.22, 1.45]],
+	["01_WHITE", 0, [0.9, 1.9, 2.5, 2.95, 3.4, 4.0]]]
+
+func _initialize() -> void:
+	var out: String = OS.get_cmdline_user_args()[0]
+	root.mode = Window.MODE_WINDOWED
+	root.size = Vector2i(1920, 1080)
+	var main = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.start_duel()
+	var s = main.screen
+	while not s.modal.visible:
+		await process_frame
+	s.modal.hide()
+	for k in CASES.size():
+		var c := Card.new(CASES[k][0], DB.cards()[CASES[k][0]], CASES[k][1])
+		c.face_up = true
+		s.duel.sides[c.owner].slots[1] = c
+		s._refresh()
+		await create_timer(0.8).timeout
+		var t0 := Time.get_ticks_msec()
+		s._open_hit(c)
+		for at in CASES[k][2]:
+			while Time.get_ticks_msec() - t0 < at * 1000.0:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s/att_%d_%03d.jpg" % [out, k, at * 100])
+		while s.views[c].z_index != 0 or Time.get_ticks_msec() - t0 < 1500:
+			await process_frame
+		print("Valore %d: %.1f s" % [s.duel.value(c), (Time.get_ticks_msec() - t0) / 1000.0])
+		s.duel.sides[c.owner].slots[1] = null
+		s._refresh()
+		await create_timer(0.9).timeout
+	print("OK")
+	quit()

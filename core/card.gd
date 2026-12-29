@@ -1,0 +1,57 @@
+## Una copia fisica di una carta durante un duello.
+extends RefCounted
+
+var id: String
+var data: Dictionary
+var owner: int
+var is_void: bool
+
+# Stato in campo, azzerato quando la carta lascia il campo.
+var face_up := false
+var defeated := false
+var fought := false
+var stay := false          # sconfitta, ma resta nello slot
+var exile := false         # a fine turno esce dalla partita
+var discard_end := false   # scartata a fine turno anche se vince
+var as_void := false       # trattata come Carta Vuoto per questo round
+var bonus := 0             # bonus permanente finche' resta in campo
+var fixed_value := -1      # Valore fissato all'evocazione (Roditore)
+var void_value := 0        # Valore da Vuoto per questo round (Shenlong)
+var copied_id := ""        # effetto copiato (Bastardo di Strada)
+var copied_value := 0
+var under: Array = []      # carte sotto Il Maestro
+
+
+func _init(card_id: String, card_data: Dictionary, card_owner: int) -> void:
+	id = card_id
+	data = card_data
+	owner = card_owner
+	is_void = data.colore == "VOID"
+
+
+func reset() -> void:
+	face_up = false
+	defeated = false
+	fought = false
+	stay = false
+	exile = false
+	discard_end = false
+	as_void = false
+	bonus = 0
+	fixed_value = -1
+	void_value = 0
+	copied_id = ""
+	copied_value = 0
+	under = []
+
+
+func voidlike() -> bool:
+	return is_void or as_void
+
+
+func has_name(part: String) -> bool:
+	return part.to_lower() in String(data.nome).to_lower()
+
+
+func has_keyword(k: String) -> bool:
+	return k in data.keywords

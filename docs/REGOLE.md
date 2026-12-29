@@ -1,0 +1,50 @@
+# Regole applicate dal simulatore
+
+Base: regolamento dell'app companion (`app/regolamento/sections.ts`, agosto 2026) e `cards-data.json`.
+Dove le fonti tacciono o si contraddicono, qui c'è la scelta fatta.
+
+## Scelte modificabili dal menu
+| Regola | Default | Alternativa |
+|---|---|---|
+| Passi del segnalino per vincere | 3 | 2, 4, 5 |
+| Aumento del passo | +1 ogni 10 turni (vale per ogni movimento, Vyxion compreso) | ogni 5 turni, mai |
+| Vantaggio di colore | Valore + costo stampato | Valore raddoppiato |
+| Mostro senza nessuno di fronte | muove il segnalino di 1 | non succede nulla |
+| Token iniziali | 10 | 15, 20, 30 |
+
+## Scelte fisse
+- Mazzo: massimo 3 copie per carta, 1 per ogni Bianca. Online da 25 a 60 carte.
+- Chi vince uno scontro porta il segnalino verso la propria vittoria.
+- Si pesca fino a 6 carte, con quante Carte Vuoto si vuole. Le Vuoto usate sono perse per la partita.
+- Chi posiziona per primo si alterna ogni turno. Il costo si paga al posizionamento; il totale speso dall'avversario si vede alla rivelazione.
+- Una carta sconfitta resta attiva fino a fine turno, poi va negli scarti.
+- Una Vuoto che ha combattuto viene rimossa sempre, anche se vince o pareggia.
+- Il Bianco ha vantaggio su tutti i colori, non vince in automatico. Le Vuoto non hanno colore.
+- Ordine di rivelazione: copie (Bastardo), spostamenti (Formicidae, Delfino, Fisk, Canguro), poi il resto. L'annullamento di Vaelor vale sempre, ma non ferma gli spostamenti già avvenuti.
+- "In campo" vale per entrambi i lati, "dal tuo lato" solo per il proprio.
+- Se una carta passa di lato combatte per il nuovo lato, ma torna negli scarti del proprietario.
+- Al limite di 60 turni vince chi ha il segnalino dalla propria parte.
+
+## Interpretazioni di singole carte
+- **Formicidae**: si attiva solo alla rivelazione.
+- **Delfino Tattico Nucleare**: riordina le proprie carte oppure quelle avversarie, non entrambe; si può usare anche uno slot libero, non uno bloccato.
+- **Judas, Xenivorn**: non contano sé stessi. **Pinzimonio Ultraistinto, Grumsh**: sì.
+- **Cat of Cthulhu**: sceglie le prossime 3 pescate.
+- **Kida Tanaka**: l'esito dello scontro è invertito, il pareggio resta pareggio.
+- **Principessa Lyra**: gli scarti recuperati tornano nel mazzo.
+- **Canocchiacentauro**: prima lo scontro di fronte, poi gli altri nemici ancora in piedi.
+- **Meelena**: se perde al posto di un'altra carta, nessuna delle due viene scartata.
+- **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.
+- **Olam'Akhel**: vince la partita (sulla vecchia stampa: il turno).
+- **Mr. President**: non colpisce nemmeno gli slot scoperti.
+
+## Differenze tra carta stampata e dati (il simulatore usa i dati)
+| Carta | Stampata | Dati |
+|---|---|---|
+| Guntrox | Valore 8 | 6 |
+| Una Letterale Papera | costo 5 | 8 |
+| Pinzimonio Esasperato | Valore 8 | 5 |
+| Fabbricante di Maschere | costo 2 | 5 |
+| Gleech .EXE | costo 4, Valore 2 | costo 3, Valore 4 |
+| Zerakiel | costo 0 | 8 |
+| Vyxion | segnalino +1 | +2 |

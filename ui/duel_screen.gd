@@ -1,0 +1,1004 @@
+## Il tavolo. Fa da "watcher" del duello e da agente per il giocatore umano (lato 0, in basso).
+extends Control
+
+signal quit_to_menu
+signal rematch
+signal answered(what)
+
+const Duel := preload("res://core/duel.gd")
+const AI := preload("res://core/ai_agent.gd")
+const CardView := preload("res://ui/card_view.gd")
+const Style := preload("res://ui/style.gd")
+const Fx := preload("res://ui/fx.gd")
+const Audio := preload("res://ui/audio.gd")
+const TokenBar := preload("res://ui/token_bar.gd")
+const P := preload("res://net/protocol.gd")
+const Inspector := preload("res://ui/inspector.gd")
+const GOLD := Style.GOLD
+const MID := 960.0
+const CARD_W := 190.0
+const SLOT_SCALE := 0.92
+const ROW := [548.0, 180.0]        # centro delle file di slot: tu, avversario
+const HAND_Y := 908.0
+const TRACK_Y := 364.0
+const DECK := [Vector2(455, 548), Vector2(455, 180)]
+const PILE := [Vector2(1465, 548), Vector2(1465, 180)]
+const FOE_HAND := Vector2(1425, 72)
+
+var decks: Array
+var rules: Dictionary
+var easy := false
+var duel: Duel
+
+# Partita online: "duel" e' una copia allineata al server, gia' vista dal nostro lato.
+var net: Node = null
+var info := {}             # messaggio "start" del server
+var mirror: P.Mirror
+var foe_name := "Avversario"
+var flip := false          # sul server siamo il giocatore 1: sinistra e destra invertite
+var clock := -1.0          # secondi rimasti per la mossa, -1 fermo
+var late := false
+var net_line := Style.label("", 20, Color("ff9f6b"))
+var clock_label := Style.label("", 26, GOLD)
+
+var sky: ColorRect
+var stage := Control.new()         # tutto cio' che trema
+var cards := Control.new()
+var piles := Control.new()
+var fx := Fx.new()
+var track: ColorRect
+var slot_views := [[], []]
+var token_bars := []
+var modal := PanelContainer.new()
+var prompt := Style.label("", 22, GOLD)
+var step_label := Style.label("", 20, Style.PINK)
+var pass_btn := Button.new()
+var speed_btn := Button.new()
+var log_box := RichTextLabel.new()
+var zoom := CardView.new(330)
+var zoom_text := Label.new()
+var views := {}
+var dragged = null         # carta che si sta trascinando
+var selected = null
+var placing := false
+var arranging := -1        # lato che si sta riordinando (Delfino), -1 nessuno
+var arrange_pick := -1     # slot scelto per lo scambio
+var arrange_orders: Array = []
+var hide_foe_tokens := false
+var speed := 1.0
+var shown_marker := 0.0
+
+
+func _ready() -> void:
+	_static_ui()
+	Audio.music("music_duel")
+	if net != null:
+		_start_online()
+		return
+	duel = Duel.new(decks[0], decks[1], rules)
+	var foe := AI.new(easy)
+	foe.delay = func(): await _wait(0.45)
+	duel.agents = [self, foe]
+	duel.watcher = self
+	track.material.set_shader_parameter("goal", float(duel.rules.goal))
+	_refresh()
+	duel.run()
+
+
+func _start_online() -> void:
+	foe_name = info.foe
+	flip = info.flip
+	rules = info.rules
+	duel = Duel.new([], [], rules)
+	mirror = P.Mirror.new(duel)
+	mirror.apply(info.snap)
+	track.material.set_shader_parameter("goal", float(rules.goal))
+	net.line.connect(func(t): net_line.text = t)
+	net.got.connect(_net_wake)
+	_log("Avversario: [b]%s[/b]" % foe_name)
+	_refresh()
+	_net_loop()
+
+
+## Se la partita viene chiusa mentre si sta scegliendo, la domanda non serve piu'.
+func _net_wake() -> void:
+	if not net.gone.is_empty() and clock >= 0.0:
+		clock = -1.0
+		answered.emit(null)
+
+
+func _net_loop() -> void:
+	while true:
+		if not net.gone.is_empty():
+			await _net_gone()
+			return
+		if net.queue.is_empty():
+			if duel.winner == -2:
+				prompt.text = "Tocca a %s..." % foe_name
+			await net.got
+			continue
+		prompt.text = ""
+		var m: Dictionary = net.queue.pop_front()
+		mirror.apply(m.snap)
+		if m.t == "ev":
+			await on_event(m.type, mirror.event(m.e))
+			continue
+		clock = float(net.secs)
+		late = false
+		var what: Variant = null
+		match m.kind:
+			"voids":
+				what = await choose_voids(duel, 0, m.info.max, m.info.need)
+			"play":
+				var play: Variant = await choose_play(duel, 0)
+				if play != null:
+					what = {"card": mirror.known.find_key(play.card), "slot": play.slot}
+			"choose":
+				what = await choose(duel, 0, mirror.request(m.info))
+			"arrange":
+				what = await arrange(duel, 0, mirror.request(m.info))
+		clock = -1.0
+		clock_label.text = ""
+		if net.gone.is_empty():
+			net.answer(m.n, what, late)
+
+
+func _process(dt: float) -> void:
+	if clock < 0.0:
+		return
+	clock -= dt
+	clock_label.text = "%d s" % ceili(maxf(clock, 0.0)) if clock < 30.0 else ""
+	if clock < 0.0:
+		late = true
+		clock_label.text = ""
+		answered.emit(null)
+
+
+func _net_gone() -> void:
+	prompt.text = ""
+	net_line.text = ""
+	if duel.winner == -2:  # partita interrotta
+		_log(net.gone.text)
+		await _finish(0 if net.gone.win else 1, net.gone.text)
+	else:
+		await _modal(net.gone.text, [{"label": "Menu"}])
+		quit_to_menu.emit()
+
+
+func _static_ui() -> void:
+	sky = Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080))
+	add_child(sky)
+	stage.size = Vector2(1920, 1080)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(stage)
+	stage.add_child(Style.shader_rect("table", Rect2(372, 8, 1176, 712)))
+	track = Style.shader_rect("track", Rect2(MID - 450, TRACK_Y - 50, 900, 100))
+	stage.add_child(track)
+	for side in [[-1, "VINCE LUI", Style.PINK], [1, "VINCI TU", Style.CYAN]]:
+		var l := Style.label(side[1], 17, side[2])
+		l.size = Vector2(120, 24)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(MID + side[0] * 490.0 - 60.0, TRACK_Y - 13)
+		stage.add_child(l)
+	step_label.size = Vector2(130, 26)
+	step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	step_label.position = Vector2(MID + 425.0, TRACK_Y + 14)
+	stage.add_child(step_label)
+	for p in 2:
+		for i in 3:
+			_make_slot(p, i)
+		var bar := TokenBar.new()
+		bar.tint = Style.CYAN if p == 0 else Style.PINK
+		bar.position = Vector2(396, 646 if p == 0 else 278)
+		stage.add_child(bar)
+		token_bars.append(bar)
+	for n in [piles, cards]:
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage.add_child(n)
+	fx.stage = stage
+	add_child(fx)
+	zoom.position = Vector2(20, 20)
+	zoom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	zoom.hide()
+	add_child(zoom)
+	var desc := PanelContainer.new()
+	desc.position = Vector2(20, 515)
+	desc.custom_minimum_size = Vector2(330, 0)
+	desc.add_theme_stylebox_override("panel", Style.box(Style.INK, Color(Style.CYAN, 0.35), 2, 12))
+	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	zoom_text.custom_minimum_size = Vector2(306, 0)
+	zoom_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	zoom_text.add_theme_font_size_override("font_size", 18)
+	zoom_text.text = "Passa il mouse su una carta per leggerla." if not Style.touch() else "Tieni premuta una carta per leggerla in grande."
+	desc.add_child(zoom_text)
+	add_child(desc)
+	prompt.position = Vector2(860, 684) if not Style.touch() else Vector2(640, 676)
+	add_child(prompt)
+	_button(pass_btn, "Fine posizionamento", Rect2(1300, 676, 236, 46) if not Style.touch() else Rect2(1230, 664, 310, 84), func(): answered.emit(null))
+	pass_btn.hide()
+	net_line.position = Vector2(560, 724)
+	add_child(net_line)
+	clock_label.position = Vector2(1240, 682) if not Style.touch() else Vector2(1420, 610)
+	add_child(clock_label)
+	_button(speed_btn, "Velocità x1", Rect2(1570, 1015, 160, 44) if not Style.touch() else Rect2(1570, 906, 330, 76), _toggle_speed)
+	_button(Button.new(), "Abbandona", Rect2(1740, 1015, 160, 44) if not Style.touch() else Rect2(1570, 990, 330, 76), _give_up)
+	log_box.position = Vector2(1570, 20)
+	log_box.size = Vector2(330, Style.px(980, 872))
+	log_box.bbcode_enabled = true
+	log_box.scroll_following = true
+	log_box.add_theme_font_size_override("normal_font_size", 16)
+	log_box.add_theme_font_size_override("bold_font_size", 16)
+	log_box.add_theme_stylebox_override("normal", Style.box(Style.INK, Color(Style.CYAN, 0.35), 2, 12))
+	add_child(log_box)
+	modal.position = Vector2(380, 730)
+	modal.custom_minimum_size = Vector2(1160, 340)
+	modal.z_index = 100
+	modal.add_theme_stylebox_override("panel", Style.box(Color(0.04, 0.045, 0.13, 0.96), GOLD, 2, 14, 16))
+	modal.hide()
+	add_child(modal)
+
+
+func _make_slot(p: int, i: int) -> void:
+	var sz := Vector2(CARD_W, CARD_W * CardView.RATIO) * SLOT_SCALE + Vector2(14, 14)
+	var b := Button.new()
+	b.position = _slot_pos(p, i) - sz / 2.0
+	b.size = sz
+	b.add_theme_font_size_override("font_size", 18)
+	for n in ["normal", "disabled", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(n, StyleBoxEmpty.new())
+	var art := Style.shader_rect("slot", Rect2(Vector2.ZERO, sz))
+	art.show_behind_parent = true
+	art.material.set_shader_parameter("tint", Style.CYAN if p == 0 else Style.PINK)
+	b.add_child(art)
+	b.pressed.connect(_on_slot_pressed.bind(p, i))
+	stage.add_child(b)
+	slot_views[p].append([b, art.material])
+
+
+func _button(b: Button, text: String, r: Rect2, action: Callable) -> void:
+	b.text = text
+	b.position = r.position
+	b.size = r.size
+	b.pressed.connect(func():
+		Audio.play("ui_click")
+		action.call())
+	add_child(b)
+
+
+func _give_up() -> void:
+	var closed: bool = net != null and not net.gone.is_empty()
+	if closed or duel.winner != -2 or await Inspector.confirm(self, "Vuoi abbandonare la partita?", "Abbandona", "Continua"):
+		quit_to_menu.emit()
+
+
+func _toggle_speed() -> void:
+	speed = 1.0 if speed >= 4.0 else speed * 2.0
+	fx.speed = speed
+	speed_btn.text = "Velocità x%d" % int(speed)
+
+
+func _wait(t: float) -> void:
+	await get_tree().create_timer(t / speed).timeout
+
+
+# ---------------------------------------------------------------- agente umano
+
+func choose_voids(_d, _p: int, max_void: int, need: int) -> int:
+	var options: Array = []
+	for n in max_void + 1:
+		options.append({"label": "%d Vuoto + %d dal mazzo" % [n, need - n]})
+	_refresh()
+	return await _modal("Pesca: quante Carte Vuoto prendi? (te ne restano %d)" % duel.sides[0].voids.size(), options)
+
+
+func choose_play(_d, _p: int) -> Variant:
+	placing = true
+	selected = null
+	pass_btn.show()
+	prompt.text = "Trascina una carta in uno slot, o cliccala." if not Style.touch() else "Trascina una carta in uno slot, o toccala."
+	_refresh()
+	var play: Variant = await answered
+	placing = false
+	selected = null
+	_stop_drag()
+	pass_btn.hide()
+	prompt.text = ""
+	return play
+
+
+func choose(_d, _p: int, req: Dictionary) -> int:
+	_refresh()
+	_show_zoom(req.card.id)
+	return await _modal(req.title, req.options, 740.0)  # sotto il tavolo: i Valori restano visibili
+
+
+## Riordino sul tavolo: si cliccano due posizioni e le carte si scambiano subito.
+func arrange(_d, _p: int, req: Dictionary) -> int:
+	var slots: Array = duel.sides[req.side].slots
+	var start := slots.duplicate()
+	arranging = req.side
+	arrange_orders = req.orders
+	while true:
+		arrange_pick = -1
+		_refresh()
+		var k := await _modal("Riordina %s: clicca una carta, poi la posizione con cui scambiarla." % ("le tue carte" if req.side == 0 else "le carte avversarie"),
+			[{"label": "Conferma"}, {"label": "Ricomincia"}], 740.0)
+		if k == 0:
+			break
+		for i in 3:
+			slots[i] = start[i]
+	arranging = -1
+	arrange_pick = -1
+	_stop_drag()
+	_refresh()
+	for n in req.orders.size():
+		if req.orders[n].slots == slots:
+			return n
+	return 0
+
+
+func _arrange_click(i: int) -> void:
+	var slots: Array = duel.sides[arranging].slots
+	if arrange_pick == -1:
+		if slots[i] == null:
+			return
+		arrange_pick = i
+		Audio.play("card_select")
+	elif arrange_pick == i:
+		arrange_pick = -1
+	else:
+		var next := slots.duplicate()
+		next[i] = slots[arrange_pick]
+		next[arrange_pick] = slots[i]
+		if arrange_orders.any(func(o): return o.slots == next):
+			for n in 3:
+				slots[n] = next[n]
+			Audio.play("card_place")
+		else:
+			Audio.play("ui_error")
+			fx.popup("Slot bloccato", _slot_pos(arranging, i), Color("ff6b6b"), 24)
+		arrange_pick = -1
+	_refresh()
+
+
+## Trascinamento: vale per giocare dalla mano e per riordinare le carte (Delfino).
+func _on_drag(at: Vector2, card) -> void:
+	var v: CardView = views[card]
+	if dragged == null:
+		if placing and card in duel.sides[0].hand:
+			if duel.cost_of(0, card) > duel.sides[0].avail:
+				v.dragging = false
+				v.press_at = Vector2.INF
+				_no_tokens(card)
+				return
+			selected = card
+		elif arranging >= 0 and card in duel.sides[arranging].slots:
+			arrange_pick = duel.sides[arranging].slots.find(card)
+		else:
+			return
+		dragged = card
+		Audio.play("card_select")
+		_refresh()
+		v.settle()
+		v.z_index = 60
+	if dragged == card:
+		# Col dito la carta sta un po' piu' su, altrimenti la mano la copre.
+		v.hold_at(stage.get_global_transform().affine_inverse() * at - Vector2(0, Style.px(0, 110)), SLOT_SCALE)
+
+
+func _on_drop(_at: Vector2, card) -> void:
+	if dragged != card:
+		return
+	var v: CardView = views[card]
+	var at := v.center()
+	_stop_drag()
+	var p := 0 if placing else arranging
+	var i := -1
+	for k in 3:
+		var sz := Vector2(CARD_W, CARD_W * CardView.RATIO) + Vector2(30, 60)
+		if p >= 0 and Rect2(_slot_pos(p, k) - sz / 2.0, sz).has_point(at):
+			i = k
+	if placing:
+		if i >= 0 and duel.can_play(0, card, i):
+			answered.emit({"card": card, "slot": i})
+			return
+		selected = null
+		if i >= 0:
+			Audio.play("ui_error")
+			fx.popup("Slot occupato" if duel.sides[0].slots[i] != null else "Slot bloccato", _slot_pos(0, i), Color("ff6b6b"), 24)
+	elif arranging >= 0:
+		if i >= 0:
+			_arrange_click(i)
+			return
+		arrange_pick = -1
+	_refresh()
+
+
+## Lascia la carta: al prossimo _refresh torna al suo posto.
+func _stop_drag() -> void:
+	if dragged != null and views.has(dragged):
+		var v: CardView = views[dragged]
+		v.dragging = false
+		v.press_at = Vector2.INF
+		v.goal_pos = Vector2.INF
+		v.z_index = 0
+	dragged = null
+
+
+func _no_tokens(card) -> void:
+	Audio.play("ui_error")
+	fx.popup("Token insufficienti", views[card].center() + Vector2(0, -150), Color("ff6b6b"), 24)
+
+
+func _on_slot_pressed(p: int, i: int) -> void:
+	if arranging == p:
+		_arrange_click(i)
+	elif placing:
+		answered.emit({"card": selected, "slot": i})
+
+
+func _modal(title: String, options: Array, at_y := -1.0) -> int:
+	# Mai free(): puo' essere il pulsante che sta ancora elaborando il clic, e il gioco crolla.
+	for c in modal.get_children():
+		c.hide()
+		c.queue_free()
+	var col := VBoxContainer.new()
+	var head := Label.new()
+	head.text = title
+	head.add_theme_color_override("font_color", GOLD)
+	col.add_child(head)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(flow)
+	col.add_child(scroll)
+	for i in options.size():
+		var o: Dictionary = options[i]
+		var act := func():
+			Audio.play("ui_click")
+			answered.emit(i)
+		if o.has("card"):
+			var v := CardView.new(Style.px(140, 170))
+			v.show_face(o.card.id)
+			v.show_tag("" if o.label == o.card.data.nome else ("TUA" if "(tua)" in o.label else "AVVERSARIA"))
+			v.clicked.connect(act)
+			v.hovered.connect(_show_zoom.bind(o.card.id))
+			v.inspected.connect(func(): Inspector.open(self, o.card.id))
+			v.mouse_filter = Control.MOUSE_FILTER_PASS  # si scorre anche trascinando sulle carte
+			flow.add_child(v)
+		else:
+			var b := Button.new()
+			b.text = o.label
+			b.custom_minimum_size = Vector2(Style.px(110, 150), Style.px(52, 84))
+			b.pressed.connect(act)
+			flow.add_child(b)
+	modal.add_child(col)
+	# Con poche scelte testuali resta sopra la mano, che cosi' si vede.
+	var small: bool = options.size() <= 7 and not options.any(func(o): return o.has("card"))
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if small else ScrollContainer.SCROLL_MODE_AUTO
+	modal.custom_minimum_size.y = 0.0 if small else 340.0
+	modal.size = modal.custom_minimum_size
+	modal.position.y = at_y if at_y > 0.0 else (652.0 if small else 730.0)
+	modal.show()
+	modal.modulate.a = 0.0
+	create_tween().tween_property(modal, "modulate:a", 1.0, 0.15)
+	var k: Variant = await answered
+	modal.hide()
+	return 0 if k == null else int(k)
+
+
+# ---------------------------------------------------------------- eventi del duello
+
+func on_event(type: String, e: Dictionary) -> void:
+	match type:
+		"turn":
+			_log("[b]— Turno %d —[/b]  (scontri da %s)" % [e.turn, "sinistra" if (e.turn % 2 == 1) != flip else "destra"])
+			_refresh()
+			Audio.play("turn_start")
+			var step := duel.step_value()
+			var grows: bool = e.turn > 1 and int(duel.rules.escalate) > 0 and (e.turn - 1) % int(duel.rules.escalate) == 0
+			if grows:
+				_log("[color=#ff409e]Da ora ogni passo vale %d![/color]" % step)
+				Audio.play("supremacy", "effect")
+				fx.shockwave(Vector2(MID, TRACK_Y), 0.04)
+				fx.shake = 10.0
+			step_label.text = "" if step == 1 else "PASSO x%d" % step
+			fx.banner("Turno %d" % e.turn if not grows else "Il passo ora vale %d" % step, GOLD if not grows else Style.PINK, 0.45 if not grows else 1.0)
+			await _wait(0.9 if not grows else 1.5)
+		"recover":
+			_log("%s: tutti i Token recuperati." % _who(e.p))
+			_refresh()
+			Audio.play("token_recover")
+			fx.burst(token_bars[e.p].position + Vector2(130, 16), token_bars[e.p].tint, 50, 260.0)
+			await _wait(0.4)
+		"draw":
+			_refresh()
+			Audio.play("card_draw")
+			if e.voids > 0:
+				_log("%s: Carte Vuoto pescate: %d." % [_who(e.p), e.voids])
+			await _wait(0.35)
+		"place":
+			hide_foe_tokens = true
+			_refresh()
+			Audio.play("card_place")
+			if e.p == 0:
+				var c = duel.sides[0].slots[e.slot]
+				_log("Tu: giochi %s." % c.data.nome)
+				if not c.is_void:
+					Audio.play("token_spend")
+			else:
+				_log("%s: carta coperta nello slot %d." % [foe_name, e.slot + 1])
+			await _wait(0.3)
+			fx.burst(_slot_pos(e.p, e.slot), Style.CYAN if e.p == 0 else Style.PINK, 24, 220.0)
+		"pass":
+			_log("%s: posizionamento finito." % _who(e.p))
+		"reveal":
+			hide_foe_tokens = false
+			_log("[b]Rivelazione[/b]")
+			fx.banner("Rivelazione", Style.VOID, 0.3)
+			await _wait(0.7)
+			_refresh()
+			Audio.play("card_flip")
+			await _wait(1.0)
+		"summon":
+			_refresh()
+			Audio.play("summon")
+			fx.impact(_slot_pos(e.p, e.slot), _tint(e.card), 420.0)
+			_log("%s: evoca %s." % [_who(e.p), e.card.data.nome])
+			await _wait(0.8)
+		"effect":
+			_refresh()
+			Audio.play("effect")
+			if views.has(e.card):
+				var v: CardView = views[e.card]
+				v.flash(_tint(e.card), 0.6 / speed)
+				fx.impact(v.center(), _tint(e.card), 380.0)
+				fx.popup(String(e.card.data.nome).to_upper(), v.center() + Vector2(0, -60), _tint(e.card), 24)
+			await _wait(0.7)
+		"choice":
+			if e.p == 0 or (e.card.face_up and e.card.id != "17_GREEN"):
+				_log("%s · %s: %s" % [_who(e.p), e.card.data.nome, e.label if e.p == 0 else _from_my_side(e.label)])
+				_refresh()
+				await _wait(0.4)
+		"clash":
+			await _clash(e)
+		"open_hit":
+			_log("%s colpisce uno slot scoperto." % e.card.data.nome)
+			await _open_hit(e.card)
+		"revenge":
+			_log("Vendetta di %s: entrambe scartate." % e.card.data.nome)
+			Audio.play("vendetta", "clash")
+			if views.has(e.card):
+				fx.popup("VENDETTA!", views[e.card].center(), Color("ff4d4d"), 40)
+				fx.shockwave(views[e.card].center(), 0.045)
+			await _wait(0.6)
+		"marker":
+			await _marker(e)
+		"state":
+			_refresh()
+			await _wait(0.25)
+		"cleanup":
+			if views.values().any(func(v): return v.doomed):
+				Audio.play("card_burn")
+			_refresh()
+			await _wait(0.6)
+		"end":
+			_refresh()
+			_finish(e.winner)
+
+
+func _clash(e: Dictionary) -> void:
+	_refresh()
+	_log("%s [b]%d[/b] contro [b]%d[/b] %s" % [e.a.data.nome, e.va, e.vb, e.b.data.nome])
+	var va: CardView = views.get(e.a)
+	var vb: CardView = views.get(e.b)
+	if va == null or vb == null:
+		return
+	va.show_value(e.va, e.a.data.valore, true)
+	vb.show_value(e.vb, e.b.data.valore, true)
+	for pair in [[e.a, e.b, va], [e.b, e.a, vb]]:
+		if Duel.Effects.supremacy(duel, pair[0], pair[1]):
+			fx.popup("SUPREMAZIA", pair[2].center(), Color.WHITE, 28)
+			Audio.play("supremacy", "effect")
+		elif duel.has_advantage(pair[0], pair[1]):
+			fx.popup("VANTAGGIO", pair[2].center(), _tint(pair[0]), 28)
+			Audio.play("advantage")
+	await _wait(0.65)
+	# Rincorsa e scontro a meta' strada.
+	var hit := (va.center() + vb.center()) / 2.0
+	for v in [va, vb]:
+		v.z_index = 30
+		v.lunge((hit - v.center()).normalized(), 62.0, speed)
+	await _wait(0.26)
+	var win = e.a if e.result > 0 else (e.b if e.result < 0 else null)
+	var c := _tint(win) if win != null else Color.WHITE
+	var force := clampf(absf(e.va - e.vb) / 20.0, 0.2, 1.0)
+	fx.impact(hit, c, 420.0 + 260.0 * force)
+	fx.burst(hit, c, 70 + int(70 * force), 380.0 + 380.0 * force)
+	fx.shockwave(hit, 0.018 + 0.03 * force)
+	fx.shake = 7.0 + 13.0 * force
+	if win == null:
+		Audio.play("clash_draw", "clash")
+	else:
+		var lose = e.b if win == e.a else e.a
+		if lose.voidlike():
+			Audio.play("void_shield", "clash")
+			fx.shield(views[lose].center())
+		else:
+			Audio.play("clash_" + duel.colour(win).to_lower(), "clash")
+		views[win].outline(GOLD, 5)
+		views[lose].outline(Color("ff4d4d"), 5)
+		views[lose].flash(c, 0.4)
+	await _wait(0.75)
+	for v in [va, vb]:
+		v.z_index = 0
+
+
+## Colpo su uno slot vuoto: l'effetto cresce col Valore (fino a 10, 11-20, 21-98, 99 e oltre).
+func _open_hit(card) -> void:
+	_refresh()
+	if not views.has(card):
+		return
+	var v: CardView = views[card]
+	var dir := Vector2.UP if duel.side_of(card) == 0 else Vector2.DOWN
+	var power: int = duel.value(card)
+	if power >= 99:
+		await _cosmic_hit(v, dir, _tint(card))
+	elif power >= 21:
+		await _big_hit(v, dir, _tint(card))
+	elif power >= 11:
+		await _medium_hit(v, dir, _tint(card))
+	else:
+		await _small_hit(v, dir, _tint(card))
+	v.z_index = 0
+
+
+func _small_hit(v: CardView, dir: Vector2, c: Color) -> void:
+	v.lunge(dir, 40.0, speed)
+	await _wait(0.25)
+	Audio.play("open_hit", "clash")
+	var to := v.center() + dir * 300.0
+	fx.bolt(v.center() + dir * 90.0, to, c, 0.16 / speed)
+	await _wait(0.18)
+	fx.impact(to, c, 360.0)
+	fx.shake = 6.0
+	await _wait(0.2)
+
+
+func _medium_hit(v: CardView, dir: Vector2, c: Color) -> void:
+	var from := v.center() + dir * 100.0
+	var to := v.center() + dir * 330.0
+	fx.gather(v.center(), c, 50, 190.0, 0.4 / speed)
+	v.flash(c, 0.5 / speed)
+	await _wait(0.4)
+	v.lunge(dir, 55.0, speed)
+	await _wait(0.22)
+	Audio.play("attack_medium", "open_hit")
+	fx.beam(from, to, 150.0, c, 0.55 / speed, 0.5)
+	await _wait(0.1)
+	fx.impact(to, c, 620.0)
+	fx.burst(to, c, 110, 560.0)
+	fx.shockwave(to, 0.03)
+	fx.shake = 13.0
+	await _wait(0.55)
+
+
+func _big_hit(v: CardView, dir: Vector2, c: Color) -> void:
+	var from := v.center() + dir * 95.0
+	var to := v.center() + dir * 340.0
+	v.z_index = 61  # la carta resta in luce mentre il tavolo si oscura
+	fx.dim(0.62, 0.35 / speed, 1.05 / speed)
+	Audio.play("attack_charge")
+	fx.gather(v.center(), c, 130, 330.0, 0.75 / speed)
+	v.charge(1.16, 0.75 / speed)
+	v.outline(c, 5)
+	await _wait(0.8)
+	v.flash(Color.WHITE, 0.4 / speed)
+	v.lunge(dir, 70.0, speed)
+	await _wait(0.2)
+	Audio.play("attack_big", "open_hit")
+	# Il raggio attraversa lo slot e prosegue oltre il bordo.
+	fx.beam(from, to + dir * 420.0, 380.0, c, 0.95 / speed, 1.0)
+	await _wait(0.1)
+	fx.impact(to, c, 1150.0)
+	fx.impact(to, Color.WHITE, 620.0)
+	fx.burst(to, c, 260, 980.0)
+	fx.shockwave(to, 0.07)
+	fx.shake = 24.0
+	await _wait(0.2)
+	for side in [-1.0, 1.0]:
+		fx.impact(to + Vector2(side * 190.0, dir.y * 30.0), c, 520.0)
+		fx.burst(to + Vector2(side * 190.0, 0), c, 70, 520.0)
+	await _wait(0.18)
+	fx.embers(to, Vector2(330, 110), c)
+	fx.shake = maxf(fx.shake, 12.0)
+	await _wait(0.65)
+
+
+func _cosmic_hit(v: CardView, dir: Vector2, c: Color) -> void:
+	var pace := minf(speed, 2.0)  # anche a x4 si deve poter vedere
+	var from := v.center() + dir * 90.0
+	var to := v.center() + dir * 360.0
+	var total := 5.0 / pace
+	v.z_index = 61
+	v.outline(Color.WHITE, 6)
+	Audio.duck(total)
+	Audio.play("attack_cosmic_charge", "attack_charge", 0.0)
+	fx.cosmic(to, total)
+	fx.gather(v.center(), Style.VOID, 240, 520.0, 2.0 / pace)
+	v.charge(1.3, 2.0 / pace)
+	for i in 8:  # il tavolo trema sempre di piu'
+		fx.shake = 2.0 + i * 1.7
+		await _wait(0.25 * speed / pace)
+	v.flash(Color.WHITE, 0.7 / pace)
+	v.lunge(dir, 90.0, pace)
+	await _wait(0.22 * speed / pace)
+	fx.beam(from, to, 520.0, Style.VOID, 1.1 / pace, 1.0)
+	fx.beam(from, to, 240.0, c, 1.0 / pace, 1.0)
+	fx.shake = 20.0
+	await _wait(0.5 * speed / pace)
+	# Collasso e supernova: istante 0.55 dello shader.
+	Audio.play("attack_cosmic", "attack_big", 0.0)
+	fx.shake = 46.0
+	for spark in [[GOLD, 1500.0], [Style.CYAN, 1200.0], [Style.PINK, 900.0], [Color.WHITE, 600.0]]:
+		fx.burst(to, spark[0], 170, spark[1])
+	await _wait(0.45 * speed / pace)
+	for i in 6:
+		var at := Vector2(randf_range(420, 1500), randf_range(90, 650))
+		var tint: Color = [GOLD, Style.CYAN, Style.PINK, Style.VOID].pick_random()
+		fx.impact(at, tint, randf_range(420, 800))
+		fx.burst(at, tint, 60, 520.0)
+		fx.shake = maxf(fx.shake, 16.0)
+		await _wait(0.16 * speed / pace)
+	await _wait(0.8 * speed / pace)
+
+
+func _marker(e: Dictionary) -> void:
+	_log("[color=#ffc64d]Segnalino +%d per %s[/color]" % [e.steps, "te" if e.p == 0 else foe_name])
+	Audio.play("marker_good" if e.p == 0 else "marker_bad", "marker_good")
+	var goal := float(duel.rules.goal)
+	var to: float = duel.marker / goal
+	var m: ShaderMaterial = track.material
+	var tw := create_tween().set_parallel()
+	tw.tween_method(func(x: float): m.set_shader_parameter("pos", x), shown_marker, to, 0.45 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(x: float): m.set_shader_parameter("charge", x), 1.0, 0.0, 0.8 / speed)
+	tw.tween_method(func(x: float): sky.material.set_shader_parameter("mood", x), shown_marker, to, 0.8 / speed)
+	shown_marker = to
+	await _wait(0.4)
+	fx.burst(Vector2(MID + to * 400.0, TRACK_Y), Style.CYAN if e.p == 0 else Style.PINK, 40, 260.0)
+	await _wait(0.25)
+
+
+func _finish(winner: int, why := "") -> void:
+	var text := "Patta" if winner == -1 else ("Vittoria" if winner == 0 else "Sconfitta")
+	var c := GOLD if winner == 0 else (Color("ff3355") if winner == 1 else Style.VOID)
+	_log("[b]%s[/b]" % text)
+	Audio.stop_music()
+	Audio.play("victory" if winner == 0 else "defeat", "", 0.0)
+	var rays := Style.shader_rect("rays", Rect2(0, 0, 1920, 1080))
+	rays.material.set_shader_parameter("tint", c)
+	fx.add_child(rays)
+	create_tween().tween_method(func(x: float): rays.material.set_shader_parameter("power", x), 0.0, 1.0, 0.8)
+	var l := Style.label(text, 170, c, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(1920, 220)
+	l.position = Vector2(0, 250)
+	l.pivot_offset = l.size / 2.0
+	l.scale = Vector2.ONE * 2.4
+	fx.add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
+	await tw.finished
+	fx.shake = 16.0
+	if winner == 0:
+		for i in 5:
+			fx.burst(Vector2(560 + i * 200, 360), [GOLD, Style.CYAN, Style.VOID][i % 3], 90, 700.0)
+	if why != "":
+		await _modal(why, [{"label": "Menu"}])
+		quit_to_menu.emit()
+		return
+	var k := await _modal("%s al turno %d" % [text, duel.turn], [{"label": "Rivincita"}, {"label": "Menu"}])
+	if k == 0 and net != null:
+		net.rematch()
+		prompt.text = "Aspetto che %s accetti..." % foe_name
+	elif k == 0:
+		rematch.emit()
+	else:
+		quit_to_menu.emit()
+
+
+func _who(p: int) -> String:
+	return "Tu" if p == 0 else foe_name
+
+
+## Le scelte dell'avversario sono scritte dal suo punto di vista: qui diventano dal nostro.
+func _from_my_side(label: String) -> String:
+	if label.begins_with("nuovo ordine: "):
+		var names := Array(label.trim_prefix("nuovo ordine: ").split(" · "))
+		names.reverse()
+		return "nuovo ordine: " + " · ".join(names)
+	if label.begins_with("Slot "):
+		label = "Slot %d" % (4 - int(label[5])) + label.substr(6)
+		return label.replace("avversario", "#").replace("tuo", "avversario").replace("#", "tuo")
+	return label.replace("(avversaria)", "#").replace("(tua)", "(avversaria)").replace("#", "(tua)")
+
+
+func _log(t: String) -> void:
+	log_box.append_text(t + "\n")
+
+
+func _tint(card) -> Color:
+	return Style.BY_COLOUR[duel.colour(card)]
+
+
+# ---------------------------------------------------------------- disegno
+
+## Allinea lo schermo allo stato del duello. Le carte restano gli stessi nodi e si spostano da sole.
+func _refresh() -> void:
+	var seen := {}
+	for p in 2:
+		for i in 3:
+			var card = duel.sides[p].slots[i]
+			_update_slot(p, i, card)
+			if card != null:
+				seen[card] = true
+				_update_field_card(p, i, card)
+	var hand: Array = duel.sides[0].hand
+	var gap: float = minf(CARD_W + 4.0, 1150.0 / maxf(1.0, hand.size()))
+	for i in hand.size():
+		seen[hand[i]] = true
+		_update_hand_card(hand[i], Vector2(MID + gap * (i - (hand.size() - 1) / 2.0), HAND_Y))
+	for card in views.keys():
+		if not seen.has(card):
+			_retire(card)
+	_update_piles()
+
+
+func _slot_pos(p: int, i: int) -> Vector2:
+	return Vector2(MID + (i - 1) * 228.0, ROW[p])
+
+
+func _view(card, spawn: Vector2, s: float) -> CardView:
+	if not views.has(card):
+		var v := CardView.new(CARD_W)
+		cards.add_child(v)
+		v.place(spawn, s)
+		v.show_back(Style.CYAN if card.owner == 0 else Style.PINK)
+		v.hovered.connect(func(): if v.face: _show_zoom(v.card_id))
+		v.clicked.connect(_on_card_clicked.bind(card))
+		v.inspected.connect(func(): Inspector.open(self, v.card_id))
+		v.drag_moved.connect(_on_drag.bind(card))
+		v.drag_dropped.connect(_on_drop.bind(card))
+		views[card] = v
+	return views[card]
+
+
+func _update_slot(p: int, i: int, card) -> void:
+	var usable: bool = p == 0 and placing and selected != null and duel.can_play(0, selected, i)
+	var is_blocked: bool = [p, i] in duel.blocked
+	var b: Button = slot_views[p][i][0]
+	var m: ShaderMaterial = slot_views[p][i][1]
+	var target: bool = arranging == p and arrange_pick >= 0 and card == null and not is_blocked
+	usable = usable or target
+	b.disabled = not usable
+	b.mouse_filter = Control.MOUSE_FILTER_STOP if usable else Control.MOUSE_FILTER_IGNORE
+	b.text = "BLOCCATO" if is_blocked else ("SPOSTA QUI" if target else ("GIOCA QUI" if usable else ""))
+	m.set_shader_parameter("active", 1.0 if usable else 0.0)
+	m.set_shader_parameter("blocked", 1.0 if is_blocked and card == null else 0.0)
+
+
+func _update_field_card(p: int, i: int, card) -> void:
+	var v := _view(card, FOE_HAND if p == 1 and not card.face_up else DECK[p], 0.3)
+	v.draggable = arranging == p
+	if card != dragged:
+		v.settle()
+		v.go(_slot_pos(p, i), SLOT_SCALE, 0.35 / speed)
+	v.outline(Color.TRANSPARENT if arranging != p else (GOLD if arrange_pick == i else Color(1, 1, 1, 0.75)), 6 if arrange_pick == i and arranging == p else 3)
+	if not card.face_up:
+		if p == 0:
+			if not v.face:
+				v.show_face(card.id)
+			v.set_look(0.35, 0.7)
+			v.show_tag("COPERTA")
+		return
+	if not v.face:
+		v.flip_to(card.id, 0.45 / speed)
+	v.show_state(duel, card)
+
+
+func _update_hand_card(card, at: Vector2) -> void:
+	var v := _view(card, DECK[0], 0.45)
+	var picked: bool = card == selected
+	v.lift = 34.0
+	v.doomed = false
+	v.draggable = placing
+	if card != dragged:
+		v.go(at - Vector2(0, 26 if picked else 0), 1.0, 0.35 / speed)
+	if not v.face:
+		v.flip_to(card.id, 0.4 / speed)
+	v.badge.hide()
+	v.show_tag("")
+	v.outline(GOLD if picked else Color.TRANSPARENT, 5)
+	var usable: bool = not placing or duel.cost_of(0, card) <= duel.sides[0].avail
+	v.set_look(0.0 if usable else 0.8, 1.0 if usable else 0.45)
+
+
+func _on_card_clicked(card) -> void:
+	if arranging >= 0:
+		var at: int = duel.sides[arranging].slots.find(card)
+		if at >= 0:
+			_arrange_click(at)
+		return
+	if not placing or not card in duel.sides[0].hand:
+		return
+	if duel.cost_of(0, card) > duel.sides[0].avail:
+		_no_tokens(card)
+		return
+	Audio.play("card_select")
+	selected = null if selected == card else card
+	_refresh()
+
+
+func _retire(card) -> void:
+	var v: CardView = views[card]
+	views.erase(card)
+	var c: Color = Style.BY_COLOUR[card.data.colore]
+	v.burn(c, 0.75 / speed)
+	fx.embers(v.center(), Vector2(80, 115), c)
+
+
+func _update_piles() -> void:
+	for c in piles.get_children():
+		c.queue_free()
+	for p in 2:
+		var s = duel.sides[p]
+		if not (p == 1 and hide_foe_tokens):
+			token_bars[p].update(s.avail, s.spent)
+		_pile(DECK[p], s.deck.size(), "Mazzo", null, Style.CYAN if p == 0 else Style.PINK)
+		_pile(DECK[p] + Vector2(112, 0), s.voids.size(), "Vuoto", null, Style.VOID)
+		_pile(PILE[p], s.discard.size(), "Scarti", s.discard.back() if not s.discard.is_empty() else null, Color.WHITE)
+	var n: int = duel.sides[1].hand.size()
+	for i in n:
+		var off := i - (n - 1) / 2.0
+		var v := CardView.new(44)
+		v.show_back(Style.PINK)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.rotation = off * 0.1
+		v.place(FOE_HAND + Vector2(off * 26.0, absf(off) * 3.0), 1.0)
+		piles.add_child(v)
+
+
+func _pile(at: Vector2, n: int, text: String, top, accent: Color) -> void:
+	for k in mini(3, ceili(n / 8.0)):
+		var v := CardView.new(92)
+		if top != null:
+			v.show_face(top.id)
+			v.set_look(0.5, 0.75)
+			v.hovered.connect(_show_zoom.bind(top.id))
+			v.inspected.connect(func(): Inspector.open(self, top.id))
+		else:
+			v.show_back(accent)
+			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.place(at - Vector2(k, k) * 4.0, 1.0)
+		piles.add_child(v)
+	var l := Style.label("%s %d" % [text, n], 16, accent.lightened(0.4))
+	l.size = Vector2(120, 22)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = at + Vector2(-60, 70)
+	piles.add_child(l)
+
+
+func _show_zoom(id: String) -> void:
+	var c: Dictionary = Duel.DB.cards()[id]
+	zoom.show()
+	zoom.show_face(id)
+	var t := "%s\nCosto %d   Valore %d\n\n%s" % [c.nome, c.costo, c.valore, c.effetto]
+	if not c.keywords.is_empty():
+		t += "\n\nParole chiave: " + ", ".join(c.keywords)
+	if c.note != "":
+		t += "\n\nNota: " + c.note
+	zoom_text.text = t

@@ -1,0 +1,210 @@
+## Collegamento al server. Vive nel menu principale e sopravvive ai cambi di schermata.
+extends Node
+
+signal got                    # nuovo messaggio di partita in coda
+signal room_ready(code)       # stanza creata o trovata
+signal started(info)
+signal waiting                # richiesta arrivata all'host, si aspetta la risposta
+signal knocked                # e' cambiato l'elenco delle richieste ricevute
+signal failed(text)           # rifiuto o collegamento impossibile
+signal line(text)             # stato della linea, vuoto quando e' tutto a posto
+
+const P := preload("res://net/protocol.gd")
+var retry_s := 2.0
+const GIVE_UP_S := 115.0
+
+var url := ""
+var queue: Array = []
+var secs := 90                # tempo per mossa deciso dal server
+var gone := {}                # valorizzato quando la partita viene chiusa
+var ws: WebSocketPeer = null
+var hello := {}               # primo messaggio da mandare appena collegati
+var token := ""
+var last_seq := 0
+var last_answer := {}
+var again := false            # rivincita chiesta e non ancora iniziata
+var knocks: Array = []        # richieste per la propria stanza: {n, name}
+var lost_for := -1.0          # secondi dalla caduta della linea, -1 se collegati
+var retry := 0.0
+var opening := 0.0
+var closing: Array = []
+
+
+static func server_url() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--server="):
+			return a.trim_prefix("--server=")
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/server.json"))
+	return cfg.url if cfg is Dictionary else ""
+
+
+func enter(first: Dictionary) -> void:
+	leave()
+	hello = first
+	hello.v = P.version()
+	_open()
+
+
+## Chiudere il gioco vale come abbandonare: l'altro non resta ad aspettare.
+func _exit_tree() -> void:
+	leave()
+	var t0 := Time.get_ticks_msec()
+	while not closing.is_empty() and Time.get_ticks_msec() - t0 < 400:
+		_poll_closing()
+		OS.delay_msec(5)
+
+
+func _poll_closing() -> void:
+	for x in closing.duplicate():
+		x.poll()
+		while x.get_available_packet_count() > 0:
+			x.get_packet()
+		if x.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+			closing.erase(x)
+
+
+func _open() -> void:
+	opening = 0.0
+	ws = WebSocketPeer.new()
+	ws.inbound_buffer_size = 1 << 20
+	ws.heartbeat_interval = 10.0
+	if ws.connect_to_url(url) != OK:
+		ws = null
+		if token == "":
+			failed.emit("Indirizzo del server non valido.")
+
+
+func leave() -> void:
+	if ws != null and ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		ws.send(P.encode({"t": "leave"}))
+		ws.close()
+		closing.append(ws)  # va seguita finche' il saluto non e' arrivato
+	_reset()
+	queue.clear()
+	gone = {}
+
+
+func _reset() -> void:
+	ws = null
+	token = ""
+	hello = {}
+	last_seq = 0
+	last_answer = {}
+	again = false
+	knocks = []
+	lost_for = -1.0
+
+
+func answer(n: int, what: Variant, late := false) -> void:
+	last_answer = {"t": "answer", "n": n, "what": what, "late": late, "got": last_seq}
+	_send(last_answer)
+
+
+func admit(n: int, yes: bool) -> void:
+	knocks = knocks.filter(func(k): return k.n != n)
+	_send({"t": "admit", "n": n, "ok": yes})
+	knocked.emit()
+
+
+func rematch() -> void:
+	again = true
+	_send({"t": "rematch"})
+
+
+func _send(msg: Dictionary) -> void:
+	if ws != null and ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		ws.send(P.encode(msg))
+
+
+func _process(dt: float) -> void:
+	_poll_closing()
+	if lost_for >= 0.0:
+		lost_for += dt
+		if lost_for > GIVE_UP_S:
+			_end({"text": "Collegamento perso.", "win": false})
+			return
+	if ws == null:
+		if token != "":
+			retry -= dt
+			if retry <= 0.0:
+				_open()
+		return
+	ws.poll()
+	match ws.get_ready_state():
+		WebSocketPeer.STATE_CONNECTING:
+			opening += dt
+			if opening > 8.0:
+				_lost()
+		WebSocketPeer.STATE_OPEN:
+			if not hello.is_empty():
+				ws.send(P.encode(hello))
+				hello = {}
+			while ws != null and ws.get_available_packet_count() > 0:
+				_receive(P.decode(ws.get_packet()))
+		WebSocketPeer.STATE_CLOSED:
+			_lost()
+
+
+func _lost() -> void:
+	ws = null
+	if token == "":
+		_reset()
+		failed.emit("Il server non risponde. Riprova tra poco.")
+		return
+	if lost_for < 0.0:
+		lost_for = 0.0
+	line.emit("Collegamento perso: provo a rientrare...")
+	hello = {"t": "resume", "v": P.version(), "token": token, "got": last_seq}
+	retry = retry_s
+
+
+func _end(info: Dictionary) -> void:
+	_reset()
+	gone = info
+	got.emit()
+
+
+func _receive(msg: Dictionary) -> void:
+	if msg.has("seq"):
+		if msg.seq <= last_seq:
+			return
+		last_seq = msg.seq
+	match msg.get("t"):
+		"room":
+			token = msg.token
+			secs = msg.secs
+			room_ready.emit(msg.code)
+		"error":
+			_reset()
+			failed.emit(msg.text)
+		"waiting":
+			waiting.emit()
+		"knock":
+			knocks.append({"n": msg.n, "name": msg.name})
+			knocked.emit()
+		"unknock":
+			knocks = knocks.filter(func(k): return k.n != msg.n)
+			knocked.emit()
+		"resumed":
+			knocks = []  # il server rimanda quelle ancora valide
+			knocked.emit()
+			lost_for = -1.0
+			line.emit("")
+			if not last_answer.is_empty():
+				last_answer.got = last_seq
+				_send(last_answer)
+			if again:
+				_send({"t": "rematch"})
+		"peer":
+			line.emit("" if msg.on else "L'avversario ha perso la linea: ha %d secondi per rientrare." % msg.secs)
+		"gone":
+			_end(msg)
+		"start":
+			queue.clear()
+			knocks = []
+			last_answer = {}
+			again = false
+			started.emit(msg)
+		"ev", "ask":
+			queue.append(msg)
+			got.emit()

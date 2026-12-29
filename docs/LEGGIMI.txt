@@ -1,0 +1,78 @@
+TREASURE RUSH - Simulatore di duelli
+====================================
+
+COME SI AVVIA
+1. Estrai tutto lo zip in una cartella.
+2. Doppio clic su TreasureRush.exe. Non serve installare nulla.
+
+Se Windows mostra "PC protetto da Windows" è perché il gioco non ha una
+firma digitale a pagamento. Premi "Ulteriori informazioni" e poi
+"Esegui comunque", ma solo se l'hai ricevuto direttamente da chi l'ha fatto.
+
+Serve Windows 10 o 11 a 64 bit. Si gioca contro il computer
+o contro un amico via internet.
+
+SU ANDROID
+Fatti mandare TreasureRush.apk, aprilo dal telefono e consenti l'installazione
+quando te lo chiede. Android avvisa perché non arriva dal Play Store: procedi
+solo se l'hai ricevuto direttamente da chi l'ha fatto.
+Chi gioca da telefono e chi gioca da PC possono sfidarsi online.
+
+
+GIOCARE ONLINE
+1. Dal menu premi "Gioca online", scrivi il tuo nome e scegli il mazzo.
+2. In "Partite" vedi chi aspetta un avversario e chi sta già giocando.
+   Premi "Chiedi di giocare": se l'altro accetta, la partita comincia da sola.
+3. Oppure "Crea una stanza", con le tue regole, e scegli chi può entrare:
+   - Aperta: è nell'elenco e chi vuole ti manda una richiesta. Decidi tu.
+   - Solo su invito: è nell'elenco, ma si entra solo col codice.
+   - Nascosta: non compare nell'elenco, si entra solo col codice.
+   Il codice, per esempio LUPO-42, lo mandi tu a chi vuoi.
+
+Hai 90 secondi per ogni mossa: dopo tre mosse scadute di fila perdi.
+Se cade la linea il gioco prova a rientrare da solo per circa due minuti.
+Se chiudi il gioco o premi "Abbandona" vince l'altro.
+Se dice che hai una versione diversa, fatti mandare l'ultima.
+
+
+COME SI GIOCA
+Spingi la sfera dorata fino al lato "VINCI TU".
+
+Ogni turno:
+1. PESCA       Scegli quante Carte Vuoto prendere; il resto arriva dal mazzo.
+2. POSIZIONA   Trascina una carta in uno slot, oppure clicca la carta
+               e poi lo slot. Paghi il costo in Token
+               (la gemma in alto a destra sulla carta). Quando hai finito
+               premi "Fine posizionamento".
+3. SCONTRO     Le carte si girano e combattono quelle di fronte.
+               Vince il Valore più alto (il numero in basso a destra).
+
+Da ricordare:
+- Chi vince lo scontro resta in campo e sposta la sfera. In parità
+  spariscono entrambe le carte.
+- Un mostro senza nessuno di fronte sposta la sfera lo stesso:
+  non lasciare slot scoperti.
+- Blu batte Rosso, Rosso batte Verde, Verde batte Blu, Bianco batte tutti:
+  chi ha il vantaggio aggiunge il proprio costo al Valore.
+- Le Carte Vuoto sono scudi: perdono, ma la sfera non si muove.
+- Recuperi tutti i Token se arrivi a zero esatto, o se passi un turno
+  senza spenderne.
+- Ogni 10 turni la sfera si muove di un passo in più.
+
+Passa il mouse su una carta per leggerla in grande. Sul telefono tienila premuta.
+
+
+I TUOI MAZZI
+Nell'Editor mazzi clicca una carta per aggiungerla, clic destro per toglierla.
+Sul telefono: tocca per aggiungere, tasto - per togliere.
+Massimo 3 copie per carta, una sola per le Bianche; per giocare online servono da 25 a 60 carte.
+I mazzi di base non cambiano mai: se ne modifichi uno, diventa una tua copia.
+- Per passare un mazzo: "Copia codice" e incollalo in chat.
+- Per riceverlo: copia il codice, poi "Importa".
+I mazzi restano salvati sul tuo PC anche se cambi versione del gioco.
+
+
+CONSIGLI
+- Per iniziare tieni "Compagnia Mista" per entrambi: tra mazzi di un solo
+  colore il vantaggio decide quasi tutto.
+- In basso a destra puoi velocizzare le animazioni.
