@@ -4,7 +4,7 @@ extends Control
 const Style := preload("res://ui/style.gd")
 
 var shake := 0.0
-var stage: Control          # il nodo da far tremare
+var shaken: Array = []      # i nodi da far tremare
 var wave: ColorRect
 var speed := 1.0
 static var _dot: GradientTexture2D
@@ -20,8 +20,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	shake = move_toward(shake, 0.0, delta * 45.0)
-	if stage != null:
-		stage.position = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
+	var off := Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
+	for n in shaken:
+		# Un nodo dentro l'altro tremerebbe due volte.
+		n.position = Vector2.ZERO if n.get_parent() in shaken else off
 
 
 static func dot() -> Texture2D:
@@ -134,14 +136,15 @@ func bolt(from: Vector2, to: Vector2, c: Color, time: float) -> void:
 	tw.tween_callback(p.queue_free)
 
 
-## Raggio verticale da "from" a "to".
+## Raggio da "from" a "to". Lo shader lo disegna verticale, verso l'alto: qui si ruota.
 func beam(from: Vector2, to: Vector2, width: float, c: Color, time: float, rough: float) -> void:
-	var length := absf(to.y - from.y)
-	var r := Style.shader_rect("beam", Rect2(from.x - width / 2.0, minf(from.y, to.y), width, length))
+	var length := from.distance_to(to)
+	var r := Style.shader_rect("beam", Rect2(from - Vector2(width / 2.0, length), Vector2(width, length)))
+	r.pivot_offset = Vector2(width / 2.0, length)
+	r.rotation = (to - from).angle() + PI / 2.0
 	var m: ShaderMaterial = r.material
 	m.set_shader_parameter("tint", c)
 	m.set_shader_parameter("size", r.size)
-	m.set_shader_parameter("up", 1.0 if to.y < from.y else 0.0)
 	m.set_shader_parameter("rough", rough)
 	add_child(r)
 	var tw := create_tween()

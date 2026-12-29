@@ -76,3 +76,6 @@ CONSIGLI
 - Per iniziare tieni "Compagnia Mista" per entrambi: tra mazzi di un solo
   colore il vantaggio decide quasi tutto.
 - In basso a destra puoi velocizzare le animazioni.
+- Sempre in basso a destra, "Vista 3D" inclina il tavolo verso di te.
+- "Modalità esperto", nel menu, ti fa cambiare liberamente Token, passi e
+  altre regole contro il computer.

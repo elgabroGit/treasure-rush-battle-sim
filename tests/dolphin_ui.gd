@@ -38,6 +38,7 @@ func _initialize() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1920, 1080)
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
+	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

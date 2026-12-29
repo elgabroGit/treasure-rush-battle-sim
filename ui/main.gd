@@ -10,6 +10,7 @@ const DuelScreen := preload("res://ui/duel_screen.gd")
 const DeckEditor := preload("res://ui/deck_editor.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Online := preload("res://ui/online.gd")
+const Expert := preload("res://ui/expert.gd")
 const Net := preload("res://net/client.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
@@ -22,7 +23,10 @@ var screen: Control
 var net := Net.new()
 var nick := ""
 var in_lobby := false
+var in_expert := false
 var opts := {"mine": 0, "foe": 0, "easy": 0, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
+var expert := {}            # valori della Modalita' esperto
+var three := false          # tavolo in 3D
 
 
 func _ready() -> void:
@@ -34,6 +38,8 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(profile) == OK:
 		nick = str(cfg.get_value("online", "nome", ""))
+		three = cfg.get_value("schermo", "3d", false) == true
+	expert = Expert.clean(cfg.get_value("esperto", "valori", {}))
 	show_menu()
 
 
@@ -57,12 +63,15 @@ func _notification(what: int) -> void:
 			screen._quit()
 	elif in_lobby:
 		screen.back()
+	elif in_expert:
+		show_menu()
 	else:
 		get_tree().quit()
 
 
 func _swap(to: Control) -> void:
 	in_lobby = false
+	in_expert = false
 	if screen != null:
 		screen.queue_free()
 	screen = to
@@ -134,11 +143,28 @@ func show_menu() -> void:
 	_slider(col, "Effetti")
 	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = Style.px(64, 96)
 	_button(col, "Gioca online", show_online)
-	_button(col, "Editor mazzi", func(): _open_editor())
+	var pair: Container = col
+	if not Style.touch():  # sul PC stanno in una riga sola, altrimenti il menu esce dallo schermo
+		pair = HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 10)
+		col.add_child(pair)
+	_button(pair, "Modalità esperto", show_expert)
+	_button(pair, "Editor mazzi", func(): _open_editor())
 	_button(col, "Esci", func(): get_tree().quit())
 
 
-func start_duel() -> void:
+func show_expert() -> void:
+	var e := Expert.new()
+	_swap(e)
+	in_expert = true
+	e.setup(self)
+
+
+func start_expert() -> void:
+	start_duel(true)
+
+
+func start_duel(free := false) -> void:
 	var decks := DB.all_decks()
 	var names := decks.keys()
 	for k in [opts.mine, opts.foe]:
@@ -151,9 +177,20 @@ func start_duel() -> void:
 	var s := DuelScreen.new()
 	s.decks = [decks[names[opts.mine]], decks[names[opts.foe]]]
 	s.easy = opts.easy == 1
-	s.rules = _rules()
-	s.quit_to_menu.connect(show_menu)
-	s.rematch.connect(start_duel)
+	s.rules = Expert.rules_of(expert) if free else _rules()
+	if free:
+		s.debug = expert.debug
+		s.seed_number = expert.number if expert.number > 0 else -1
+	s.quit_to_menu.connect(show_expert if free else show_menu)
+	s.rematch.connect(start_duel.bind(free))
+	_open_table(s)
+
+
+func _open_table(s: DuelScreen) -> void:
+	s.three = three
+	s.view_changed.connect(func(on):
+		three = on
+		save_setting("schermo", "3d", on))
 	_swap(s)
 
 
@@ -173,8 +210,13 @@ func show_online() -> void:
 
 func save_nick(text: String) -> void:
 	nick = text
+	save_setting("online", "nome", nick)
+
+
+func save_setting(section: String, key: String, value: Variant) -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("online", "nome", nick)
+	cfg.load(profile)  # per non perdere le altre voci
+	cfg.set_value(section, key, value)
 	cfg.save(profile)
 
 
@@ -198,7 +240,7 @@ func _start_online(info: Dictionary) -> void:
 	s.net = net
 	s.info = info
 	s.quit_to_menu.connect(show_menu)
-	_swap(s)
+	_open_table(s)
 
 
 func _open_editor() -> void:

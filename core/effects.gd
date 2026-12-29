@@ -86,10 +86,11 @@ static func colour(d, c: Card) -> String:
 	return c.data.colore
 
 
-static func value(d, c: Card, vs: Card) -> int:
+static func value(d, c: Card, vs: Card, why = null) -> int:
 	var p: int = d.side_of(c)
 	var on: bool = d.active(c)
 	if p >= 0 and d.silenced(c):
+		_note(why, "Annullata da " + d.facing(c).data.nome, d.facing(c).data.valore)
 		return d.facing(c).data.valore
 	var v: int
 	if c.voidlike():
@@ -100,10 +101,15 @@ static func value(d, c: Card, vs: Card) -> int:
 		v = c.copied_value + c.bonus
 	else:
 		v = c.data.valore + c.bonus
+	var kept: int = 0 if c.voidlike() else c.bonus
+	if why != null:
+		why.append(["Valore di base", v - kept])
+	_note(why, "Bonus gia' ottenuti", kept)
 	if p < 0:
 		return v
 	var s = d.sides[p]
 	var foe = d.sides[1 - p]
+	var was := v
 	if on:
 		match id_of(c):
 			"07_BLUE":
@@ -137,10 +143,12 @@ static func value(d, c: Card, vs: Card) -> int:
 					v += int(u.data.valore)
 			"24_GREEN":
 				v += d.field(p).filter(func(x): return x.has_name("Zuundarya")).size()
+	_note(why, "Il suo effetto", v - was)
 	# Bonus dati dalle altre carte dello stesso lato.
 	for f in d.field(p):
 		if not d.active(f):
 			continue
+		was = v
 		var near: bool = f in _adjacent(d, c)
 		match id_of(f):
 			"02_BLUE":
@@ -166,7 +174,14 @@ static func value(d, c: Card, vs: Card) -> int:
 					v += 3
 			"03_WHITE":
 				v += 10
+		_note(why, f.data.nome, v - was)
 	return maxi(0, v)
+
+
+## Annota un pezzo del calcolo del Valore, se qualcuno lo ha chiesto (vedi Duel.value).
+static func _note(why, reason: String, amount: int) -> void:
+	if why != null and amount != 0:
+		why.append([reason, amount])
 
 
 static func supremacy(d, c: Card, vs: Card) -> bool:
@@ -222,7 +237,7 @@ static func on_reveal(d, p: int, c: Card) -> void:
 			await _swap_effect(d, p, c, "Fisk il Ladro: scambia due carte avversarie", _pairs(d.field(1 - p), d.field(1 - p)))
 		"17_RED":  # Canguro: una tua Vuoto con una carta avversaria
 			var mine: Array = d.field(p).filter(func(x): return x.voidlike())
-			await _swap_effect(d, p, c, "Canguro del Sogno: scambia una tua Vuoto", _pairs(mine, d.field(1 - p)))
+			await _swap_effect(d, p, c, "Canguro del Sogno: scambia una tua Vuoto con una carta avversaria", _pairs(mine, d.field(1 - p)))
 		"06_BLUE":  # Delfino: riordina le tue carte
 			await _dolphin(d, p, c)
 		"09_BLUE":  # Narvalo: al suo posto una Blu dagli scarti
@@ -552,6 +567,7 @@ static func _swap(d, x: Card, y: Card) -> void:
 	d.sides[wy[0]].slots[wy[1]] = x
 
 
+## "pairs" permette all'interfaccia di far scegliere le due carte sul tavolo invece che da un elenco.
 static func _swap_effect(d, p: int, c: Card, title: String, pairs: Array) -> void:
 	if pairs.is_empty():
 		return
@@ -561,7 +577,7 @@ static func _swap_effect(d, p: int, c: Card, title: String, pairs: Array) -> voi
 		var score: float = d.forecast(p)
 		_swap(d, pair[0], pair[1])
 		options.append({"label": "%s  <->  %s" % [_label(d, p, pair[0]), _label(d, p, pair[1])], "score": score})
-	var k: int = await _ask(d, p, c, title, options)
+	var k: int = await _ask(d, p, c, title, options, {"pairs": pairs})
 	if k > 0:
 		_swap(d, pairs[k - 1][0], pairs[k - 1][1])
 
@@ -590,10 +606,12 @@ static func _number(d, p: int, c: Card, title: String, most: int, weight: float)
 	return await _ask(d, p, c, title, options)
 
 
-static func _ask(d, p: int, c: Card, title: String, options: Array) -> int:
+static func _ask(d, p: int, c: Card, title: String, options: Array, more := {}) -> int:
 	if options.size() <= 1:
 		return 0
-	var k: int = await d.agents[p].choose(d, p, {"title": title, "card": c, "options": options})
+	var req := {"title": title, "card": c, "options": options}
+	req.merge(more)
+	var k: int = await d.agents[p].choose(d, p, req)
 	k = clampi(k, 0, options.size() - 1)
 	await d.emit("choice", {"p": p, "card": c, "label": options[k].label})
 	return k

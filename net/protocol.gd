@@ -156,6 +156,8 @@ class View:
 				if o.has("card"):
 					x.card = ref(o.card, true)
 				out.options.append(x)
+			if req.has("pairs"):  # scambi da scegliere sul tavolo: le opzioni dalla seconda in poi
+				out.pairs = req.pairs.map(func(pair): return pair.map(func(c): return alias.get(c, 0)))
 		else:
 			out.side = side(req.side)
 			out.orders = []
@@ -236,6 +238,8 @@ class Mirror:
 		out.card = card(q.card)
 		if q.has("options"):
 			out.options = q.options.map(func(o): return {"label": o.label, "card": card(o.card)} if o.has("card") else {"label": o.label})
+			if q.has("pairs"):
+				out.pairs = q.pairs.map(func(pair): return pair.map(func(a): return known.get(a)))
 		else:
 			out.orders = q.orders.map(func(row): return {"slots": row.map(func(a): return null if a == 0 else known.get(a))})
 		return out

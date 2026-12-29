@@ -6,6 +6,8 @@ const Duel := preload("res://core/duel.gd")
 const Card := preload("res://core/card.gd")
 const DB := preload("res://core/card_db.gd")
 const AI := preload("res://core/ai_agent.gd")
+const Checker := preload("res://core/checker.gd")
+const P := preload("res://net/protocol.gd")
 
 var failed := 0
 var checks := 0
@@ -44,7 +46,64 @@ func battle(d: Duel) -> void:
 	if not d.over():
 		d._cleanup()
 
+## Regole della Modalita' esperto, spiegazione dei Valori, controllore e scelta di Formicidae online.
+func _run_tools() -> void:
+	var d := Duel.new(["01_BLUE"], ["01_RED"], {"tokens": 40, "foe_tokens": 7, "step": 3, "escalate": 5}, 1)
+	ok(d.sides[0].avail == 40 and d.sides[1].avail == 7, "Token diversi per i due giocatori")
+	d.turn = 6
+	ok(d.step_value() == 4, "passo iniziale piu' aumento")
+	d = Duel.new([], [], {}, 1)
+	ok(d.sides[1].avail == 10 and d.step_value() == 1, "regole normali invariate")
+	# La spiegazione deve sempre dare come somma il Valore vero, per ogni carta e ogni vicina.
+	var ids := DB.cards().keys()
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var wrong := 0
+	for n in 3000:
+		d = duel({"advantage": "doppio" if n % 5 == 0 else "costo"})
+		for p in 2:
+			for i in 3:
+				put(d, p, i, ids[r.randi() % ids.size()], true).bonus = r.randi() % 3
+		for c in d.field():
+			var why: Array = []
+			var v := d.value(c, d.facing(c), why)
+			var sum := 0
+			for w in why:
+				sum += w[1]
+			if v != d.value(c, d.facing(c)) or (v != sum and v != 0 and not why.any(func(w): return w[1] < 0)):
+				wrong += 1
+	ok(wrong == 0, "spiegazione del Valore sbagliata %d volte" % wrong)
+	# Il controllore: tace su un tavolo sano, parla su uno guasto.
+	d = Duel.new(["01_BLUE", "02_BLUE"], ["01_RED"], {}, 1)
+	var want := Checker.totals(d)
+	ok(Checker.duel_errors(d, want).is_empty(), "controllore: falso allarme")
+	d.sides[0].hand.append(d.sides[0].deck[0])
+	d.sides[1].avail += 5
+	d.marker = 9
+	ok(Checker.duel_errors(d, want).size() >= 4, "controllore: guasti non visti %s" % [Checker.duel_errors(d, want)])
+	for n in 30:
+		for e in await Checker.random_game(n, {"tokens": 30, "goal": 8, "hand": 9, "step": 2}):
+			ok(false, e)
+	# Formicidae online: i due scambi arrivano alle carte giuste anche al giocatore 1, che vede tutto girato.
+	d = duel()
+	for x in [[0, 0, "28_GREEN"], [0, 2, "28_GREEN"], [1, 0, "05_BLUE"], [1, 1, "12_RED"]]:
+		put(d, x[0], x[1], x[2], true)
+	var view := P.View.new(d, 1)
+	var copy := Duel.new([], [], {}, 1)
+	var mirror := P.Mirror.new(copy)
+	mirror.apply(view.snapshot())
+	var pairs: Array = d.Effects._pairs(d.field(), d.field())
+	var got := mirror.request(P.decode(P.encode(view.request({"title": "x", "card": d.sides[1].slots[0], "options": [{"label": "no"}], "pairs": pairs}))))
+	var same: bool = got.pairs.size() == pairs.size()
+	for n in pairs.size():
+		for k in 2:
+			var w: Array = d.where(pairs[n][k])
+			same = same and copy.where(got.pairs[n][k]) == [1 - w[0], 2 - w[1]]
+	ok(same, "scambi di Formicidae tradotti per l'altro giocatore")
+
+
 func _run() -> void:
+	await _run_tools()
 	var d := duel({"goal": 9})
 	# Colori
 	var a := put(d, 0, 0, "08_BLUE", true)

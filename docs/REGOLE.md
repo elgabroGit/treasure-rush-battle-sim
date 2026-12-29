@@ -12,6 +12,8 @@ Dove le fonti tacciono o si contraddicono, qui c'è la scelta fatta.
 | Mostro senza nessuno di fronte | muove il segnalino di 1 | non succede nulla |
 | Token iniziali | 10 | 15, 20, 30 |
 
+La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri: Token diversi per i due giocatori, passi per scontro vinto, carte in mano, Carte Vuoto, limite di turni, numero della partita.
+
 ## Scelte fisse
 - Mazzo: massimo 3 copie per carta, 1 per ogni Bianca. Online da 25 a 60 carte.
 - Chi vince uno scontro porta il segnalino verso la propria vittoria.
@@ -26,7 +28,8 @@ Dove le fonti tacciono o si contraddicono, qui c'è la scelta fatta.
 - Al limite di 60 turni vince chi ha il segnalino dalla propria parte.
 
 ## Interpretazioni di singole carte
-- **Formicidae**: si attiva solo alla rivelazione.
+- **Formicidae**: si attiva solo alla rivelazione. Lo scambio è uno solo.
+- **Formicidae, Fisk, Canguro**: le due carte si scelgono cliccandole sul tavolo.
 - **Delfino Tattico Nucleare**: riordina le proprie carte oppure quelle avversarie, non entrambe; si può usare anche uno slot libero, non uno bloccato.
 - **Judas, Xenivorn**: non contano sé stessi. **Pinzimonio Ultraistinto, Grumsh**: sì.
 - **Cat of Cthulhu**: sceglie le prossime 3 pescate.

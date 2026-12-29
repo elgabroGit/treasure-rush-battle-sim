@@ -18,6 +18,7 @@ func shot(name: String) -> void:
 func _go() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1920, 1080)
+	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await shot("menu")

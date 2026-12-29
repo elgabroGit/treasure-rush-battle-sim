@@ -15,6 +15,8 @@ const DEFAULT_RULES := {
 	"open_slot_hits": true,  # un mostro senza avversario di fronte muove il segnalino
 	"escalate": 10,          # ogni quanti turni il passo del segnalino vale 1 in piu' (0 = mai)
 	"max_turns": 60,         # oltre, la partita finisce in base al segnalino
+	"foe_tokens": -1,        # Token iniziali del giocatore 1, se diversi (-1 = uguali). Solo Modalita' esperto
+	"step": 1,               # valore di un passo all'inizio. Solo Modalita' esperto
 }
 
 class Board:
@@ -60,7 +62,7 @@ func _init(deck0: Array, deck1: Array, custom_rules := {}, rng_seed := -1) -> vo
 		for i in int(rules.voids):
 			var vid := "%02d_VOID" % (i % 8 + 1)
 			s.voids.append(Card.new(vid, DB.cards()[vid], p))
-		s.avail = rules.tokens
+		s.avail = rules.tokens if p == 0 or int(rules.foe_tokens) < 0 else rules.foe_tokens
 		shuffle(s.deck)
 
 
@@ -348,10 +350,14 @@ func has_advantage(a: Card, b: Card) -> bool:
 
 
 ## Valore della carta contro "vs" (null: senza avversario).
-func value(card: Card, vs: Card = null) -> int:
-	var v := Effects.value(self, card, vs)
+## "why", se e' un elenco, viene riempito con i pezzi del calcolo: [motivo, quanto].
+func value(card: Card, vs: Card = null, why = null) -> int:
+	var v := Effects.value(self, card, vs, why)
 	if vs != null and has_advantage(card, vs):
-		v += v if rules.advantage == "doppio" else int(card.data.costo)
+		var extra: int = v if rules.advantage == "doppio" else int(card.data.costo)
+		v += extra
+		if why != null:
+			why.append(["Vantaggio di colore", extra])
 	return maxi(0, v)
 
 
@@ -463,7 +469,7 @@ func fight(a: Card, b: Card, sub0 := false, sub1 := false) -> void:
 ## Quanto vale un passo in questo turno: 1 nei turni 1-10, 2 negli 11-20...
 func step_value() -> int:
 	var every := int(rules.escalate)
-	return 1 if every <= 0 else 1 + (turn - 1) / every
+	return int(rules.step) if every <= 0 else int(rules.step) + (turn - 1) / every
 
 
 func move_marker(p: int, steps: int) -> void:

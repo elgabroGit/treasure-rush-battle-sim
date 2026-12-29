@@ -19,6 +19,8 @@ Prima di lavorare leggi quello che serve:
 - I Valori non vengono mai salvati: si ricalcolano a ogni richiesta.
 - `net/server.gd` fa girare la partita sulla VPS e manda a ciascuno solo ciò che può vedere (`net/protocol.gd`: `View` sul server, `Mirror` nel client). `net/lobby.gd` riceve l'elenco delle partite.
 - `ui/style.gd`: `Style.touch()` e `Style.px(mouse, dito)` per le differenze tra PC e telefono. Un'altra schermata: `ui/online.gd`.
+- `ui/table3d.gd` e `shaders/table3d.gdshader`: la vista 3D. I nodi restano in coordinate "tavolo"; in `ui/duel_screen.gd` gli effetti a schermo passano da `_at()` e `_c()`.
+- `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 
 ## Regole di lavoro

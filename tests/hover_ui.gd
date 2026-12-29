@@ -7,6 +7,7 @@ const AI := preload("res://core/ai_agent.gd")
 func _initialize() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1280, 720)
+	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

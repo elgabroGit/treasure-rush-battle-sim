@@ -55,6 +55,7 @@ func _go() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
 	root.size = Vector2i(1920, 1080)
+	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -97,6 +98,8 @@ func _go() -> void:
 	ok(s.duel.sides[0].slots[1] == card, "carta non giocata")
 	while not s.placing and Time.get_ticks_msec() - t0 < 30000:
 		await process_frame
+		if s.modal.visible:  # Il Macellaio chiede quanti Token spendere
+			s.answered.emit(0)
 	await wait(0.4)
 	# Slot occupato
 	card = s.duel.sides[0].hand[0]
