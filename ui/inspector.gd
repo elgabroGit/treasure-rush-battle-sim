@@ -10,6 +10,9 @@ const Audio := preload("res://ui/audio.gd")
 
 var opened := Time.get_ticks_msec()
 var reading := false
+var card: CardView            # solo con zoom(): la carta che vola e quella da cui e' partita
+var source: CardView
+var closing := false
 
 
 ## La carta grande quanto lo schermo e il testo accanto. "extra": cosa sta succedendo a quella carta adesso.
@@ -54,6 +57,77 @@ static func open(parent: Control, id: String, extra := "") -> void:
 	var hint := Style.label("Tocca per tornare indietro", 34, Style.GOLD)
 	hint.position = Vector2(at, 985)
 	me.add_child(hint)
+
+
+## La carta vola dal suo posto al centro dello schermo e si ingrandisce; il testo le compare accanto.
+static func zoom(parent: Control, id: String, from: CardView) -> void:
+	var me := new()
+	me.reading = true
+	parent.add_child(me)
+	var c: Dictionary = DB.cards()[id]
+	var v := CardView.new(700)
+	v.show_face(id)
+	v.outline(Style.BY_COLOUR[c.colore], 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	me.add_child(v)
+	me.card = v
+	me.source = from
+	me._put_back(0.0)
+	from.modulate.a = 0.0   # e' lei che si muove
+	v.go(Style.SIZE / 2.0, 1.0, 0.35)
+	Audio.play("card_draw")
+	var at := Style.SIZE.x / 2.0 + 380.0
+	var body: String = c.effetto
+	if not c.keywords.is_empty():
+		body += "\n\nParole chiave: " + ", ".join(c.keywords)
+	if c.note != "":
+		body += "\n\nNota: " + c.note
+	var l := Style.label("", 36)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.position = Vector2(at, 40)
+	l.size = Vector2(Style.right(40) - at, 900)
+	l.text = "%s\n\nCosto %d   Valore %d\n\n%s" % [c.nome, c.costo, c.valore, body]
+	var big := 44
+	while big > 22 and Style.TEXT_FONT.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, l.size.x, big).y > 860.0:
+		big -= 2
+	l.add_theme_font_size_override("font_size", big)
+	me.add_child(l)
+	var hint := Style.label("Tocca per tornare indietro" if Style.touch() else "Clicca per tornare indietro", int(Style.px(24, 34)), Style.GOLD)
+	hint.position = Vector2(at, 985)
+	me.add_child(hint)
+	for n in [me.get_child(0, true), l, hint]:   # il primo e' lo sfondo scuro
+		n.modulate.a = 0.0
+		me.create_tween().tween_property(n, "modulate:a", 1.0, 0.3)
+
+
+## Mette la carta dov'e' quella di partenza, che intanto puo' essersi spostata.
+func _put_back(time: float) -> void:
+	var at := source.get_global_rect().get_center() - global_position
+	var k := source.get_global_rect().size.x / card.size.x
+	if time > 0.0:
+		card.go(at, k, time)
+	else:
+		card.place(at, k)
+
+
+func close() -> void:
+	if closing:
+		return
+	closing = true
+	if card == null or not is_instance_valid(source) or not source.is_visible_in_tree():
+		if is_instance_valid(source):
+			source.modulate.a = 1.0
+		queue_free()
+		return
+	_put_back(0.25)
+	for n in get_children(true):
+		if n != card:
+			create_tween().tween_property(n, "modulate:a", 0.0, 0.2)
+	await get_tree().create_timer(0.25).timeout
+	if is_instance_valid(source):
+		source.modulate.a = 1.0
+	queue_free()
 
 
 static func confirm(parent: Control, text: String, yes: String, no: String) -> bool:
@@ -104,4 +178,4 @@ func _init() -> void:
 func _gui_input(e: InputEvent) -> void:
 	# Il rilascio del dito che l'ha aperta non deve chiuderla.
 	if reading and e is InputEventMouseButton and e.pressed and Time.get_ticks_msec() - opened > 150:
-		queue_free()
+		close()

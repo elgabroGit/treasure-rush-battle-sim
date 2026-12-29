@@ -40,7 +40,17 @@ Accesso, registrazione, recupero, profilo, partite, sicurezza e dati. Non contie
 
 ### `deck_editor.gd`: i mazzi
 
-A sinistra i mazzi, al centro le carte con ricerca e filtri, a destra il mazzo aperto e le statistiche.
+Al centro le carte del mazzo, a sinistra la carta scelta. Il resto è a scomparsa:
+
+| Pulsante | Cosa apre |
+|---|---|
+| "Mazzi" | Tendina da sinistra che spinge il resto: elenco dei mazzi, nuovo, importa, torna al menu |
+| "Aggiungi carte" | Elenco completo da destra, con ricerca e filtri. Sul telefono copre il mazzo |
+| "Altro" | Statistiche, duplica, copia codice, elimina |
+
+- `_layout()` è l'unico punto che decide le posizioni, a partire da `menu_t` e `add_t` (quanto sono aperti i due pannelli, da 0 a 1). Le animazioni cambiano solo quei due numeri, e `fit()` lo richiama quando lo schermo cambia misura.
+- Nell'elenco il primo clic sceglie la carta (`_pick`), il secondo entro `TWICE_MS` la aggiunge (`_click`).
+- `Inspector.zoom` fa volare la carta dal suo posto al centro dello schermo, e al ritorno la rimette dov'è quella di partenza.
 
 - I mazzi di base non si toccano: alla prima modifica diventano una copia tua (`_touch`).
 - `_can_leave()` avvisa se ci sono modifiche da salvare.

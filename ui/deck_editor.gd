@@ -1,4 +1,5 @@
-## Editor dei mazzi. A sinistra i mazzi, al centro le carte, a destra il mazzo aperto.
+## Editor dei mazzi. Al centro le carte del mazzo; a sinistra la carta scelta; due pannelli a scomparsa:
+## "Mazzi" entra da sinistra e spinge il resto, "Aggiungi carte" entra da destra con l'elenco completo.
 ## I mazzi di base non si modificano: alla prima modifica diventano una copia del giocatore.
 extends ColorRect
 
@@ -13,6 +14,10 @@ const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const RED := Color("ff7b6b")
+const MENU_W := 294.0
+const SIDE_W := 300.0
+const GAP := 16.0
+const TWICE_MS := 400      # due clic sulla stessa carta entro questo tempo la aggiungono
 
 var start_with := ""       # mazzo da aprire all'inizio
 var deck: Array = []
@@ -20,42 +25,58 @@ var current := ""          # nome del mazzo salvato aperto, vuoto se e' nuovo
 var base := false          # e' aperto un mazzo di base, non ancora modificato
 var dirty := false
 var colour := ""
-var views := {}            # id -> CardView nella griglia
+var picked := ""           # la carta mostrata a sinistra
+var last_click := -TWICE_MS
+var views := {}            # id -> CardView nell'elenco completo
+var tiles := {}            # id -> {box, card, many, plus}: le carte del mazzo al centro
 
-var deck_list := VBoxContainer.new()
+var menu_open := false
+var adding := false
+var menu_t := 0.0          # quanto e' aperto ogni pannello, da 0 a 1: _layout() mette tutto al suo posto
+var add_t := 0.0
+var slides := {}
+
+var drawer := Panel.new()
+var bar := HBoxContainer.new()
+var side := Control.new()
+var deck_scroll := ScrollContainer.new()
+var deck_grid := HFlowContainer.new()
+var empty := Style.label("Il mazzo è vuoto.\nPremi \"Aggiungi carte\" per cominciare.", int(Style.px(28, 40)), Color(1, 1, 1, 0.75))
+var list := Panel.new()
 var grid := HFlowContainer.new()
-var rows := VBoxContainer.new()
+var more := Control.new()       # finestrella "Altro"
+var more_box := PanelContainer.new()
+var deck_list := VBoxContainer.new()
 var title := LineEdit.new()
 var state := Label.new()
 var stats := DeckStats.new()
-var stats_btn: Button      # solo sul telefono: le statistiche si vedono al posto dell'elenco
-var x0 := 0.0               # sul telefono i pannelli laterali si spostano fino ai bordi
-var x1 := 0.0
-var left_side: Array = []
-var right_side: Array = []
 var search := LineEdit.new()
 var sorting := OptionButton.new()
-var preview := CardView.new(262)
+var preview := CardView.new(SIDE_W)
+var preview_many := Label.new()
 var preview_text := Label.new()
-var toast := Style.label("", 22, Style.GOLD)
+var toast := Style.label("", int(Style.px(22, 30)), Style.GOLD)
+var menu_btn: Button
+var add_btn: Button
 var save_btn: Button
 var delete_btn: Button
+var minus_btn: Button
+var plus_btn: Button
 var filter_btns := {}
 var overlay := ColorRect.new()
 
 
 func _ready() -> void:
 	material = Style.shader("nebula")
-	x0 = Style.left(0)
-	x1 = Style.right(0) - 1920.0
-	_left()
-	_middle()
-	var after_middle := get_child_count()
-	_right()
-	left_side = get_children().slice(0, after_middle)   # la parte centrale segue il bordo sinistro
-	right_side = get_children().slice(after_middle)
-	grid.alignment = FlowContainer.ALIGNMENT_CENTER if Style.touch() else FlowContainer.ALIGNMENT_BEGIN
-	toast.position = Vector2(330, 1036)
+	_deck_area()
+	_side()
+	_list()
+	_drawer()
+	_bar()
+	_more()
+	toast.z_index = 210
+	toast.modulate.a = 0.0
+	toast.add_theme_stylebox_override("normal", Style.box(Color(0.02, 0.02, 0.07, 0.92), Color(Style.GOLD, 0.5), 1, 8))
 	add_child(toast)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color(0, 0, 0, 0.65)
@@ -65,25 +86,106 @@ func _ready() -> void:
 	add_child(overlay)
 	_open(start_with if DB.all_decks().has(start_with) else DB.all_decks().keys()[0])
 	_apply_filter()
+	_layout()
 	_load_faces()
 
 
-## Lo schermo del telefono ha cambiato misura (es. e' ricomparsa la barra del browser): i pannelli tornano ai bordi.
+# ---------------------------------------------------------------- spazi
+
+## Lo schermo del telefono ha cambiato misura (es. e' ricomparsa la barra del browser).
 func fit() -> void:
-	var a := Style.left(0)
-	var b := Style.right(0) - 1920.0
-	for n in left_side:
-		n.position.x += a - x0
-	for n in right_side:
-		n.position.x += b - x1
-	x0 = a
-	x1 = b
-	grid.get_parent().size.x = 1040.0 + x1 - x0
+	_layout()
+
+
+## Mette ogni parte al suo posto, anche a meta' di un'animazione. Sul telefono tre colonne non ci stanno:
+## l'elenco copre il mazzo e la carta scelta compare solo mentre si aggiungono carte.
+func _layout() -> void:
+	var big := Style.touch()
+	var l := Style.left(GAP)
+	var r := Style.right(GAP)
+	var top := Style.px(84, 108)
+	var tall := 1080.0 - GAP - top
+	drawer.visible = menu_t > 0.0
+	drawer.position = Vector2(lerpf(Style.full().position.x - MENU_W - GAP, l, menu_t), GAP)
+	drawer.size = Vector2(MENU_W, 1080.0 - GAP * 2.0)
+	var x := l + (MENU_W + GAP) * menu_t
+	bar.position = Vector2(x, GAP)
+	bar.size = Vector2(r - x, top - GAP * 2.0)
+	var side_t := add_t if big else 1.0
+	side.visible = side_t > 0.0
+	side.modulate.a = side_t
+	side.position = Vector2(x - 40.0 * (1.0 - side_t), top)
+	side.size = Vector2(SIDE_W, tall)
+	var cx := x + (SIDE_W + GAP) * side_t
+	var room := r - cx
+	var wide := r - x - SIDE_W - GAP if big else floorf(room * 0.57)
+	list.visible = add_t > 0.0
+	list.position = Vector2(lerpf(Style.full().end.x + GAP, r - wide, add_t), top)
+	list.size = Vector2(wide, tall)
+	deck_scroll.visible = not big or add_t < 1.0
+	deck_scroll.modulate.a = 1.0 - add_t if big else 1.0
+	deck_scroll.position = Vector2(cx, top)
+	deck_scroll.size = Vector2(room if big else room - (wide + GAP) * add_t, tall)
+	empty.position = deck_scroll.position + Vector2(20, 40)
+	empty.visible = deck.is_empty() and deck_scroll.visible
+	empty.modulate.a = deck_scroll.modulate.a
+	more_box.position = Vector2(r - more_box.size.x, top)
+	toast.position = Vector2(cx, 1080.0 - GAP - toast.size.y)
+
+
+func _slide(what: String, to: float) -> void:
+	if slides.has(what):
+		slides[what].kill()
+	var tw := create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_method(func(t: float):
+		set(what, t)
+		_layout(), get(what), to, 0.3)
+	slides[what] = tw
+
+
+func show_menu(on: bool) -> void:
+	menu_open = on
+	_mark(menu_btn, on)
+	_slide("menu_t", 1.0 if on else 0.0)
+
+
+func show_list(on: bool) -> void:
+	adding = on
+	add_btn.text = "Chiudi elenco" if on else "Aggiungi carte"
+	_mark(add_btn, on)
+	if on and menu_open:   # serve spazio
+		show_menu(false)
+	_slide("add_t", 1.0 if on else 0.0)
+
+
+func _mark(b: Button, on: bool) -> void:
+	if on:
+		b.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 2, 10))
+	else:
+		b.remove_theme_stylebox_override("normal")
+
+
+## Tasto Indietro di Android: chiude quello che e' aperto. Falso se non c'era niente da chiudere.
+func back() -> bool:
+	if more.visible:
+		more.hide()
+	elif adding:
+		show_list(false)
+	elif menu_open:
+		show_menu(false)
+	else:
+		return false
+	return true
 
 
 ## Le immagini arrivano in sottofondo, qualche carta per fotogramma: lo schermo non si blocca.
+## Prima quelle del mazzo aperto, che si vedono subito.
 func _load_faces() -> void:
-	var todo := grid.get_children().map(func(v): return views.find_key(v))
+	var todo := tiles.keys()
+	for v in grid.get_children():
+		var id: String = views.find_key(v)
+		if not id in todo:
+			todo.append(id)
 	for id in todo:
 		ResourceLoader.load_threaded_request(CardView.art_path(id, true))
 	while not todo.is_empty():
@@ -95,6 +197,8 @@ func _load_faces() -> void:
 			var tex = ResourceLoader.load_threaded_get(path)  # resta in memoria per show_face
 			if tex != null:
 				views[id].show_face(id)
+				if tiles.has(id):
+					tiles[id].card.show_face(id)
 			todo.erase(id)
 			if Time.get_ticks_msec() - t0 > 6:
 				break
@@ -103,151 +207,282 @@ func _load_faces() -> void:
 
 # ---------------------------------------------------------------- costruzione
 
-func _panel(r: Rect2) -> void:
-	var p := Panel.new()
-	p.position = r.position
-	p.size = r.size
-	p.add_theme_stylebox_override("panel", Style.box(Style.INK, Color(Style.CYAN, 0.35), 2, 12))
-	add_child(p)
+func _deck_area() -> void:
+	deck_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	deck_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	deck_grid.alignment = FlowContainer.ALIGNMENT_CENTER
+	deck_grid.add_theme_constant_override("h_separation", 14)
+	deck_grid.add_theme_constant_override("v_separation", 18)
+	deck_scroll.add_child(deck_grid)
+	add_child(deck_scroll)
+	add_child(empty)
 
 
-func _left() -> void:
-	_panel(Rect2(x0 + 16, 16, 294, 1048))
-	var big := Style.touch()
-	_button("Nuovo mazzo", Rect2(32, 32, 262, 44) if not big else Rect2(x0 + 32, 28, 262, 76), func(): await _new())
-	_button("Importa", Rect2(32, 84, 262, 44) if not big else Rect2(x0 + 32, 114, 262, 76), func(): await _import())
-	deck_list.add_theme_constant_override("separation", 6)
-	_scroll(Rect2(32, 140, 262, 330) if not big else Rect2(x0 + 32, 202, 262, 560), deck_list)
-	preview.position = Vector2(32, 484)
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview.hide()
-	add_child(preview)
-	preview_text.add_theme_font_size_override("font_size", 15)
+## La carta scelta, in grande. Un clic la porta al centro dello schermo.
+func _side() -> void:
+	add_child(side)
+	preview.holdable = true
+	preview.clicked.connect(func(): _zoom(picked, preview))
+	preview.inspected.connect(func(): _zoom(picked, preview))
+	side.add_child(preview)
+	var y := preview.size.y + 10.0
+	preview_many.position = Vector2(0, y)
+	preview_many.size = Vector2(SIDE_W, 34)
+	preview_many.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preview_many.add_theme_color_override("font_color", Style.GOLD)
+	preview_many.add_theme_font_size_override("font_size", int(Style.px(20, 28)))
+	side.add_child(preview_many)
+	y += Style.px(38, 48)
+	var h := Style.px(46, 84)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.position = Vector2(0, y)
+	row.size = Vector2(SIDE_W, h)
+	side.add_child(row)
+	minus_btn = _button(row, "Togli", func(): _remove(picked))
+	plus_btn = _button(row, "Aggiungi", func(): _add(picked))
+	for b in [minus_btn, plus_btn]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = h
+		b.add_theme_font_size_override("font_size", int(Style.px(20, 27)))
+	y += h + 14.0
+	preview_text.add_theme_font_size_override("font_size", int(Style.px(18, 25)))
 	preview_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	preview_text.text = "Passa il mouse su una carta per leggerla.\n\nClic sinistro: aggiungi\nClic destro: togli" if not big else "Tocca: aggiungi\nTieni premuta: leggi\nTasto −: togli"
-	if big:
-		preview_text.add_theme_font_size_override("font_size", 28)
-	_scroll(Rect2(32, 876, 262, 122) if not big else Rect2(x0 + 32, 780, 262, 190), preview_text)
-	_button("Torna al menu", Rect2(32, 1006, 262, 44) if not big else Rect2(x0 + 32, 974, 262, 80), func(): await _quit())
+	preview_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var s := ScrollContainer.new()
+	s.position = Vector2(0, y)
+	s.size = Vector2(SIDE_W, 1080.0 - GAP - Style.px(84, 108) - y)
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.add_child(preview_text)
+	side.add_child(s)
 
 
-func _middle() -> void:
-	var top := HBoxContainer.new()
+## L'elenco di tutte le carte, con ricerca e filtri.
+func _list() -> void:
+	list.add_theme_stylebox_override("panel", Style.box(Style.INK, Color(Style.CYAN, 0.35), 2, 12))
+	add_child(list)
+	var col := _column(list)
 	var h := Style.px(44, 72)
-	top.position = Vector2(x0 + 330, Style.px(20, 8))
-	top.add_theme_constant_override("separation", 8)
-	add_child(top)
+	var top := _line(col)
 	for c in [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]:
-		var b := Button.new()
-		b.text = c[0]
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(Style.px(92, 104), h)
-		b.pressed.connect(func():
-			Audio.play("ui_click")
+		var b := _button(top, c[0], func():
 			colour = c[1]
 			_apply_filter())
-		top.add_child(b)
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(Style.px(84, 104), h)
 		filter_btns[c[1]] = b
+	var second := top if Style.touch() else _line(col)   # sul telefono c'e' piu' larghezza che altezza
 	search.placeholder_text = "Cerca nome o effetto" if not Style.touch() else "Cerca"
-	search.custom_minimum_size = Vector2(Style.px(290, 220), h)
+	search.custom_minimum_size = Vector2(200, h)
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	search.clear_button_enabled = true
 	search.text_changed.connect(func(_t): _apply_filter())
-	top.add_child(search)
+	second.add_child(search)
 	for t in ["Per costo", "Per Valore", "Per nome"]:
 		sorting.add_item(t)
 	sorting.custom_minimum_size = Vector2(170, h)
 	sorting.item_selected.connect(func(_i): _apply_filter())
-	top.add_child(sorting)
+	second.add_child(sorting)
+	if not Style.touch():
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(gap)
+	_button(top, "Chiudi", func(): show_list(false)).custom_minimum_size = Vector2(Style.px(100, 140), h)
+	grid.alignment = FlowContainer.ALIGNMENT_CENTER
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 8)
-	_scroll(Rect2(x0 + 330, Style.px(78, 92), 1040 + x1 - x0, Style.px(950, 976)), grid)
-	var wide := 165.0
-	if Style.touch():  # carte larghe quanto basta a riempire la riga
-		var room := 1040.0 + x1 - x0 - 24.0
-		wide = floorf(room / floorf(room / 250.0)) - 6.0
+	_scroll(col, grid)
+	var how := Style.label("Clic: scegli   Doppio clic: aggiungi   Clic destro: togli   Tieni premuto: ingrandisci" if not Style.touch() else "Un tocco: scegli   Due tocchi: aggiungi   Tieni premuta: leggi", int(Style.px(15, 25)), Color(1, 1, 1, 0.7))
+	how.clip_text = true
+	col.add_child(how)
 	for id in DB.cards():
 		if DB.cards()[id].colore == "VOID":
 			continue
-		var v := CardView.new(wide)
-		v.mouse_filter = Control.MOUSE_FILTER_PASS  # il dito puo' scorrere la griglia
-		v.inspected.connect(func(): Inspector.open(self, id))
-		v.small = true
-		v.show_back(Style.BY_COLOUR[DB.cards()[id].colore])
-		v.clicked.connect(_add.bind(id))
-		v.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: _remove(id))
-		v.hovered.connect(_show_card.bind(id))
+		var v := _card(id, Style.px(165, 240))
+		v.clicked.connect(_click.bind(id))
 		grid.add_child(v)
 		views[id] = v
 
 
-func _right() -> void:
-	_panel(Rect2(x1 + 1386, 16, 518, 1048))
-	title.position = Vector2(x1 + 1402, Style.px(32, 24))
-	title.size = Vector2(486, Style.px(46, 58))
+## I mazzi, a scomparsa.
+func _drawer() -> void:
+	drawer.add_theme_stylebox_override("panel", Style.box(Style.INK, Color(Style.CYAN, 0.35), 2, 12))
+	add_child(drawer)
+	var col := _column(drawer)
+	var h := Style.px(44, 80)
+	_button(col, "Nuovo mazzo", func(): await _new()).custom_minimum_size.y = h
+	_button(col, "Importa", func(): await _import()).custom_minimum_size.y = h
+	deck_list.add_theme_constant_override("separation", 6)
+	_scroll(col, deck_list)
+	_button(col, "Torna al menu", func(): await _quit()).custom_minimum_size.y = h
+
+
+func _bar() -> void:
+	bar.add_theme_constant_override("separation", 10)
+	add_child(bar)
+	menu_btn = _button(bar, "Mazzi", func(): show_menu(not menu_open))
+	menu_btn.icon = _bars()
+	menu_btn.add_theme_constant_override("h_separation", 12)
 	title.max_length = 40
 	title.placeholder_text = "Nome del mazzo"
+	title.custom_minimum_size.x = 240
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.text_changed.connect(func(_t): _touch(false))
-	add_child(title)
-	state.position = Vector2(x1 + 1402, Style.px(84, 86))
-	state.size = Vector2(486, 26)
-	state.add_theme_font_size_override("font_size", int(Style.px(17, 23)))
+	bar.add_child(title)
+	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	state.size_flags_vertical = Control.SIZE_FILL
+	state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	state.add_theme_font_size_override("font_size", int(Style.px(19, 24)))
 	state.clip_text = true
-	add_child(state)
-	stats.position = Vector2(x1 + 1402, Style.px(116, 220))
-	stats.size = Vector2(486, 262)
-	stats.custom_minimum_size = Vector2.ZERO
-	add_child(stats)
-	rows.add_theme_constant_override("separation", 4)
-	_scroll(Rect2(1402, 390, 486, 556) if not Style.touch() else Rect2(x1 + 1402, 206, 486, 678), rows)
-	if Style.touch():
-		stats.hide()
-		stats_btn = _button("Statistiche", Rect2(x1 + 1402, 126, 486, 70), func():
-			stats.visible = not stats.visible
-			rows.get_parent().visible = not stats.visible
-			stats_btn.text = "Elenco delle carte" if stats.visible else "Statistiche")
-	var y1 := Style.px(956, 896)
-	var y2 := Style.px(1006, 980)
-	var h := Style.px(44, 76)
-	save_btn = _button("Salva", Rect2(x1 + 1402, y1, 238, h), func(): await _save())
-	_button("Duplica", Rect2(x1 + 1650, y1, 238, h), func(): await _duplicate())
-	_button("Copia codice", Rect2(x1 + 1402, y2, 238, h), _export)
-	delete_btn = _button("Elimina", Rect2(x1 + 1650, y2, 238, h), func(): await _delete())
+	state.mouse_filter = Control.MOUSE_FILTER_STOP   # per leggere tutto il testo se e' tagliato
+	bar.add_child(state)
+	add_btn = _button(bar, "Aggiungi carte", func(): show_list(not adding))
+	add_btn.custom_minimum_size.x = Style.px(180, 260)
+	save_btn = _button(bar, "Salva", func(): await _save())
+	save_btn.custom_minimum_size.x = Style.px(110, 130)
+	_button(bar, "Altro", func(): more.visible = not more.visible).custom_minimum_size.x = Style.px(100, 130)
 
 
-func _button(text: String, r: Rect2, action: Callable) -> Button:
+## Statistiche e comandi usati di rado. Un clic fuori la chiude.
+func _more() -> void:
+	more.z_index = 100
+	more.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: more.hide())
+	add_child(Style.bleed(more))
+	more.hide()
+	var box := Style.box(Color(0.04, 0.045, 0.13, 0.98), Style.GOLD, 2, 14, 12)
+	box.set_content_margin_all(20)
+	more_box.add_theme_stylebox_override("panel", box)
+	more_box.z_index = 101
+	add_child(more_box)
+	more_box.hide()
+	more.visibility_changed.connect(func():
+		more_box.visible = more.visible
+		_layout())
+	more_box.resized.connect(_layout)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	more_box.add_child(col)
+	col.add_child(stats)
+	var row := _line(col)
+	var h := Style.px(46, 80)
+	for b in [["Duplica", func(): await _duplicate()], ["Copia codice", _export], ["Elimina", func(): await _delete()]]:
+		var btn := _button(row, b[0], func():
+			more.hide()
+			b[1].call())
+		btn.custom_minimum_size.y = h
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		delete_btn = btn
+
+
+func _button(to: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.position = r.position
-	b.size = r.size
 	b.pressed.connect(func():
 		Audio.play("ui_click")
 		action.call())
-	add_child(b)
+	to.add_child(b)
 	return b
 
 
-func _scroll(r: Rect2, child: Control) -> void:
+func _column(panel: Control) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+	return col
+
+
+func _line(col: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	col.add_child(row)
+	return row
+
+
+func _scroll(col: Control, child: Control) -> void:
 	var s := ScrollContainer.new()
-	s.position = r.position
-	s.size = r.size
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)
-	add_child(s)
+	col.add_child(s)
+
+
+## Le tre righe del pulsante "Mazzi": il carattere del gioco non ha quel simbolo.
+static func _bars() -> ImageTexture:
+	var n := int(Style.px(22, 34))
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RGBA8)
+	for i in 3:
+		img.fill_rect(Rect2i(0, int(n * (0.14 + 0.3 * i)), n, maxi(2, int(n * 0.12))), Color("dfe8ff"))
+	return ImageTexture.create_from_image(img)
+
+
+func _card(id: String, wide: float) -> CardView:
+	var v := CardView.new(wide)
+	v.mouse_filter = Control.MOUSE_FILTER_PASS  # il dito puo' scorrere la griglia
+	v.holdable = true
+	v.small = true
+	if ResourceLoader.has_cached(CardView.art_path(id, true)):
+		v.show_face(id)
+	else:   # ci pensa _load_faces
+		v.show_back(Style.BY_COLOUR[DB.cards()[id].colore])
+	v.inspected.connect(func(): _zoom(id, v))
+	v.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: _remove(id))
+	return v
 
 
 # ---------------------------------------------------------------- carte
 
-## Anteprima a sinistra, solo col mouse: sul telefono si legge tenendo premuto.
-func _show_card(id: String) -> void:
-	if Style.touch():
+func _zoom(id: String, from: CardView) -> void:
+	if id != "":
+		Inspector.zoom(self, id, from)
+
+
+## Mostra una carta a sinistra.
+func _pick(id: String) -> void:
+	var old := picked
+	picked = id
+	for k in [old, id]:
+		_outline(k)
+	preview.visible = id != ""
+	minus_btn.get_parent().visible = id != ""
+	if id == "":
+		preview_many.text = ""
+		preview_text.text = "Scegli una carta per vederla qui."
 		return
 	var c: Dictionary = DB.cards()[id]
-	preview.show()
 	preview.show_face(id)
 	preview_text.text = "%s\nCosto %d   Valore %d\n%s" % [c.nome, c.costo, c.valore, c.effetto]
 	if not c.keywords.is_empty():
 		preview_text.text += "\nParole chiave: " + ", ".join(c.keywords)
+	_count()
+
+
+func _count() -> void:
+	if picked != "":
+		var n := deck.count(picked)
+		preview_many.text = "%d / %d nel mazzo" % [n, DB.max_copies(picked)]
+		minus_btn.disabled = n == 0
+		plus_btn.disabled = n >= DB.max_copies(picked)
+
+
+func _outline(id: String) -> void:
+	if views.has(id):
+		views[id].outline(Color.WHITE if id == picked else (Style.GOLD if id in deck else Color.TRANSPARENT), 5 if id == picked else 3)
+	if tiles.has(id):
+		tiles[id].card.outline(Color.WHITE if id == picked and not Style.touch() else Color.TRANSPARENT, 4)
+
+
+## Clic nell'elenco: il primo sceglie la carta, il secondo subito dopo la aggiunge.
+func _click(id: String) -> void:
+	var now := Time.get_ticks_msec()
+	if id == picked and now - last_click < TWICE_MS:
+		last_click = -TWICE_MS
+		_add(id)
+	else:
+		last_click = now
+		Audio.play("ui_click")
+		_pick(id)
 
 
 func _apply_filter() -> void:
@@ -271,11 +506,16 @@ func _add(id: String) -> void:
 	if deck.count(id) >= DB.max_copies(id):
 		_say("Massimo %s." % DB.limit_text(id), true)
 	elif deck.size() >= P.MAX_DECK:
-		_say("Un mazzo puo' avere al massimo %d carte." % P.MAX_DECK, true)
+		_say("Un mazzo può avere al massimo %d carte." % P.MAX_DECK, true)
 	else:
 		deck.append(id)
 		Audio.play("card_place")
 		_touch()
+		var t: Dictionary = tiles[id]
+		t.card.flash(Style.GOLD, 0.5)
+		await get_tree().process_frame   # la carta nuova prende posto, poi si scorre fino a lei
+		if is_instance_valid(t.box) and t.box.is_inside_tree() and deck_scroll.visible:
+			deck_scroll.ensure_control_visible(t.box)
 
 
 func _remove(id: String) -> void:
@@ -309,6 +549,7 @@ func _refresh() -> void:
 		state.text += "  (di base)"
 	elif dirty:
 		state.text += "  (da salvare)"
+	state.tooltip_text = state.text
 	save_btn.disabled = not dirty
 	delete_btn.disabled = current == ""
 	stats.update(deck)
@@ -319,63 +560,73 @@ func _refresh() -> void:
 		var k: int = seen.get(id, 0)
 		var top := DB.max_copies(id)
 		views[id].show_tag("%d / %d" % [k, top] if k > 0 else "")
-		views[id].outline(Style.GOLD if k > 0 else Color.TRANSPARENT, 3)
 		views[id].set_look(0.6 if k >= top else 0.0, 0.6 if k >= top else 1.0)
-	for c in rows.get_children():
-		c.queue_free()
+	_refresh_deck(seen)
+	for id in views:
+		_outline(id)
+	_count()
+	empty.visible = deck.is_empty() and deck_scroll.visible
+	_refresh_list()
+
+
+## Le carte al centro: si tengono quelle che ci sono gia', cosi' un clic a meta' non va perso.
+func _refresh_deck(seen: Dictionary) -> void:
+	for id in tiles.keys():
+		if not seen.has(id):
+			tiles[id].box.hide()
+			tiles[id].box.queue_free()
+			tiles.erase(id)
 	var ids := seen.keys()
 	ids.sort_custom(func(a, b):
 		var x: Dictionary = DB.cards()[a]
 		var y: Dictionary = DB.cards()[b]
 		return x.costo < y.costo if x.costo != y.costo else a < b)
-	for id in ids:
-		rows.add_child(_row(id, seen[id]))
-	_refresh_list()
+	for i in ids.size():
+		var id: String = ids[i]
+		if not tiles.has(id):
+			tiles[id] = _tile(id)
+		var t: Dictionary = tiles[id]
+		deck_grid.move_child(t.box, i)
+		t.many.text = "x%d" % seen[id]
+		t.many.add_theme_color_override("font_color", RED if seen[id] > DB.max_copies(id) else Style.GOLD)
+		t.plus.disabled = seen[id] >= DB.max_copies(id)
 
 
-func _row(id: String, n: int) -> Control:
-	var c: Dictionary = DB.cards()[id]
+func _tile(id: String) -> Dictionary:
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_theme_constant_override("separation", 6)
+	deck_grid.add_child(box)
+	var v := _card(id, Style.px(206, 270))
+	# Sul telefono, mentre si guarda il mazzo, la carta a sinistra non c'e': un tocco la apre in grande.
+	v.clicked.connect(func():
+		_pick(id)
+		if Style.touch():
+			_zoom(id, v))
+	box.add_child(v)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.mouse_entered.connect(_show_card.bind(id))
-	var strip := ColorRect.new()
-	strip.color = Style.BY_COLOUR[c.colore]
-	strip.custom_minimum_size = Vector2(6, Style.px(32, 56))
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(strip)
-	var name := Label.new()
-	name.text = c.nome
-	name.clip_text = true
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(name)
-	var numbers := Label.new()
-	numbers.text = "%d / %d" % [c.costo, c.valore]
-	numbers.custom_minimum_size.x = 70
-	numbers.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(numbers)
+	box.add_child(row)
 	var many := Label.new()
-	many.text = "x%d" % n
-	many.custom_minimum_size.x = 34
 	many.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	many.add_theme_color_override("font_color", RED if n > DB.max_copies(id) else Style.GOLD)
-	for l in [name, numbers, many]:
-		l.add_theme_font_size_override("font_size", int(Style.px(17, 25)))
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for b in [["−", _remove, false], ["+", _add, n >= DB.max_copies(id)]]:
+	many.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	many.add_theme_font_size_override("font_size", int(Style.px(22, 32)))
+	var plus: Button
+	for b in [["−", _remove], ["+", _add]]:
 		var btn := Button.new()
 		btn.text = b[0]
-		btn.disabled = b[2]
-		btn.custom_minimum_size = Vector2(Style.px(36, 62), Style.px(32, 56))
+		btn.custom_minimum_size = Vector2(Style.px(58, 86), Style.px(36, 62))
 		btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		for s in ["normal", "hover", "pressed", "disabled"]:
-			var box: StyleBoxFlat = Style.box(Color(0.1, 0.11, 0.25), Color(Style.CYAN, 0.15 if s == "disabled" else 0.5) if s != "hover" else Style.GOLD, 1, 6)
-			box.set_content_margin_all(2)
-			btn.add_theme_stylebox_override(s, box)
+			var look: StyleBoxFlat = Style.box(Color(0.1, 0.11, 0.25), Color(Style.CYAN, 0.15 if s == "disabled" else 0.5) if s != "hover" else Style.GOLD, 1, 6)
+			look.set_content_margin_all(2)
+			btn.add_theme_stylebox_override(s, look)
 		btn.pressed.connect(b[1].bind(id))
 		if b[0] == "+":
 			row.add_child(many)
+			plus = btn
 		row.add_child(btn)
-	return row
+	return {"box": box, "card": v, "many": many, "plus": plus}
 
 
 # ---------------------------------------------------------------- mazzi
@@ -421,6 +672,13 @@ func _open(n: String) -> void:
 	deck = Array(DB.all_decks()[n]).duplicate()
 	dirty = false
 	_refresh()
+	_first()
+
+
+## Aperto un mazzo, a sinistra c'e' la sua prima carta.
+func _first() -> void:
+	deck_scroll.scroll_vertical = 0
+	_pick(tiles.keys()[0] if not tiles.is_empty() else "")
 
 
 ## Apre un mazzo non ancora salvato.
@@ -431,6 +689,7 @@ func _open_unsaved(n: String, cards: Array) -> void:
 	deck = cards.duplicate()
 	dirty = true
 	_refresh()
+	_first()
 
 
 func _new() -> void:
@@ -438,6 +697,7 @@ func _new() -> void:
 		_open_unsaved("Nuovo mazzo", [])
 		dirty = false  # finche' e' vuoto non c'e' nulla da perdere
 		_refresh()
+		show_list(true)
 		title.grab_focus()
 		title.select_all()
 
@@ -547,6 +807,8 @@ func _quit() -> void:
 
 func _say(text: String, bad := false) -> void:
 	toast.text = text
+	toast.reset_size()
+	_layout()
 	toast.add_theme_color_override("font_color", RED if bad else Style.GOLD)
 	toast.modulate.a = 1.0
 	if bad:

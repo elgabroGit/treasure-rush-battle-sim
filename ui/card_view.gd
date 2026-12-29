@@ -39,6 +39,7 @@ var body_tween: Tween
 var mat: ShaderMaterial
 var small := false           # immagine a meta' misura, per gli elenchi lunghi
 var draggable := false
+var holdable := false         # si apre in grande tenendola premuta anche col mouse
 var dragging := false
 var press_at := Vector2.INF   # dove e' iniziato il tocco, INF se non e' premuta
 var press_id := 0
@@ -292,7 +293,7 @@ func _gui_input(e: InputEvent) -> void:
 		if e.pressed:
 			press_at = at
 			press_id += 1
-			if Style.touch():
+			if Style.touch() or holdable:
 				_hold(press_id)
 			return
 		var was_pressed := press_at != Vector2.INF

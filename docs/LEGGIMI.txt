@@ -80,8 +80,10 @@ Online puoi scrivere all'avversario con la chat.
 
 
 I TUOI MAZZI
-Nell'Editor mazzi clicca una carta per aggiungerla, clic destro per toglierla.
-Sul telefono: tocca per aggiungere, tasto - per togliere.
+Nell'Editor mazzi vedi al centro le carte del mazzo: + e - cambiano le copie.
+- "Aggiungi carte" apre l'elenco completo: un clic sceglie la carta, due clic la aggiungono.
+- Tieni premuta una carta, o clicca quella a sinistra, per vederla in grande.
+- "Mazzi" apre la lista dei tuoi mazzi. "Altro": statistiche, duplica, copia codice, elimina.
 Massimo 3 copie per carta, una sola per le Bianche; per giocare online servono da 25 a 60 carte.
 I mazzi di base non cambiano mai: se ne modifichi uno, diventa una tua copia.
 - Per passare un mazzo: "Copia codice" e incollalo in chat.

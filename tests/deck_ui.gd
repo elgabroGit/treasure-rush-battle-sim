@@ -93,10 +93,15 @@ func _go() -> void:
 	e._apply_filter()
 	for i in 3:
 		await process_frame
+	e.show_list(true)
+	await create_timer(0.4).timeout
 	var had: int = e.deck.count(id)
-	for i in 5:
+	await click(v.global_position + v.size / 2)
+	ok(e.picked == id and e.deck.count(id) == had, "il primo clic sceglie soltanto")
+	for i in 9:
 		await click(v.global_position + v.size / 2)
 	ok(e.deck.count(id) == 3, "limite di 3 copie: %d (prima %d)" % [e.deck.count(id), had])
+	ok(e.tiles[id].many.text == "x3" and e.tiles[id].plus.disabled and e.plus_btn.disabled, "copie mostrate al centro")
 	ok(not e.base and e.title.text == first + " (copia)", "nome della copia: " + e.title.text)
 	await shot("limite")
 	e._add("01_WHITE")
@@ -122,11 +127,15 @@ func _go() -> void:
 	ok(e.current == "Lupi bferoci 2" and e.deck.size() == DB.user_decks()["Lupi bferoci"].size(), "importazione: " + e.current)
 	# Modifiche non salvate
 	e._add("01_GREEN")
+	e.show_menu(true)
+	await create_timer(0.4).timeout
 	await press(e, "Torna al menu")
 	ok(e.overlay.visible, "uscita senza avviso")
 	await shot("avviso")
 	await press(e.overlay, "Annulla")
 	ok(main.screen == e, "annulla esce lo stesso")
+	await press(e, "Altro")
+	await shot("altro")
 	await press(e, "Elimina")
 	await press(e.overlay, "Elimina")
 	ok(not DB.user_decks().has("Lupi bferoci 2"), "mazzo non eliminato")
@@ -134,14 +143,17 @@ func _go() -> void:
 	ok(e.deck.size() == 4 and "troppe" in e.state.text, "troppe copie non segnalate: " + e.state.text)
 	await shot("vecchio")
 	await press(e, "Nuovo mazzo")
-	ok(e.deck.is_empty() and not e.dirty, "nuovo mazzo")
+	ok(e.deck.is_empty() and not e.dirty and e.tiles.is_empty() and e.adding and e.picked == "", "nuovo mazzo")
 	await shot("nuovo")
 	e._open("Lupi bferoci")
 	for i in 3:
 		await process_frame
 	var s = e.stats
 	ok(is_equal_approx(s.cost * s.total, e.deck.reduce(func(a, x): return a + DB.cards()[x].costo, 0)) and s.curve.reduce(func(a, x): return a + x, 0) == s.total, "statistiche")
+	ok(e.tiles.size() == s.total - e.deck.size() + Dictionary(e.deck.reduce(func(a, x): a[x] = 1; return a, {})).size(), "una casella per carta")
 	await shot("mazzo")
+	e.show_menu(true)
+	await create_timer(0.4).timeout
 	await press(e, "Torna al menu")
 	ok(main.screen != e and DB.all_decks().keys()[main.opts.mine] == "Lupi bferoci", "il mazzo preparato non e' selezionato")
 	main.opts.mine = DB.all_decks().keys().find("Vecchio")

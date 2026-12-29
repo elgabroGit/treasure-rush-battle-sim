@@ -6,6 +6,7 @@ const Style := preload("res://ui/style.gd")
 const DB := preload("res://core/card_db.gd")
 const P := preload("res://net/protocol.gd")
 const Card := preload("res://core/card.gd")
+const Inspector := preload("res://ui/inspector.gd")
 var dir := ""
 var fails := 0
 var checks := 0
@@ -218,8 +219,7 @@ func _go() -> void:
 	if Style.touch():
 		await _panels(s, main)
 	await _chat(s)
-	if Style.touch():
-		await _editor(main)
+	await _editor(main)
 	print("%s conferma: %d controlli, %d falliti" % ["OK" if fails == 0 else "ERRORI", checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -250,26 +250,90 @@ func _panels(s, main) -> void:
 	await click(Vector2(-Style.margin.x + 30, 500))  # anche dal margine
 	ok(not is_instance_valid(open[0]), "la lettura non si chiude")
 
-## Editor dei mazzi: niente anteprima da mouse, e i pannelli seguono lo schermo che cambia misura.
+## Editor dei mazzi: tendina, elenco, scelta e aggiunta, carta in grande, schermo che cambia misura.
 func _editor(main) -> void:
 	main._open_editor()
-	await wait(0.5)
+	await wait(0.6)
+	from = main.position
 	var e = main.screen
-	var hint: String = e.preview_text.text
-	var n: int = e.deck.size()
-	var free = e.views.keys().filter(func(id): return e.views[id].visible and not id in e.deck and e.views[id].get_global_rect().get_center().y < 700)[0]
-	await click(middle(e.views[free]))
-	ok(e.deck.size() == n + 1, "il tocco non aggiunge la carta")
-	ok(not e.preview.visible and e.preview_text.text == hint, "anteprima da mouse sul telefono")
-	for wanted in [Vector2i(1600, 620), Vector2i(1600, 900)]:   # con la barra del browser, poi 16:9
-		await load("res://tests/window.gd").fit(root, wanted)
-		await wait(0.2)
-		from = main.position
-		var last: Control = e.right_side[0]
-		ok(absf(e.left_side[0].position.x - Style.left(16)) < 1.0 and absf(last.position.x + last.size.x - Style.right(16)) < 1.0, "pannelli lontani dai bordi: %s" % wanted)
-		var g: Rect2 = e.grid.get_parent().get_rect()
-		ok(g.position.x > e.left_side[0].position.x + e.left_side[0].size.x and g.end.x < last.position.x, "la griglia tocca i pannelli: %s" % g)
+	var big := Style.touch()
+	ok(e.tiles.size() > 5 and e.picked != "" and not e.list.visible and not e.drawer.visible, "all'inizio si vede il mazzo")
+	ok(e.side.visible != big, "la carta a sinistra, sul telefono, compare solo aggiungendo")
 	await shot("editor")
+	# La tendina spinge il resto
+	var x: float = e.deck_scroll.position.x
+	await click(middle(e.menu_btn))
+	ok(e.drawer.visible and absf(e.deck_scroll.position.x - x - 310.0) < 1.0 and e.drawer.position.x + e.drawer.size.x < e.bar.position.x, "la tendina spinge il mazzo")
+	await shot("editor_tendina")
+	# L'elenco chiude la tendina
+	await click(middle(e.add_btn))
+	await wait(0.2)
+	ok(e.list.visible and not e.drawer.visible and e.side.visible, "si apre l'elenco")
+	ok(e.deck_scroll.visible != big, "il mazzo resta visibile solo se c'e' spazio")
+	ok(e.list.get_rect().position.x >= e.side.position.x + e.side.size.x and absf(e.list.get_rect().end.x - Style.right(16)) < 1.0, "l'elenco sta nello schermo")
+	if not big:
+		ok(e.deck_scroll.get_rect().end.x <= e.list.position.x, "l'elenco non copre il mazzo")
+	var seen: Rect2 = e.grid.get_parent().get_global_rect()
+	var free = e.views.keys().filter(func(id): return not id in e.deck and seen.encloses(e.views[id].get_global_rect()))
+	var n: int = e.deck.size()
+	await click(middle(e.views[free[0]]))
+	ok(e.picked == free[0] and e.preview.shown_id == free[0] and e.deck.size() == n, "un clic sceglie soltanto")
+	await click(middle(e.plus_btn))
+	ok(e.deck.count(free[0]) == 1 and e.tiles.has(free[0]), "Aggiungi")
+	await click(middle(e.minus_btn))
+	ok(e.deck.size() == n and not e.tiles.has(free[0]), "Togli")
+	var at := middle(e.views[free[1]])
+	for i in 2:
+		button(at, true)
+		await process_frame
+		button(at, false)
+		await process_frame
+	await wait(0.3)
+	ok(e.deck.count(free[1]) == 1, "due clic aggiungono una copia: %d" % e.deck.count(free[1]))
+	await shot("editor_elenco")
+	# Tenere premuto porta la carta al centro, un clic la rimanda al suo posto
+	var v = e.views[free[1]]
+	button(at, true)
+	await wait(0.45)
+	await shot("editor_volo")
+	await wait(0.5)
+	button(at, false)
+	await wait(0.1)
+	var z = e.get_children().filter(func(c): return c is Inspector)
+	ok(z.size() == 1 and z[0].card.center().distance_to(Vector2(960, 540)) < 1.0 and z[0].card.scale.x > 0.99 and v.modulate.a == 0.0, "tenuta premuta, vola al centro")
+	await shot("editor_grande")
+	await click(Vector2(960, 540))
+	await wait(0.2)
+	ok(not is_instance_valid(z[0]) and v.modulate.a == 1.0 and e.deck.count(free[1]) == 1, "un clic e torna al suo posto")
+	await click(middle(e.preview))
+	await wait(0.3)
+	z = e.get_children().filter(func(c): return c is Inspector)
+	ok(z.size() == 1, "un clic sulla carta a sinistra la ingrandisce")
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.4)
+	ok(z.is_empty() or not is_instance_valid(z[0]), "Indietro chiude la carta")
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await wait(0.4)
+	ok(main.screen == e and not e.list.visible, "Indietro chiude l'elenco, non l'editor")
+	if big:
+		e.deck_scroll.scroll_vertical = 0
+		await wait(0.1)
+		await click(middle(e.tiles.values()[0].card))
+		await wait(0.3)
+		ok(e.get_children().any(func(c): return c is Inspector), "nel mazzo un tocco apre la carta")
+		main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		await wait(0.4)
+		for wanted in [Vector2i(1600, 620), Vector2i(1600, 900)]:   # con la barra del browser, poi 16:9
+			await load("res://tests/window.gd").fit(root, wanted)
+			await wait(0.2)
+			from = main.position
+			ok(absf(e.bar.position.x - Style.left(16)) < 1.0 and absf(e.bar.position.x + e.bar.size.x - Style.right(16)) < 1.0, "comandi lontani dai bordi: %s" % wanted)
+			e.show_list(true)
+			await wait(0.4)
+			ok(e.list.position.x >= e.side.position.x + e.side.size.x and absf(e.list.position.x + e.list.size.x - Style.right(16)) < 1.0, "elenco fuori posto: %s" % wanted)
+			await shot("editor_%d" % wanted.y)
+			e.show_list(false)
+			await wait(0.4)
 
 
 func _chat(s) -> void:

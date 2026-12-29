@@ -200,7 +200,7 @@ func _notification(what: int) -> void:
 			continue
 		if c is Inspector:
 			if c.reading:
-				c.queue_free()
+				c.close()
 			else:
 				c.done.emit(false)
 			return
@@ -210,7 +210,7 @@ func _notification(what: int) -> void:
 	elif screen is DeckEditor:
 		if screen.overlay.visible:
 			screen.chosen.emit(2)  # Annulla
-		else:
+		elif not screen.back():
 			screen._quit()
 	elif in_lobby:
 		screen.back()
