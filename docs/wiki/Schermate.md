@@ -75,3 +75,16 @@ Sbirciare, cambiare Token e segnalino, aggiungere carte. Le modifiche sono perme
 ### PC e telefono
 
 C'è una sola interfaccia. `Style.touch()` dice se si usa il dito, `Style.px(mouse, dito)` sceglie la misura. Dal PC si prova con `-- --touch`.
+
+**Schermi larghi.** Il gioco è disegnato su 1920x1080. Sui telefoni lo schermo è più largo: `_fit()` di `main.gd` tiene il gioco al centro e mette lo spazio in più in `Style.margin`.
+
+| Funzione di `style.gd` | A cosa serve |
+|---|---|
+| `full()` | Il rettangolo di tutto lo schermo, margini compresi |
+| `left(x)`, `right(x)` | Distanza dal bordo vero, evitando la fotocamera |
+| `bleed(nodo)` | Il nodo riempie sempre tutto lo schermo (sfondi, lampi) |
+| `cover(finestra)` | Oscura tutto ciò che sta dietro a una finestra |
+
+**Menu del telefono.** `_touch_menu` mostra poche voci, grandi. Le regole del duello stanno in una finestra a parte.
+
+**Lettura.** Tenendo premuta una carta, `Inspector.open` la mostra a tutto schermo; un tocco torna indietro. Il testo è il più grande possibile che ci sta.

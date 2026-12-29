@@ -51,7 +51,7 @@ static func rules_of(values: Dictionary) -> Dictionary:
 
 func setup(m) -> void:
 	main = m
-	add_child(Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080)))
+	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	var title := Style.label("Modalità esperto", 76, Color.WHITE, true)
 	title.position = Vector2(60, 14)
 	add_child(title)

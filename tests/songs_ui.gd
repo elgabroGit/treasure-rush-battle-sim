@@ -81,6 +81,7 @@ func _run() -> void:
 		moods.append(P.duel_group(pair[0], pair[1]))
 	ok(moods == ["battle", "battle", "winning", "losing", "winning", "battle", "winning", "losing", "battle", "winning", "battle"], "musica secondo i passi: %s" % [moods])
 
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))  # 16:9: nessun margine ai lati
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await wait(0.4)
@@ -115,6 +116,9 @@ func _run() -> void:
 	a.set_song(other, true)
 	ok(a.now == other, "riaccesa: riparte")
 	a.set_song(before, true)
+	for sc in page.find_children("*", "ScrollContainer", true, false):  # sul telefono sta piu' in basso
+		sc.ensure_control_visible(page.listen.Winning_1)
+	await wait(0.1)
 	await click(page.listen.Winning_1)
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await wait(0.1)

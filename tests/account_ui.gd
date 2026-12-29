@@ -80,6 +80,7 @@ func _run() -> void:
 	load("res://ui/updater.gd").source = "no"
 	load("res://net/account.gd").file = "user://account_test_%s.cfg" % tag
 	DB.user_file = "user://mazzi_test_%s.json" % tag
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))  # 16:9: nessun margine ai lati
 	main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame

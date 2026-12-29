@@ -38,6 +38,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 |---|---|---|
 | `main.tscn`, `main.gd` | Radice del gioco, menu, navigazione | [Schermate](Schermate.md) |
 | `duel_screen.gd` | Il tavolo | [Tavolo](Tavolo.md) |
+| `chat.gd` | Chat della partita online | [Online](Online.md) |
 | `card_view.gd` | Una carta sullo schermo | [Carte e 3D](Carte-e-3D.md) |
 | `fx.gd` | Particelle, raggi, esplosioni | [Carte e 3D](Carte-e-3D.md) |
 | `table3d.gd` | Vista 3D e traduzione dei clic | [Carte e 3D](Carte-e-3D.md) |
@@ -54,7 +55,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `stepper.gd` | Numero con - e + | [Schermate](Schermate.md) |
 | `options.gd` | Finestra delle Opzioni | [Schermate](Schermate.md) |
 | `rules.gd` | Pagina "Come si gioca", con il video | [Schermate](Schermate.md) |
-| `settings.gd` | Volumi ed effetti grafici salvati | [Shader](Shader.md) |
+| `settings.gd` | Volumi, effetti grafici e "Clicca e conferma" | [Shader](Shader.md) |
 | `audio.gd` | Suoni e dissolvenze | [Audio](Audio.md) |
 | `playlist.gd` | Quali canzoni e quando | [Audio](Audio.md) |
 | `songs.gd` | Pagina per ascoltarle e spegnerle | [Audio](Audio.md) |
@@ -87,7 +88,7 @@ Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, 
 
 ## `tests/`
 
-Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
 
 ## `tools/`: script da lanciare a mano
 

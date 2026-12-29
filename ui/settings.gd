@@ -14,6 +14,9 @@ const EFFECTS := {
 ## Shader con una versione leggera (<nome>_lite) e l'effetto da cui dipendono.
 const LITE := {"nebula": "sfondo", "table": "sfondo", "card": "riflessi", "card_back": "riflessi"}
 
+## "Clicca e conferma": una mossa vale solo dopo averla confermata, fino ad allora si puo' annullare.
+static var confirm := true
+
 static var _on := {}
 static var _shaders := {}      # nome -> [shader condiviso, codice pieno, codice leggero]
 
@@ -27,7 +30,13 @@ static func load_all() -> void:
 	cfg.load(file)
 	for e in EFFECTS:
 		_on[e] = cfg.get_value("grafica", e, true) != false
+	confirm = cfg.get_value("gioco", "conferma", true) != false
 	_apply()
+
+
+static func set_confirm(value: bool) -> void:
+	confirm = value
+	save("gioco", "conferma", value)
 
 
 static func set_effect(effect: String, value: bool) -> void:

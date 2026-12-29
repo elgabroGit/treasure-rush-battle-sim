@@ -24,7 +24,7 @@ func setup(menu, then := Callable(), why := "") -> void:
 	acc = menu.account
 	after = then
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080)))
+	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	title = Style.label("", Style.px(90, 64), Color.WHITE, true)
 	title.size = Vector2(1920, 110)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

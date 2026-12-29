@@ -13,6 +13,45 @@ const TEXT_FONT := preload("res://assets/fonts/ChakraPetch-Medium.ttf")
 const BOLD_FONT := preload("res://assets/fonts/ChakraPetch-Bold.ttf")
 
 
+## Il gioco e' disegnato su 1920x1080. Sui telefoni lo schermo e' quasi sempre piu' largo:
+## "margin" e' lo spazio in piu' su ogni lato, "notch" la parte coperta dalla fotocamera (sinistra, destra).
+## Li aggiorna ui/main.gd.
+const SIZE := Vector2(1920, 1080)
+static var margin := Vector2.ZERO
+static var notch := Vector2.ZERO
+
+
+## Tutto lo schermo, margini compresi.
+static func full() -> Rect2:
+	return Rect2(-margin, SIZE + margin * 2.0)
+
+
+## Distanza dal bordo vero dello schermo, a sinistra e a destra.
+static func left(x: float) -> float:
+	return x - margin.x + notch.x
+
+
+static func right(x: float) -> float:
+	return SIZE.x + margin.x - notch.y - x
+
+
+## Il nodo riempie tutto lo schermo, anche quando cambia misura.
+static func bleed(n: Control) -> Control:
+	n.add_to_group("pieno")
+	n.position = full().position
+	n.size = full().size
+	return n
+
+
+## Oscura tutto lo schermo dietro a una finestra.
+static func cover(window: ColorRect) -> void:
+	var c := ColorRect.new()
+	c.color = window.color
+	c.mouse_filter = Control.MOUSE_FILTER_PASS   # i tocchi arrivano alla finestra
+	window.color = Color.TRANSPARENT
+	window.add_child(bleed(c), false, Node.INTERNAL_MODE_FRONT)
+
+
 ## Telefono o tablet: comandi piu' grandi e lettura delle carte tenendo premuto.
 ## Sul PC si prova con "-- --touch".
 static func touch() -> bool:
@@ -41,7 +80,7 @@ static func box(bg: Color, border: Color, width := 2, radius := 8, glow := 0) ->
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = TEXT_FONT
-	t.default_font_size = int(px(20, 27))
+	t.default_font_size = int(px(20, 31))
 	if touch():
 		t.set_constant("v_separation", "PopupMenu", 34)
 		t.set_constant("scroll_deadzone", "ScrollContainer", 12)

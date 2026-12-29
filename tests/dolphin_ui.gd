@@ -44,6 +44,8 @@ func _initialize() -> void:
 	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
+	await process_frame  # il menu carica le impostazioni
+	load("res://ui/settings.gd").confirm = false  # la conferma ha la sua prova, confirm_ui.gd
 	await process_frame
 	main.start_duel()
 	var s = main.screen

@@ -10,6 +10,7 @@ var switches := {}             # effetto -> interruttore
 var sliders := {}              # canale audio -> cursore
 var mutes := {}
 var view: CheckButton
+var confirm: CheckButton
 var all_btn := Button.new()
 var songs_btn := Button.new()
 var songs: Control = null      # pagina delle canzoni, se aperta
@@ -31,31 +32,54 @@ func _init() -> void:
 	color = Color(0.01, 0.01, 0.04, 0.8)
 	z_index = 300
 	size = Vector2(1920, 1080)
+	Style.cover(self)
 
 
-func _build(three: bool, on_three: Callable, online: bool) -> void:
+## Finestra vuota al centro dello schermo, con il titolo. Restituisce la colonna da riempire.
+func window(text: String) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var box := Style.box(Color(0.04, 0.045, 0.13, 0.98), Style.GOLD, 2, 14, 16)
-	box.set_content_margin_all(Style.px(30, 26))
+	box.set_content_margin_all(Style.px(30, 34))
 	panel.add_theme_stylebox_override("panel", box)
-	panel.custom_minimum_size.x = Style.px(900, 1300)
+	panel.custom_minimum_size.x = Style.px(900, 1760)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", int(Style.px(12, 6)))
+	col.add_theme_constant_override("separation", int(Style.px(9, 18)))
 	panel.add_child(col)
-	var title := Style.label("Opzioni", int(Style.px(60, 54)), Color.WHITE, true)
+	var title := Style.label(text, int(Style.px(56, 62)), Color.WHITE, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
-	_head(col, "Audio")
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	return col
+
+
+func _build(three: bool, on_three: Callable, online: bool) -> void:
+	var col := window("Opzioni")
+	var one: Container = col
+	var two: Container = col
+	if Style.touch():  # sul telefono due colonne: righe piu' alte e scritte piu' grandi
+		var pages := HBoxContainer.new()
+		pages.add_theme_constant_override("separation", 60)
+		col.add_child(pages)
+		one = VBoxContainer.new()
+		two = VBoxContainer.new()
+		for side in [one, two]:
+			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			side.size_flags_stretch_ratio = 1.0
+			side.add_theme_constant_override("separation", 18)
+			pages.add_child(side)
+	_head(one, "Audio")
 	for bus in ["Musica", "Effetti"]:
-		_volume(col, bus)
-	_button(col, songs_btn, _open_songs).text = "Ascolta e scegli le canzoni"
-	_head(col, "Grafica")
-	view = _switch(col, "Vista 3D", "Il tavolo inclinato verso di te, durante il duello", three, on_three)
+		_volume(one, bus)
+	_button(one, songs_btn, _open_songs).text = "Ascolta e scegli le canzoni"
+	_head(one, "Gioco")
+	confirm = _switch(one, "Clicca e conferma", "Prima scegli, poi confermi: fino ad allora puoi annullare", Settings.confirm, Settings.set_confirm)
+	_head(two, "Grafica")
+	view = _switch(two, "Vista 3D", "Il tavolo inclinato verso di te, durante il duello", three, on_three)
 	for e in Settings.EFFECTS:
-		switches[e] = _switch(col, Settings.EFFECTS[e][0], Settings.EFFECTS[e][1], Settings.on(e), func(on):
+		switches[e] = _switch(two, Settings.EFFECTS[e][0], Settings.EFFECTS[e][1], Settings.on(e), func(on):
 			Settings.set_effect(e, on)
 			_name_all())
 	var row := HBoxContainer.new()
@@ -69,14 +93,13 @@ func _build(three: bool, on_three: Callable, online: bool) -> void:
 	col.add_child(row)
 	_name_all()
 	if online:
-		var l := Style.label("La partita online non si ferma: il tempo della mossa continua a scorrere.", int(Style.px(18, 24)), Color("ff9f6b"))
+		var l := Style.label("La partita online non si ferma: il tempo della mossa continua a scorrere.", int(Style.px(18, 28)), Color("ff9f6b"))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(l)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
 
 func _head(col: Control, text: String) -> void:
-	col.add_child(Style.label(text, int(Style.px(26, 30)), Style.GOLD))
+	col.add_child(Style.label(text, int(Style.px(26, 38)), Style.GOLD))
 
 
 func _line(col: Control, text: String, hint: String) -> HBoxContainer:
@@ -92,8 +115,10 @@ func _line(col: Control, text: String, hint: String) -> HBoxContainer:
 	if hint != "":
 		var h := Label.new()
 		h.text = hint
-		h.add_theme_font_size_override("font_size", int(Style.px(16, 21)))
-		h.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+		h.add_theme_font_size_override("font_size", int(Style.px(16, 27)))
+		h.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+		if Style.touch():
+			h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		names.add_child(h)
 	row.add_child(names)
 	col.add_child(row)
@@ -106,7 +131,7 @@ func _volume(col: Control, bus: String) -> void:
 	s.max_value = 1.0
 	s.step = 0.05
 	s.value = Audio.me.volume[bus]
-	s.custom_minimum_size = Vector2(Style.px(380, 520), Style.px(40, 64))
+	s.custom_minimum_size = Vector2(Style.px(380, 250), Style.px(40, 84))
 	var number := Label.new()
 	number.custom_minimum_size.x = Style.px(64, 84)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -133,7 +158,7 @@ func _switch(col: Control, text: String, hint: String, now: bool, action: Callab
 func _toggle(now: bool, action: Callable) -> CheckButton:
 	var b := CheckButton.new()
 	b.button_pressed = now
-	b.custom_minimum_size = Vector2(Style.px(170, 230), Style.px(42, 66))
+	b.custom_minimum_size = Vector2(Style.px(170, 230), Style.px(42, 84))
 	b.text = "ACCESO" if now else "SPENTO"
 	b.toggled.connect(func(on):
 		b.text = "ACCESO" if on else "SPENTO"
@@ -143,7 +168,7 @@ func _toggle(now: bool, action: Callable) -> CheckButton:
 
 
 func _button(row: Control, b: Button, action: Callable) -> Button:
-	b.custom_minimum_size.y = Style.px(52, 80)
+	b.custom_minimum_size.y = Style.px(50, 100)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func():
 		Audio.play("ui_click")

@@ -20,17 +20,27 @@ const Table3D := preload("res://ui/table3d.gd")
 const DebugPanel := preload("res://ui/debug_panel.gd")
 const Checker := preload("res://core/checker.gd")
 const Options := preload("res://ui/options.gd")
+const Settings := preload("res://ui/settings.gd")
+const Chat := preload("res://ui/chat.gd")
 const GOLD := Style.GOLD
 const MID := 960.0
-const CARD_W := 190.0
-const SLOT_SCALE := 0.92
-const HAND_Y := 908.0
+# Sul telefono le carte sono piu' grandi: registro, chat e comandi stanno in pannelli che si aprono.
+static var CARD_W := Style.px(190, 250)
+static var SLOT_SCALE := Style.px(0.92, 0.824)
+static var SLOT_GAP := Style.px(228, 246)
+static var HAND_Y := Style.px(908, 893)
+const PENDING_Z := 20
 ## Dove stanno le cose: vista normale e vista 3D (li' sono coordinate "tavolo", vedi ui/table3d.gd).
 ## Le coppie sono: tu, avversario. "bar" (i Token) si misura dalla fila. "foe_hand" e' sempre sullo schermo.
 const FLAT := {"row": [548.0, 180.0], "track": 364.0, "deck": [Vector2(455, 548), Vector2(455, 180)],
 	"pile": [Vector2(1465, 548), Vector2(1465, 180)], "bar": Vector2(396, 98), "foe_hand": Vector2(1425, 72), "table": Rect2(372, 8, 1176, 712)}
 const DEEP := {"row": [752.0, 328.0], "track": 540.0, "deck": [Vector2(455, 752), Vector2(455, 328)],
 	"pile": [Vector2(1465, 752), Vector2(1465, 328)], "bar": Vector2(446, 142), "foe_hand": Vector2(960, 50), "table": Rect2(372, 140, 1176, 800)}
+
+const FLAT_TOUCH := {"row": [545.0, 155.0], "track": 350.0, "deck": [Vector2(300, 545), Vector2(300, 155)],
+	"pile": [Vector2(1470, 545), Vector2(1470, 155)], "bar": Vector2(244, 110), "foe_hand": Vector2(1520, 32), "table": Rect2(230, 0, 1360, 706)}
+const DEEP_TOUCH := {"row": [752.0, 328.0], "track": 540.0, "deck": [Vector2(400, 752), Vector2(400, 328)],
+	"pile": [Vector2(1520, 752), Vector2(1520, 328)], "bar": Vector2(346, 108), "foe_hand": Vector2(960, 36), "table": Rect2(320, 140, 1280, 830)}
 
 var decks: Array
 var rules: Dictionary
@@ -68,6 +78,18 @@ var views := {}
 var dragged = null         # carta che si sta trascinando
 var selected = null
 var placing := false
+var pick := -1             # "Clicca e conferma": slot scelto ma non ancora confermato
+var passing := false       # ha premuto "Fine posizionamento" e deve confermare
+var confirm_btn := Button.new()
+var undo_btn := Button.new()
+# Pannelli del telefono: scorrono dentro e fuori
+var log_btn := Button.new()
+var menu_btn := Button.new()
+var menu_box := VBoxContainer.new()
+var chat: Chat = null
+var chat_btn := Button.new()
+var unread := 0
+var open_panels := {}      # pannello -> aperto?
 var arranging := -1        # lato che si sta riordinando (Delfino), -1 nessuno
 var arrange_pick := -1     # slot scelto per lo scambio
 var arrange_orders: Array = []
@@ -134,6 +156,12 @@ func _start_online() -> void:
 	net.got.connect(_net_wake)
 	_log("Avversario: [b]%s[/b]" % foe_name)
 	_refresh()
+	chat = Chat.new()
+	add_child(chat)
+	chat.arrived.connect(_on_chat)
+	chat.closing.connect(_toggle_chat)
+	chat.setup(net, foe_name, info.get("chat", false))
+	fit()
 	_net_loop()
 
 
@@ -203,7 +231,7 @@ func _net_gone() -> void:
 
 
 func _static_ui() -> void:
-	sky = Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080))
+	sky = Style.bleed(Style.shader_rect("nebula", Style.full()))
 	add_child(sky)
 	stage.size = Vector2(1920, 1080)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -254,26 +282,30 @@ func _static_ui() -> void:
 	zoom_text.text = "Passa il mouse su una carta per leggerla." if not Style.touch() else "Tieni premuta una carta per leggerla in grande."
 	desc.add_child(zoom_text)
 	add_child(desc)
-	prompt.position = Vector2(860, 684) if not Style.touch() else Vector2(640, 676)
+	prompt.position = Vector2(860, 684)
 	add_child(prompt)
-	_button(pass_btn, "Fine posizionamento", Rect2(1300, 676, 236, 46) if not Style.touch() else Rect2(1230, 664, 310, 84), func(): answered.emit(null))
-	pass_btn.hide()
+	_button(pass_btn, "Fine posizionamento", Rect2(1300, 676, 236, 46), _pass)
+	_button(confirm_btn, "Conferma", Rect2(1300, 676, 130, 46), _confirm)
+	_button(undo_btn, "Annulla", Rect2(1440, 676, 110, 46), _undo)
+	confirm_btn.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), GOLD, 3, 10, 12))
+	for b in [pass_btn, confirm_btn, undo_btn]:
+		b.hide()
 	net_line.position = Vector2(560, 724)
 	add_child(net_line)
-	clock_label.position = Vector2(1240, 682) if not Style.touch() else Vector2(1420, 610)
+	clock_label.position = Vector2(1240, 682)
 	add_child(clock_label)
-	_button(speed_btn, "Velocità x1", Rect2(1570, 1015, 160, 44) if not Style.touch() else Rect2(1570, 906, 330, 76), _toggle_speed)
-	_button(view_btn, "", Rect2(1570, 961, 160, 44) if not Style.touch() else Rect2(1570, 822, 160, 76), func(): set_view(not three))
-	_button(Button.new(), "Opzioni", Rect2(1740, 961, 160, 44) if not Style.touch() else Rect2(1740, 822, 160, 76), func(): Options.open(self, three, set_view, net != null))
+	_button(speed_btn, "Velocità x1", Rect2(1570, 1015, 160, 44), _toggle_speed)
+	_button(view_btn, "", Rect2(1570, 961, 160, 44), func(): set_view(not three))
+	_button(Button.new(), "Opzioni", Rect2(1740, 961, 160, 44), func(): Options.open(self, three, set_view, net != null))
 	if debug:
-		_button(Button.new(), "Debug", Rect2(1570, 907, 330, 44) if not Style.touch() else Rect2(1570, 738, 330, 76), func(): panel.visible = not panel.visible)
-	_button(Button.new(), "Abbandona", Rect2(1740, 1015, 160, 44) if not Style.touch() else Rect2(1570, 990, 330, 76), _give_up)
+		_button(Button.new(), "Debug", Rect2(1570, 907, 330, 44), func(): panel.visible = not panel.visible)
+	_button(Button.new(), "Abbandona", Rect2(1740, 1015, 160, 44), _give_up)
 	log_box.position = Vector2(1570, 20)
-	log_box.size = Vector2(330, Style.px(926, 788) - (Style.px(54, 84) if debug else 0.0))
+	log_box.size = Vector2(330, 926 - (54 if debug else 0))
 	log_box.bbcode_enabled = true
 	log_box.scroll_following = true
-	log_box.add_theme_font_size_override("normal_font_size", 16)
-	log_box.add_theme_font_size_override("bold_font_size", 16)
+	for k in ["normal_font_size", "bold_font_size"]:
+		log_box.add_theme_font_size_override(k, int(Style.px(16, 30)))
 	log_box.add_theme_stylebox_override("normal", Style.box(Style.INK, Color(Style.CYAN, 0.35), 2, 12))
 	add_child(log_box)
 	modal.position = Vector2(380, 730)
@@ -282,7 +314,156 @@ func _static_ui() -> void:
 	modal.add_theme_stylebox_override("panel", Style.box(Color(0.04, 0.045, 0.13, 0.96), GOLD, 2, 14, 16))
 	modal.hide()
 	add_child(modal)
+	if Style.touch():
+		zoom.hide()
+		desc.hide()
+		_touch_ui()
+	fit()
 	_arrange_view()
+
+
+## Sul telefono: registro a sinistra, menu e chat a destra, tutti chiusi finche' non servono.
+func _touch_ui() -> void:
+	log_box.add_theme_stylebox_override("normal", Style.box(Color(0.03, 0.035, 0.09, 0.97), Color(Style.CYAN, 0.6), 2, 12))
+	log_box.gui_input.connect(_on_log_input)
+	_button(log_btn, "Registro", Rect2(0, 8, 540, 62), _toggle_log)
+	log_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	log_btn.clip_text = true
+	log_btn.add_theme_font_size_override("font_size", 25)
+	_button(menu_btn, "Menu", Rect2(0, 10, 220, 88), _toggle_menu)
+	_button(chat_btn, "Chat", Rect2(0, 110, 220, 88), _toggle_chat)
+	chat_btn.hide()
+	menu_box.add_theme_constant_override("separation", 14)
+	for b in get_children().filter(func(c): return c is Button and c.text in ["Velocità x1", "Opzioni", "Debug", "Abbandona"] or c == view_btn):
+		b.custom_minimum_size = Vector2(380, 104)
+		b.reparent(menu_box, false)
+		b.pressed.connect(func(): if b != speed_btn: _slide(menu_box, false))
+	add_child(menu_box)
+	menu_box.move_child(speed_btn, 0)
+	for l in [prompt, net_line]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size = Vector2(250, 0)
+		l.add_theme_font_size_override("font_size", 27)
+	clock_label.add_theme_font_size_override("font_size", 50)
+	for b in [pass_btn, confirm_btn]:
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	confirm_btn.add_theme_font_size_override("font_size", 38)
+	pass_btn.add_theme_font_size_override("font_size", 25)
+	for l in ends + [step_label]:
+		l.add_theme_font_size_override("font_size", 22)
+	modal.resized.connect(func(): modal.position.y = minf(modal.position.y, 1070.0 - modal.size.y))  # tante scelte: sale
+	for p in [log_box, menu_box, chat_btn]:
+		p.z_index = 90
+	log_box.hide()
+	menu_box.hide()
+
+
+## Mette al loro posto le cose attaccate ai bordi. Sul telefono lo schermo puo' cambiare misura.
+func fit() -> void:
+	if not Style.touch():
+		if chat != null:  # registro sopra, chat sotto
+			log_box.size.y = 520
+			chat.position = Vector2(1570, 552)
+			chat.size = Vector2(330, 394)
+		return
+	log_btn.position.x = Style.left(16)
+	log_box.position = Vector2(Style.left(16), 10)
+	log_box.size = Vector2(760, 1060)
+	for l in [prompt, net_line]:
+		l.position.x = Style.left(16)
+	prompt.position.y = 770
+	net_line.position.y = 930
+	for b in [menu_btn, chat_btn]:
+		b.position.x = Style.right(236)
+	menu_box.position = Vector2(Style.right(396), 112)
+	clock_label.position = Vector2(Style.right(236), 600)
+	for r in [[pass_btn, 880, 180], [confirm_btn, 730, 190], [undo_btn, 940, 120]]:
+		r[0].position = Vector2(Style.right(236), r[1])
+		r[0].size = Vector2(220, r[2])
+	if chat != null:
+		chat_btn.show()
+		chat.position = Vector2(Style.right(966), 10)
+		chat.size = Vector2(950, 1060)
+		chat.z_index = 95
+		chat.visible = open_panels.get(chat, false)
+	if duel != null:
+		_refresh()
+
+
+## Apre o chiude un pannello facendolo scorrere dal bordo.
+func _slide(panel: Control, on: bool) -> void:
+	if open_panels.get(panel, false) == on:
+		return
+	open_panels[panel] = on
+	if panel.has_meta("tw"):
+		panel.get_meta("tw").kill()
+	fit()  # posizione da aperto
+	var home := panel.position.x
+	var away := home + (panel.size.x + 60.0) * (-1.0 if panel == log_box else 1.0)
+	panel.show()
+	panel.position.x = away if on else home
+	var tw := panel.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if on else Tween.EASE_IN)
+	tw.tween_property(panel, "position:x", home if on else away, 0.25)
+	if not on:
+		tw.tween_callback(panel.hide)
+	panel.set_meta("tw", tw)
+
+
+func _toggle(panel: Control) -> void:
+	for other in open_panels:
+		if other != panel:
+			_slide(other, false)
+	_slide(panel, not open_panels.get(panel, false))
+
+
+func _toggle_log() -> void:
+	_toggle(log_box)
+
+
+func _toggle_menu() -> void:
+	_toggle(menu_box)
+
+
+func _toggle_chat() -> void:
+	_toggle(chat)
+	unread = 0
+	chat_btn.text = "Chat"
+	if not open_panels.get(chat, false):
+		chat.field.release_focus()
+
+
+## Un tocco sul registro lo richiude; trascinando invece si scorre.
+var _log_from := Vector2.INF
+func _on_log_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_log_from = e.position
+		elif e.position.distance_to(_log_from) < 20.0:
+			_slide(log_box, false)
+	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		log_box.get_v_scroll_bar().value -= e.relative.y
+
+
+func _on_chat(text: String) -> void:
+	if not is_node_ready():  # messaggi della partita precedente
+		return
+	Audio.play("ui_click")
+	if Style.touch() and not open_panels.get(chat, false):
+		unread += 1
+		chat_btn.text = "Chat (%d)" % unread
+		fx.popup(text if text.length() < 34 else text.left(32) + "...", Vector2(Style.right(620), 150), Style.PINK, 32)
+
+
+## Tasto Indietro: chiude i pannelli o annulla la mossa. Falso se non c'era nulla da fare.
+func back() -> bool:
+	for panel in open_panels:
+		if open_panels[panel]:
+			_slide(panel, false)
+			return true
+	if undo_btn.visible:
+		_undo()
+		return true
+	return false
 
 
 ## Passa dalla vista normale a quella 3D e viceversa, anche a partita in corso.
@@ -302,7 +483,7 @@ func set_view(on: bool) -> void:
 
 
 func _arrange_view() -> void:
-	lay = DEEP if three else FLAT
+	lay = (DEEP_TOUCH if three else FLAT_TOUCH) if Style.touch() else (DEEP if three else FLAT)
 	view_btn.text = "Vista 2D" if three else "Vista 3D"
 	if three and deep == null:
 		deep = Table3D.new()
@@ -319,13 +500,14 @@ func _arrange_view() -> void:
 		deep = null
 	table.position = lay.table.position
 	table.size = lay.table.size
-	table.material.set_shader_parameter("size", lay.table.size if three else Vector2(1180, 660))
+	table.material.set_shader_parameter("size", lay.table.size if three or Style.touch() else Vector2(1180, 660))
 	track.position = Vector2(MID - 450, lay.track - 50)
 	for l in ends:
 		l.position.y = lay.track - 13
 	step_label.position = Vector2(MID + 425.0, lay.track + 14)
 	for p in 2:
 		token_bars[p].position = Vector2(lay.bar.x, lay.row[p] + lay.bar.y)
+		token_bars[p].scale = Vector2.ONE * (1.3 if Style.touch() and not three else 1.0)
 		for i in 3:
 			slot_views[p][i][0].position = _slot_pos(p, i) - slot_views[p][i][0].size / 2.0
 
@@ -389,26 +571,87 @@ func choose_voids(_d, _p: int, max_void: int, need: int) -> int:
 	for n in max_void + 1:
 		options.append({"label": "%d Vuoto + %d dal mazzo" % [n, need - n]})
 	_refresh()
-	return await _modal("Pesca: quante Carte Vuoto prendi? (te ne restano %d)" % duel.sides[0].voids.size(), options)
+	return await _modal("Pesca: quante Carte Vuoto prendi? (te ne restano %d)" % duel.sides[0].voids.size(), options, -1.0, true)
 
 
 func choose_play(_d, _p: int) -> Variant:
 	placing = true
-	selected = null
-	pass_btn.show()
+	_clear_pick()
 	if panel != null:
 		panel.update()
-	prompt.text = "Trascina una carta in uno slot, o cliccala." if not Style.touch() else "Trascina una carta in uno slot, o toccala."
 	_refresh()
 	var play: Variant = await answered
 	placing = false
-	selected = null
+	_clear_pick()
 	_stop_drag()
-	pass_btn.hide()
+	_update_actions()
 	prompt.text = ""
 	if panel != null:
 		panel.update()
 	return play
+
+
+func _clear_pick() -> void:
+	selected = null
+	pick = -1
+	passing = false
+
+
+## Pulsanti e suggerimento durante il posizionamento.
+func _update_actions() -> void:
+	var busy: bool = placing and (passing or pick >= 0 or (Settings.confirm and selected != null))
+	pass_btn.visible = placing and not busy
+	confirm_btn.visible = busy
+	undo_btn.visible = busy
+	confirm_btn.disabled = not (passing or (selected != null and pick >= 0))
+	if not placing:
+		return
+	var verb := "toccala" if Style.touch() else "cliccala"
+	if passing:
+		prompt.text = "Finire il posizionamento?"
+	elif selected != null and pick >= 0:
+		prompt.text = "Giocare questa carta?"
+	elif selected != null and Settings.confirm:
+		prompt.text = "Ora scegli lo slot."
+	elif pick >= 0:
+		prompt.text = "Ora scegli la carta."
+	else:
+		prompt.text = "Trascina una carta in uno slot, o %s." % verb
+
+
+func _confirm() -> void:
+	if passing:
+		answered.emit(null)
+	elif selected != null and pick >= 0 and duel.can_play(0, selected, pick):
+		answered.emit({"card": selected, "slot": pick})
+
+
+func _undo() -> void:
+	_clear_pick()
+	Audio.play("card_draw")
+	_refresh()
+
+
+## Finire per sbaglio costa il turno: si chiede conferma, se c'e' ancora qualcosa da giocare.
+func _pass() -> void:
+	if Settings.confirm and [0, 1, 2].any(_can_fill):
+		passing = true
+		_refresh()
+	else:
+		answered.emit(null)
+
+
+## C'e' una carta in mano giocabile in questo slot?
+func _can_fill(i: int) -> bool:
+	return duel.sides[0].hand.any(func(c): return duel.can_play(0, c, i))
+
+
+## Sceglie lo slot, prima o dopo la carta. Vale solo dopo "Conferma".
+func _pick_slot(i: int) -> void:
+	passing = false
+	pick = -1 if pick == i and selected == null else i
+	Audio.play("card_select")
+	_refresh()
 
 
 func choose(_d, _p: int, req: Dictionary) -> int:
@@ -416,7 +659,7 @@ func choose(_d, _p: int, req: Dictionary) -> int:
 	_show_zoom(req.card.id)
 	if req.has("pairs"):
 		return await _choose_swap(req)
-	return await _modal(req.title, req.options, 740.0)  # sotto il tavolo: i Valori restano visibili
+	return await _modal(req.title, req.options, 740.0, true)  # sotto il tavolo: i Valori restano visibili
 
 
 ## Riordino sul tavolo: si cliccano due posizioni e le carte si scambiano subito.
@@ -530,6 +773,8 @@ func _on_drag(at: Vector2, card) -> void:
 				_no_tokens(card)
 				return
 			selected = card
+			pick = -1
+			passing = false
 		elif arranging >= 0 and card in duel.sides[arranging].slots:
 			arrange_pick = duel.sides[arranging].slots.find(card)
 		elif not swap_pairs.is_empty() and v.draggable:
@@ -574,7 +819,10 @@ func _on_drop(_at: Vector2, card) -> void:
 			i = k
 	if placing:
 		if i >= 0 and duel.can_play(0, card, i):
-			answered.emit({"card": card, "slot": i})
+			if Settings.confirm:
+				_pick_slot(i)
+			else:
+				answered.emit({"card": card, "slot": i})
 			return
 		selected = null
 		if i >= 0:
@@ -607,11 +855,15 @@ func _no_tokens(card) -> void:
 func _on_slot_pressed(p: int, i: int) -> void:
 	if arranging == p:
 		_arrange_click(i)
-	elif placing:
+	elif placing and Settings.confirm:
+		_pick_slot(i)
+	elif placing and selected != null:
 		answered.emit({"card": selected, "slot": i})
 
 
-func _modal(title: String, options: Array, at_y := -1.0) -> int:
+## "sure": con "Clicca e conferma" la scelta si illumina e vale solo dopo "Conferma".
+func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
+	sure = sure and Settings.confirm and options.size() > 1
 	# Mai free(): puo' essere il pulsante che sta ancora elaborando il clic, e il gioco crolla.
 	for c in modal.get_children():
 		c.hide()
@@ -620,7 +872,21 @@ func _modal(title: String, options: Array, at_y := -1.0) -> int:
 	var head := Label.new()
 	head.text = title
 	head.add_theme_color_override("font_color", GOLD)
-	col.add_child(head)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var top := HBoxContainer.new()
+	top.add_child(head)
+	col.add_child(top)
+	var chosen := {"i": -1, "views": []}
+	var ok_btn := Button.new()
+	if sure:
+		ok_btn.text = "Conferma"
+		ok_btn.disabled = true
+		ok_btn.custom_minimum_size = Vector2(Style.px(150, 260), Style.px(46, 84))
+		ok_btn.pressed.connect(func():
+			Audio.play("ui_click")
+			answered.emit(chosen.i))
+		top.add_child(ok_btn)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -634,9 +900,21 @@ func _modal(title: String, options: Array, at_y := -1.0) -> int:
 		var o: Dictionary = options[i]
 		var act := func():
 			Audio.play("ui_click")
-			answered.emit(i)
+			if not sure:
+				answered.emit(i)
+				return
+			chosen.i = i
+			ok_btn.disabled = false
+			for n in chosen.views.size():
+				var w: Control = chosen.views[n]
+				if w is CardView:
+					w.outline(GOLD if n == i else Color.TRANSPARENT, 6)
+				elif n == i:
+					w.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), GOLD, 3, 10, 12))
+				else:
+					w.remove_theme_stylebox_override("normal")
 		if o.has("card"):
-			var v := CardView.new(Style.px(140, 170))
+			var v := CardView.new(Style.px(140, 200))
 			v.show_face(o.card.id)
 			v.show_tag("" if o.label == o.card.data.nome else ("TUA" if "(tua)" in o.label else "AVVERSARIA"))
 			v.clicked.connect(act)
@@ -644,19 +922,21 @@ func _modal(title: String, options: Array, at_y := -1.0) -> int:
 			v.inspected.connect(func(): Inspector.open(self, o.card.id))
 			v.mouse_filter = Control.MOUSE_FILTER_PASS  # si scorre anche trascinando sulle carte
 			flow.add_child(v)
+			chosen.views.append(v)
 		else:
 			var b := Button.new()
 			b.text = o.label
-			b.custom_minimum_size = Vector2(Style.px(110, 150), Style.px(52, 84))
+			b.custom_minimum_size = Vector2(Style.px(110, 150), Style.px(52, 96))
 			b.pressed.connect(act)
 			flow.add_child(b)
+			chosen.views.append(b)
 	modal.add_child(col)
 	# Con poche scelte testuali resta sopra la mano, che cosi' si vede.
 	var small: bool = options.size() <= 7 and not options.any(func(o): return o.has("card"))
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if small else ScrollContainer.SCROLL_MODE_AUTO
 	modal.custom_minimum_size.y = 0.0 if small else 340.0
 	modal.size = modal.custom_minimum_size
-	modal.position.y = at_y if at_y > 0.0 else (652.0 if small else 730.0)
+	modal.position.y = (at_y if at_y > 0.0 else (652.0 if small else 730.0)) if not Style.touch() else 712.0
 	modal.show()
 	modal.modulate.a = 0.0
 	create_tween().tween_property(modal, "modulate:a", 1.0, 0.15)
@@ -956,7 +1236,7 @@ func _finish(winner: int, why := "") -> void:
 	var c := GOLD if winner == 0 else (Color("ff3355") if winner == 1 else Style.VOID)
 	_log("[b]%s[/b]" % text)
 	Audio.finale("victory" if winner == 0 else "gameover", "victory" if winner == 0 else "defeat")
-	var rays := Style.shader_rect("rays", Rect2(0, 0, 1920, 1080))
+	var rays := Style.bleed(Style.shader_rect("rays", Style.full()))
 	rays.material.set_shader_parameter("tint", c)
 	fx.add_child(rays)
 	create_tween().tween_method(func(x: float): rays.material.set_shader_parameter("power", x), 0.0, 1.0, 0.8)
@@ -1006,6 +1286,9 @@ func _from_my_side(label: String) -> String:
 
 func _log(t: String) -> void:
 	log_box.append_text(t + "\n")
+	if Style.touch():  # il pulsante mostra l'ultima cosa successa
+		var lines := log_box.get_parsed_text().strip_edges().split("\n")
+		log_btn.text = "Registro:  " + lines[-1]
 
 
 func _tint(card) -> Color:
@@ -1025,18 +1308,24 @@ func _refresh() -> void:
 				seen[card] = true
 				_update_field_card(p, i, card)
 	var hand: Array = duel.sides[0].hand
-	var gap: float = minf(CARD_W + 4.0, 1150.0 / maxf(1.0, hand.size()))
+	var room := 1150.0
+	var big := 1.0
+	if Style.touch():  # tra il suggerimento a sinistra e i pulsanti a destra
+		room = 2.0 * (minf(Style.right(256), 1920.0 - Style.left(276)) - MID)
+		big = clampf(room / maxf(1.0, hand.size()) / (CARD_W + 4.0), 0.84, 1.0)
+	var gap: float = minf(CARD_W * big + 4.0, (room - CARD_W * big) / maxf(1.0, hand.size() - 1.0) if Style.touch() else room / maxf(1.0, hand.size()))
 	for i in hand.size():
 		seen[hand[i]] = true
-		_update_hand_card(hand[i], Vector2(MID + gap * (i - (hand.size() - 1) / 2.0), HAND_Y))
+		_update_hand_card(hand[i], Vector2(MID + gap * (i - (hand.size() - 1) / 2.0), HAND_Y), big)
 	for card in views.keys():
 		if not seen.has(card):
 			_retire(card)
 	_update_piles()
+	_update_actions()
 
 
 func _slot_pos(p: int, i: int) -> Vector2:
-	return Vector2(MID + (i - 1) * 228.0, lay.row[p])
+	return Vector2(MID + (i - 1) * SLOT_GAP, lay.row[p])
 
 
 func _view(card, spawn: Vector2, s: float, in_hand := false) -> CardView:
@@ -1058,7 +1347,7 @@ func _view(card, spawn: Vector2, s: float, in_hand := false) -> CardView:
 		v.show_face(old.card_id)
 	v.hovered.connect(func(): if v.face: _show_zoom(v.card_id, card))
 	v.clicked.connect(_on_card_clicked.bind(card))
-	v.inspected.connect(func(): Inspector.open(self, v.card_id))
+	v.inspected.connect(func(): _read(v.card_id, card))
 	v.drag_moved.connect(_on_drag.bind(card))
 	v.drag_dropped.connect(_on_drop.bind(card))
 	views[card] = v
@@ -1067,15 +1356,17 @@ func _view(card, spawn: Vector2, s: float, in_hand := false) -> CardView:
 
 func _update_slot(p: int, i: int, card) -> void:
 	var usable: bool = p == 0 and placing and selected != null and duel.can_play(0, selected, i)
+	# Con la conferma si puo' partire anche dallo slot e scegliere la carta dopo.
+	var first: bool = p == 0 and placing and Settings.confirm and selected == null and card == null and _can_fill(i)
 	var is_blocked: bool = [p, i] in duel.blocked
 	var b: Button = slot_views[p][i][0]
 	var m: ShaderMaterial = slot_views[p][i][1]
 	var target: bool = arranging == p and arrange_pick >= 0 and card == null and not is_blocked
 	usable = usable or target
-	b.disabled = not usable
-	b.mouse_filter = Control.MOUSE_FILTER_STOP if usable else Control.MOUSE_FILTER_IGNORE
-	b.text = "BLOCCATO" if is_blocked else ("SPOSTA QUI" if target else ("GIOCA QUI" if usable else ""))
-	m.set_shader_parameter("active", 1.0 if usable else 0.0)
+	b.disabled = not (usable or first)
+	b.mouse_filter = Control.MOUSE_FILTER_STOP if usable or first else Control.MOUSE_FILTER_IGNORE
+	b.text = "BLOCCATO" if is_blocked else ("SPOSTA QUI" if target else ("GIOCA QUI" if usable else ("QUI" if first and pick == i else "")))
+	m.set_shader_parameter("active", 1.0 if usable or (first and pick == i) else 0.0)
 	m.set_shader_parameter("blocked", 1.0 if is_blocked and card == null else 0.0)
 
 
@@ -1107,14 +1398,25 @@ func _foe_spawn() -> Vector2:
 	return Vector2(MID, lay.row[1] - 260.0) if three else lay.foe_hand
 
 
-func _update_hand_card(card, at: Vector2) -> void:
+func _update_hand_card(card, at: Vector2, big := 1.0) -> void:
 	var v := _view(card, _at(lay.deck[0]), 0.45, true)
 	var picked: bool = card == selected
+	if picked and pick >= 0 and card != dragged:  # gia' nello slot, ma non ancora giocata
+		var there := _slot_pos(0, pick)
+		v.settle()
+		v.z_index = PENDING_Z
+		v.draggable = true
+		v.go(_at(there), SLOT_SCALE * (deep.size_at(there) if deep != null else 1.0), 0.25 / speed)
+		v.outline(GOLD, 6)
+		v.show_tag("DA CONFERMARE")
+		return
+	if v.z_index == PENDING_Z:
+		v.z_index = 0
 	v.lift = 34.0
 	v.doomed = false
 	v.draggable = placing
 	if card != dragged:
-		v.go(at - Vector2(0, 26 if picked else 0), 1.0, 0.35 / speed)
+		v.go(at - Vector2(0, 26 if picked else 0), big, 0.35 / speed)
 	if not v.face:
 		v.flip_to(card.id, 0.4 / speed)
 	v.badge.hide()
@@ -1139,8 +1441,14 @@ func _on_card_clicked(card) -> void:
 	if duel.cost_of(0, card) > duel.sides[0].avail:
 		_no_tokens(card)
 		return
+	if selected == card:
+		_undo()
+		return
 	Audio.play("card_select")
-	selected = null if selected == card else card
+	selected = card
+	passing = false
+	if pick >= 0 and not duel.can_play(0, card, pick):
+		pick = -1
 	_refresh()
 
 
@@ -1161,7 +1469,7 @@ func _update_piles() -> void:
 		if not (p == 1 and hide_foe_tokens and not peek):
 			token_bars[p].update(s.avail, s.spent)
 		_pile(lay.deck[p], s.deck.size(), "Mazzo", null, Style.CYAN if p == 0 else Style.PINK)
-		_pile(lay.deck[p] + Vector2(112, 0), s.voids.size(), "Vuoto", null, Style.VOID)
+		_pile(lay.deck[p] + Vector2(Style.px(112, 132), 0), s.voids.size(), "Vuoto", null, Style.VOID)
 		_pile(lay.pile[p], s.discard.size(), "Scarti", s.discard.back() if not s.discard.is_empty() else null, Color.WHITE)
 	var n: int = duel.sides[1].hand.size()
 	for i in n:
@@ -1182,28 +1490,38 @@ func _update_piles() -> void:
 
 func _pile(at: Vector2, n: int, text: String, top, accent: Color) -> void:
 	for k in mini(3, ceili(n / 8.0)):
-		var v := CardView.new(92)
+		var v := CardView.new(Style.px(92, 112))
 		if top != null:
 			v.show_face(top.id)
 			v.set_look(0.5, 0.75)
 			v.hovered.connect(_show_zoom.bind(top.id))
-			v.inspected.connect(func(): Inspector.open(self, top.id))
+			v.inspected.connect(func(): _read(top.id))
 		else:
 			v.show_back(accent)
 			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.place(at - Vector2(k, k) * 4.0, 1.0)
 		piles.add_child(v)
-	var l := Style.label("%s %d" % [text, n], 16, accent.lightened(0.4))
+	var l := Style.label("%s %d" % [text, n], int(Style.px(16, 22)), accent.lightened(0.4))
 	l.size = Vector2(120, 22)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.position = at + Vector2(-60, 70)
+	l.position = at + Vector2(-60, Style.px(70, 80))
 	piles.add_child(l)
+
+
+## Tenuta premuta: carta a tutto schermo. In campo dice anche quanto vale adesso.
+func _read(id: String, card = null) -> void:
+	var extra := ""
+	if card != null and card.face_up and duel.side_of(card) >= 0:
+		var vs = duel.facing(card)
+		extra = _explain(card) if debug else "In campo ora vale %d." % duel.value(card, vs if vs != null and vs.face_up else null)
+	Inspector.open(self, id, extra)
 
 
 func _show_zoom(id: String, card = null) -> void:
 	var c: Dictionary = Duel.DB.cards()[id]
-	zoom.show()
-	zoom.show_face(id)
+	if not Style.touch():
+		zoom.show()
+		zoom.show_face(id)
 	var t := "%s\nCosto %d   Valore %d\n\n%s" % [c.nome, c.costo, c.valore, c.effetto]
 	if not c.keywords.is_empty():
 		t += "\n\nParole chiave: " + ", ".join(c.keywords)

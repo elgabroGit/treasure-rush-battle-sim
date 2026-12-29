@@ -31,7 +31,7 @@ func _init(menu_title: Vector2) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	back = Style.shader_rect("intro", Rect2(0, 0, 1920, 1080))
+	back = Style.bleed(Style.shader_rect("intro", Style.full()))
 	back.material.set_shader_parameter("rich", Settings.on("sfondo"))
 	add_child(back)
 	title = Style.label("Treasure Rush", BIG, Color.WHITE, true)

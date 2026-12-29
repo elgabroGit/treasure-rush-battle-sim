@@ -28,6 +28,9 @@ var rows := VBoxContainer.new()
 var title := LineEdit.new()
 var state := Label.new()
 var stats := DeckStats.new()
+var stats_btn: Button      # solo sul telefono: le statistiche si vedono al posto dell'elenco
+var x0 := 0.0               # sul telefono i pannelli laterali si spostano fino ai bordi
+var x1 := 0.0
 var search := LineEdit.new()
 var sorting := OptionButton.new()
 var preview := CardView.new(262)
@@ -41,6 +44,8 @@ var overlay := ColorRect.new()
 
 func _ready() -> void:
 	material = Style.shader("nebula")
+	x0 = Style.left(0)
+	x1 = Style.right(0) - 1920.0
 	_left()
 	_middle()
 	_right()
@@ -48,6 +53,7 @@ func _ready() -> void:
 	add_child(toast)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.color = Color(0, 0, 0, 0.65)
+	Style.cover(overlay)
 	overlay.z_index = 200
 	overlay.hide()
 	add_child(overlay)
@@ -87,12 +93,12 @@ func _panel(r: Rect2) -> void:
 
 
 func _left() -> void:
-	_panel(Rect2(16, 16, 294, 1048))
+	_panel(Rect2(x0 + 16, 16, 294, 1048))
 	var big := Style.touch()
-	_button("Nuovo mazzo", Rect2(32, 32, 262, 44) if not big else Rect2(32, 28, 262, 64), func(): await _new())
-	_button("Importa", Rect2(32, 84, 262, 44) if not big else Rect2(32, 98, 262, 64), func(): await _import())
+	_button("Nuovo mazzo", Rect2(32, 32, 262, 44) if not big else Rect2(x0 + 32, 28, 262, 76), func(): await _new())
+	_button("Importa", Rect2(32, 84, 262, 44) if not big else Rect2(x0 + 32, 114, 262, 76), func(): await _import())
 	deck_list.add_theme_constant_override("separation", 6)
-	_scroll(Rect2(32, 140, 262, 330) if not big else Rect2(32, 172, 262, 300), deck_list)
+	_scroll(Rect2(32, 140, 262, 330) if not big else Rect2(x0 + 32, 202, 262, 560), deck_list)
 	preview.position = Vector2(32, 484)
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview.hide()
@@ -101,15 +107,15 @@ func _left() -> void:
 	preview_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	preview_text.text = "Passa il mouse su una carta per leggerla.\n\nClic sinistro: aggiungi\nClic destro: togli" if not big else "Tocca: aggiungi\nTieni premuta: leggi\nTasto −: togli"
 	if big:
-		preview_text.add_theme_font_size_override("font_size", 21)
-	_scroll(Rect2(32, 876, 262, Style.px(122, 104)), preview_text)
-	_button("Torna al menu", Rect2(32, 1006, 262, 44) if not big else Rect2(32, 988, 262, 66), func(): await _quit())
+		preview_text.add_theme_font_size_override("font_size", 28)
+	_scroll(Rect2(32, 876, 262, 122) if not big else Rect2(x0 + 32, 780, 262, 190), preview_text)
+	_button("Torna al menu", Rect2(32, 1006, 262, 44) if not big else Rect2(x0 + 32, 974, 262, 80), func(): await _quit())
 
 
 func _middle() -> void:
 	var top := HBoxContainer.new()
-	var h := Style.px(44, 60)
-	top.position = Vector2(330, Style.px(20, 12))
+	var h := Style.px(44, 72)
+	top.position = Vector2(x0 + 330, Style.px(20, 8))
 	top.add_theme_constant_override("separation", 8)
 	add_child(top)
 	for c in [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]:
@@ -135,11 +141,15 @@ func _middle() -> void:
 	top.add_child(sorting)
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 8)
-	_scroll(Rect2(330, 78, 1040, 950), grid)
+	_scroll(Rect2(x0 + 330, Style.px(78, 92), 1040 + x1 - x0, Style.px(950, 976)), grid)
+	var wide := 165.0
+	if Style.touch():  # carte larghe quanto basta a riempire la riga
+		var room := 1040.0 + x1 - x0 - 24.0
+		wide = floorf(room / floorf(room / 250.0)) - 6.0
 	for id in DB.cards():
 		if DB.cards()[id].colore == "VOID":
 			continue
-		var v := CardView.new(Style.px(165, 200))
+		var v := CardView.new(wide)
 		v.mouse_filter = Control.MOUSE_FILTER_PASS  # il dito puo' scorrere la griglia
 		v.inspected.connect(func(): Inspector.open(self, id))
 		v.small = true
@@ -152,31 +162,37 @@ func _middle() -> void:
 
 
 func _right() -> void:
-	_panel(Rect2(1386, 16, 518, 1048))
-	title.position = Vector2(1402, Style.px(32, 24))
+	_panel(Rect2(x1 + 1386, 16, 518, 1048))
+	title.position = Vector2(x1 + 1402, Style.px(32, 24))
 	title.size = Vector2(486, Style.px(46, 58))
 	title.max_length = 40
 	title.placeholder_text = "Nome del mazzo"
 	title.text_changed.connect(func(_t): _touch(false))
 	add_child(title)
-	state.position = Vector2(1402, 84)
+	state.position = Vector2(x1 + 1402, Style.px(84, 86))
 	state.size = Vector2(486, 26)
-	state.add_theme_font_size_override("font_size", 17)
+	state.add_theme_font_size_override("font_size", int(Style.px(17, 23)))
 	state.clip_text = true
 	add_child(state)
-	stats.position = Vector2(1402, 116)
+	stats.position = Vector2(x1 + 1402, Style.px(116, 220))
 	stats.size = Vector2(486, 262)
 	stats.custom_minimum_size = Vector2.ZERO
 	add_child(stats)
 	rows.add_theme_constant_override("separation", 4)
-	_scroll(Rect2(1402, 390, 486, Style.px(556, 510)), rows)
-	var y1 := Style.px(956, 910)
-	var y2 := Style.px(1006, 984)
-	var h := Style.px(44, 66)
-	save_btn = _button("Salva", Rect2(1402, y1, 238, h), func(): await _save())
-	_button("Duplica", Rect2(1650, y1, 238, h), func(): await _duplicate())
-	_button("Copia codice", Rect2(1402, y2, 238, h), _export)
-	delete_btn = _button("Elimina", Rect2(1650, y2, 238, h), func(): await _delete())
+	_scroll(Rect2(1402, 390, 486, 556) if not Style.touch() else Rect2(x1 + 1402, 206, 486, 678), rows)
+	if Style.touch():
+		stats.hide()
+		stats_btn = _button("Statistiche", Rect2(x1 + 1402, 126, 486, 70), func():
+			stats.visible = not stats.visible
+			rows.get_parent().visible = not stats.visible
+			stats_btn.text = "Elenco delle carte" if stats.visible else "Statistiche")
+	var y1 := Style.px(956, 896)
+	var y2 := Style.px(1006, 980)
+	var h := Style.px(44, 76)
+	save_btn = _button("Salva", Rect2(x1 + 1402, y1, 238, h), func(): await _save())
+	_button("Duplica", Rect2(x1 + 1650, y1, 238, h), func(): await _duplicate())
+	_button("Copia codice", Rect2(x1 + 1402, y2, 238, h), _export)
+	delete_btn = _button("Elimina", Rect2(x1 + 1650, y2, 238, h), func(): await _delete())
 
 
 func _button(text: String, r: Rect2, action: Callable) -> Button:
@@ -321,7 +337,7 @@ func _row(id: String, n: int) -> Control:
 	many.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	many.add_theme_color_override("font_color", RED if n > DB.max_copies(id) else Style.GOLD)
 	for l in [name, numbers, many]:
-		l.add_theme_font_size_override("font_size", 17)
+		l.add_theme_font_size_override("font_size", int(Style.px(17, 25)))
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for b in [["−", _remove, false], ["+", _add, n >= DB.max_copies(id)]]:
 		var btn := Button.new()
@@ -349,7 +365,7 @@ func _refresh_list() -> void:
 	var open := title.text if base else current
 	deck_list.add_child(Style.label("I tuoi mazzi", 17, Style.GOLD))
 	if mine.is_empty():
-		var l := Style.label("Ancora nessuno: creane uno\no modifica un mazzo di base.", 15, Color(1, 1, 1, 0.7))
+		var l := Style.label("Ancora nessuno: creane uno\no modifica un mazzo di base.", int(Style.px(15, 19)), Color(1, 1, 1, 0.7))
 		deck_list.add_child(l)
 	for n in mine:
 		_deck_button(n, mine[n], n == open and not base)
@@ -364,9 +380,9 @@ func _deck_button(n: String, cards: Array, on: bool) -> void:
 	b.tooltip_text = "%s: %d carte" % [n, cards.size()]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
-	b.custom_minimum_size = Vector2(Style.px(250, 240), Style.px(38, 60))
+	b.custom_minimum_size = Vector2(Style.px(250, 240), Style.px(38, 76))
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.add_theme_font_size_override("font_size", int(Style.px(16, 19)))
+	b.add_theme_font_size_override("font_size", int(Style.px(16, 24)))
 	if on:
 		b.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 2, 10))
 	b.pressed.connect(func():

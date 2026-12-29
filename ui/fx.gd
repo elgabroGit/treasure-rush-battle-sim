@@ -14,7 +14,8 @@ static var _dot: GradientTexture2D
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 60
-	wave = Style.shader_rect("shockwave", Rect2(0, 0, 1920, 1080))
+	wave = Style.shader_rect("shockwave", Style.full())
+	Style.bleed(wave)
 	wave.hide()
 	add_child(wave)
 
@@ -115,11 +116,16 @@ func _timed(shader: String, at: Vector2, d: float, time: float, params: Dictiona
 	tw.tween_callback(r.queue_free)
 
 
+## Punto dello schermo in proporzione, per gli shader a tutto schermo.
+func _uv(at: Vector2) -> Vector2:
+	return (at - Style.full().position) / Style.full().size
+
+
 func shockwave(at: Vector2, strength := 0.03) -> void:
 	if not Settings.on("scosse"):
 		return
 	var m: ShaderMaterial = wave.material
-	m.set_shader_parameter("center", at / Vector2(1920, 1080))
+	m.set_shader_parameter("center", _uv(at))
 	m.set_shader_parameter("strength", strength)
 	wave.show()
 	var tw := create_tween()
@@ -187,7 +193,7 @@ func gather(at: Vector2, c: Color, amount: int, radius: float, time: float) -> v
 func dim(alpha: float, time_in: float, hold: float) -> void:
 	var r := ColorRect.new()
 	r.color = Color(0.01, 0.0, 0.04, 0.0)
-	r.size = Vector2(1920, 1080)
+	Style.bleed(r)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(r)
 	var tw := create_tween()
@@ -202,8 +208,8 @@ func cosmic(at: Vector2, time: float) -> void:
 	if not Settings.on("particelle"):  # e' l'effetto piu' pesante: restano raggi e lampi
 		dim(0.6, 0.4, time * 0.7)
 		return
-	var r := Style.shader_rect("cosmic", Rect2(0, 0, 1920, 1080))
-	r.material.set_shader_parameter("center", at / Vector2(1920, 1080))
+	var r := Style.shader_rect("cosmic", Style.full())
+	r.material.set_shader_parameter("center", _uv(at))
 	add_child(r)
 	var tw := create_tween()
 	tw.tween_method(func(t: float): r.material.set_shader_parameter("t", t), 0.0, 1.0, time)
@@ -230,8 +236,8 @@ func popup(text: String, at: Vector2, c: Color, font_size := 30) -> void:
 func banner(text: String, c: Color, hold := 0.5) -> void:
 	var strip := ColorRect.new()
 	strip.color = Color(0.02, 0.02, 0.07, 0.78)
-	strip.size = Vector2(1920, 130)
-	strip.position = Vector2(0, 293)
+	strip.size = Vector2(Style.full().size.x, 130)
+	strip.position = Vector2(Style.full().position.x, 293)
 	strip.pivot_offset = strip.size / 2.0
 	strip.scale.y = 0.0
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE

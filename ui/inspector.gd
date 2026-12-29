@@ -12,32 +12,47 @@ var opened := Time.get_ticks_msec()
 var reading := false
 
 
-static func open(parent: Control, id: String) -> void:
+## La carta grande quanto lo schermo e il testo accanto. "extra": cosa sta succedendo a quella carta adesso.
+static func open(parent: Control, id: String, extra := "") -> void:
 	if not DB.cards().has(id):
 		return
 	var me := new()
 	me.reading = true
 	parent.add_child(me)
 	var c: Dictionary = DB.cards()[id]
-	var v := CardView.new(600)
+	var from := Style.left(40)
+	var v := CardView.new(700)
 	v.show_face(id)
+	v.outline(Style.BY_COLOUR[c.colore], 4)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.position = Vector2(250, 103)
+	v.position = Vector2(from, 30)
 	me.add_child(v)
-	var l := Label.new()
-	l.position = Vector2(920, 140)
-	l.size = Vector2(780, 800)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 38)
-	l.text = "%s\nCosto %d   Valore %d\n\n%s" % [c.nome, c.costo, c.valore, c.effetto]
+	var body: String = c.effetto
 	if not c.keywords.is_empty():
-		l.text += "\n\nParole chiave: " + ", ".join(c.keywords)
+		body += "\n\nParole chiave: " + ", ".join(c.keywords)
 	if c.note != "":
-		l.text += "\n\nNota: " + c.note
+		body += "\n\nNota: " + c.note
+	if extra != "":
+		body += "\n\n" + extra
+	var at := from + 760.0
+	var wide := Style.right(40) - at
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.scroll_active = false
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.position = Vector2(at, 40)
+	l.size = Vector2(wide, 910)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Il testo e' il piu' grande possibile, purche' ci stia.
+	var big := 54
+	while big > 26 and Style.TEXT_FONT.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, wide, big).y > 640.0:
+		big -= 2
+	for n in ["normal_font_size", "bold_font_size"]:
+		l.add_theme_font_size_override(n, big)
+	l.text = "[font_size=60][b]%s[/b][/font_size]\n[font_size=46][color=#ff6b8a]Costo %d[/color]    [color=#ffc64d]Valore %d[/color][/font_size]\n\n%s" % [c.nome, c.costo, c.valore, body.replace("[", "[lb]")]
 	me.add_child(l)
-	var hint := Style.label("Tocca per chiudere", 26, Style.GOLD)
-	hint.position = Vector2(920, 985)
+	var hint := Style.label("Tocca per tornare indietro", 34, Style.GOLD)
+	hint.position = Vector2(at, 985)
 	me.add_child(hint)
 
 
@@ -83,6 +98,7 @@ func _init() -> void:
 	z_index = 300
 	position = Vector2.ZERO
 	size = Vector2(1920, 1080)
+	Style.cover(self)
 
 
 func _gui_input(e: InputEvent) -> void:

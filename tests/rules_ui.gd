@@ -12,7 +12,7 @@ var opened := []
 func _initialize() -> void:
 	root.unfocusable = true
 	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(1920, 1080)
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))  # 16:9: nessun margine ai lati
 	for a in OS.get_cmdline_user_args():
 		if not a.begins_with("--"):
 			shots = a
@@ -89,6 +89,9 @@ func _run() -> void:
 
 	main.start_duel()
 	await create_timer(0.4).timeout
+	if load("res://ui/style.gd").touch():  # sul telefono sta nel menu del duello
+		main.screen._toggle_menu()
+		await create_timer(0.4).timeout
 	await click(button(main.screen, "Opzioni"))
 	var o: Control = null
 	for c in main.screen.get_children():

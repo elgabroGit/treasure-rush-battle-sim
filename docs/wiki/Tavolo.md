@@ -58,6 +58,24 @@ sequenceDiagram
 
 ### Trascinare e cliccare
 
+### Clicca e conferma
+
+Con l'opzione accesa (lo è all'inizio) una mossa vale solo dopo "Conferma". Tutto sta in tre variabili:
+
+| Variabile | Significato |
+|---|---|
+| `selected` | La carta scelta |
+| `pick` | Lo slot scelto, -1 se manca |
+| `passing` | Ha premuto "Fine posizionamento" |
+
+Si può partire dalla carta o dallo slot. Finché non si conferma il motore **non sa nulla**: `_undo()` svuota le tre variabili e basta, non c'è niente da riportare indietro. `_confirm()` manda la risposta. Anche le domande di `_modal` si confermano, se ricevono `sure`.
+
+### Sul telefono
+
+`FLAT_TOUCH` e `DEEP_TOUCH` sono le posizioni con le carte più grandi. Registro, menu e chat sono pannelli chiusi: `_slide` li fa entrare e uscire dal bordo, `fit()` li rimette a posto se lo schermo cambia misura. Il pulsante del registro mostra l'ultima cosa successa.
+
+### Trascinamento
+
 `_on_drag` e `_on_drop` valgono per giocare, riordinare e scambiare. Il clic resta sempre possibile: è più comodo sul telefono e per chi usa male il trascinamento.
 
 ## Come mostra gli eventi

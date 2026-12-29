@@ -7,10 +7,10 @@ extends ColorRect
 const Style := preload("res://ui/style.gd")
 const SCREEN := Vector2(1920, 1080)
 const MIDDLE := Vector2(960, 540)       # centro del tavolo, in coordinate tavolo
-const VIEW_CENTER := Vector2(960, 326)  # lo stesso punto sullo schermo
+static var VIEW_CENTER := Vector2(960, Style.px(326, 322))  # lo stesso punto sullo schermo
 const TILT := 0.70                      # quanto e' inclinato verso di te (radianti)
 const FOCAL := 1100.0
-const ZOOM := 0.92
+static var ZOOM := Style.px(0.92, 1.05)
 const CARD_HEIGHT := 12.0
 const FAR_AWAY := Vector2(-9000, -9000)
 
@@ -106,8 +106,14 @@ func _gui_input(e: InputEvent) -> void:
 	var copy: InputEventMouse = e.duplicate()
 	copy.position = at
 	copy.global_position = at
+	copy.device = 0  # i clic nati da un tocco hanno un altro numero, e le superfici nascoste li scartano
 	if e is InputEventMouseButton:
 		holding = to if e.pressed else null
+		if e.pressed:  # il dito arriva senza passare sopra: senza questo i pulsanti ignorano il tocco
+			var over := InputEventMouseMotion.new()
+			over.position = at
+			over.global_position = at
+			_send(to, over)
 	_send(to, copy)
 	accept_event()
 

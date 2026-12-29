@@ -45,6 +45,11 @@ var news_btn: Button
 func _ready() -> void:
 	theme = Style.theme()
 	Settings.load_all()
+	if Style.touch():
+		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		get_window().size_changed.connect(_fit)
+		_fit()
 	if Updater.installing() != "":
 		_install()
 		return
@@ -73,8 +78,31 @@ func _ready() -> void:
 	updater.check()
 
 
+## Telefoni: niente bande nere. Il gioco resta 1920x1080 al centro e lo spazio in piu' ai lati e' "Style.margin".
+func _fit() -> void:
+	var win := Vector2(get_window().size)
+	var k := minf(win.x / Style.SIZE.x, win.y / Style.SIZE.y)
+	if k <= 0.0:
+		return
+	Style.margin = ((win / k - Style.SIZE) / 2.0).max(Vector2.ZERO)
+	Style.notch = Vector2.ZERO
+	if OS.has_feature("android"):
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		if safe.size.x > 0.0:
+			Style.notch = (Vector2(safe.position.x, win.x - safe.end.x) / k).clamp(Vector2.ZERO, Vector2(200, 200))
+	offset_left = Style.margin.x
+	offset_top = Style.margin.y
+	offset_right = Style.margin.x + Style.SIZE.x
+	offset_bottom = Style.margin.y + Style.SIZE.y
+	for n in get_tree().get_nodes_in_group("pieno"):
+		n.position = Style.full().position
+		n.size = Style.full().size
+	if screen != null and screen.has_method("fit"):
+		screen.fit()
+
+
 func _title_at() -> Vector2:
-	return Vector2(1070, 40) if not Style.touch() else Vector2(600, 24)
+	return Vector2(1070, 40) if not Style.touch() else Vector2(600, 14)
 
 
 ## Quattro carte a caso per il menu, una per colore, in ordine sparso.
@@ -90,7 +118,7 @@ static func random_fan() -> Array:
 
 ## Siamo la versione nuova, avviata da quella vecchia: ne prendiamo il posto e ripartiamo da li'.
 func _install() -> void:
-	add_child(Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080)))
+	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	var l := Style.label("Installo la nuova versione...", 60, Color.WHITE, true)
 	l.size = Vector2(1920, 1080)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -177,7 +205,8 @@ func _notification(what: int) -> void:
 				c.done.emit(false)
 			return
 	if screen is DuelScreen:
-		screen._give_up()
+		if not screen.back():
+			screen._give_up()
 	elif screen is DeckEditor:
 		if screen.overlay.visible:
 			screen.chosen.emit(2)  # Annulla
@@ -199,6 +228,11 @@ func _swap(to: Control) -> void:
 	screen = to
 	to.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(to)
+	if Style.touch() and to is ColorRect and to.material != null:  # lo sfondo arriva fino ai bordi
+		var back := Style.shader_rect("nebula", Style.full())
+		to.material = null
+		to.color = Color.TRANSPARENT
+		to.add_child(Style.bleed(back), false, Node.INTERNAL_MODE_FRONT)
 
 
 func show_menu() -> void:
@@ -232,13 +266,8 @@ func show_menu() -> void:
 		var sway := v.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		sway.tween_property(v, "rotation", v.rotation + 0.025, 2.4 + i * 0.3)
 		sway.tween_property(v, "rotation", v.rotation - 0.025, 2.4 + i * 0.3)
-	var col: Container = VBoxContainer.new()
+	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
-	if Style.touch():  # sul telefono due colonne, con righe piu' alte
-		col = GridContainer.new()
-		col.columns = 2
-		col.add_theme_constant_override("h_separation", 36)
-		col.add_theme_constant_override("v_separation", 16)
 	var title := Style.label("Treasure Rush", 124, Color.WHITE, true)
 	title.add_theme_constant_override("outline_size", 0)
 	title.position = _title_at()
@@ -250,9 +279,13 @@ func show_menu() -> void:
 		intro.tree_exited.connect(func():
 			if is_instance_valid(title):
 				title.show())
+	if Style.touch():
+		_touch_menu(root)
+		_build_news(root)
+		return
 	var panel := PanelContainer.new()
-	panel.position = Vector2(1070, 215) if not Style.touch() else Vector2(110, 196)
-	panel.custom_minimum_size.x = Style.px(720, 1700)
+	panel.position = Vector2(1070, 215)
+	panel.custom_minimum_size.x = 720
 	var pbox := Style.box(Style.INK, Color(Style.CYAN, 0.5), 2, 14, 14)
 	pbox.set_content_margin_all(26)
 	panel.add_theme_stylebox_override("panel", pbox)
@@ -264,37 +297,90 @@ func show_menu() -> void:
 	_option(col, "Il tuo mazzo", "mine", decks)
 	_option(col, "Mazzo avversario", "foe", decks)
 	_option(col, "Avversario", "easy", ["Normale", "Facile (mosse casuali)"])
-	_option(col, "Passi del segnalino per vincere", "goal", GOALS)
-	_option(col, "Il passo aumenta di 1", "grow", ["Ogni 10 turni", "Ogni 5 turni", "Mai"])
-	_option(col, "Token iniziali", "tokens", TOKENS)
-	_option(col, "Vantaggio di colore", "adv", ["Valore + costo", "Valore raddoppiato"])
-	_option(col, "Mostro senza avversario di fronte", "open", ["Muove il segnalino", "Non succede nulla"])
-	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = Style.px(64, 96)
+	_rule_options(col)
+	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = 64
 	var line: Container = col
-	if not Style.touch() and account.on():
-		line = HBoxContainer.new()
-		line.add_theme_constant_override("separation", 10)
-		col.add_child(line)
+	if account.on():
+		line = _row(col)
 	_button(line, "Gioca online", show_online)
 	if account.on():
 		_button(line, "Il tuo account" if account.inside() else "Entra o registrati", show_account)
-	var pair: Container = col
-	if not Style.touch():  # sul PC stanno in una riga sola, altrimenti il menu esce dallo schermo
-		pair = HBoxContainer.new()
-		pair.add_theme_constant_override("separation", 10)
-		col.add_child(pair)
+	var pair := _row(col)
 	_button(pair, "Modalità esperto", show_expert)
 	_button(pair, "Editor mazzi", func(): _open_editor())
-	var last: Container = col
-	if not Style.touch():
-		last = HBoxContainer.new()
-		last.add_theme_constant_override("separation", 10)
-		col.add_child(last)
+	var last := _row(col)
 	_button(last, "Come si gioca", func(): Rules.show_in(self))
 	_button(last, "Opzioni", func(): Options.open(self, three, _set_three))
 	if not OS.has_feature("web"):  # nel browser si chiude la scheda
 		_button(last, "Esci", func(): get_tree().quit())
 	_build_news(root)
+
+
+func _row(col: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(Style.px(10, 24)))
+	col.add_child(row)
+	return row
+
+
+## Le regole del duello che si possono cambiare dal menu.
+func _rule_options(col: Control) -> void:
+	_option(col, "Passi del segnalino per vincere", "goal", GOALS)
+	_option(col, "Il passo aumenta di 1", "grow", ["Ogni 10 turni", "Ogni 5 turni", "Mai"])
+	_option(col, "Token iniziali", "tokens", TOKENS)
+	_option(col, "Vantaggio di colore", "adv", ["Valore + costo", "Valore raddoppiato"])
+	_option(col, "Mostro senza avversario di fronte", "open", ["Muove il segnalino", "Non succede nulla"])
+
+
+## Menu del telefono: poche cose, grandi. Le regole del duello stanno in una finestra a parte.
+func _touch_menu(root: Control) -> void:
+	var col := VBoxContainer.new()
+	col.position = Vector2(60, 190)
+	col.custom_minimum_size.x = 1800
+	col.add_theme_constant_override("separation", 26)
+	root.add_child(col)
+	var decks: Array = DB.all_decks().keys()
+	opts.mine = mini(opts.mine, decks.size() - 1)
+	opts.foe = mini(opts.foe, decks.size() - 1)
+	var top := _row(col)
+	for b in [_button(top, "Inizia duello", start_duel), _button(top, "Gioca online", show_online)]:
+		b.custom_minimum_size.y = 190
+		b.add_theme_font_size_override("font_size", 60)
+		b.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 3, 10, 12))
+	var picks := _row(col)
+	for o in [["Il tuo mazzo", "mine", decks], ["Mazzo avversario", "foe", decks], ["Avversario", "easy", ["Normale", "Facile"]]]:
+		var side := VBoxContainer.new()
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side.add_child(Style.label(o[0], 32, Style.GOLD))
+		var b := _choice(o[1], o[2])
+		b.custom_minimum_size = Vector2(0, 100)
+		b.add_theme_font_size_override("font_size", 36)
+		side.add_child(b)
+		picks.add_child(side)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 24)
+	col.add_child(grid)
+	var more := [["Editor mazzi", func(): _open_editor()], ["Regole del duello", _show_duel_rules]]
+	if account.on():
+		more.append(["Il tuo account" if account.inside() else "Entra o registrati", show_account])
+	more.append_array([["Modalità esperto", show_expert], ["Come si gioca", func(): Rules.show_in(self)],
+		["Opzioni", func(): Options.open(self, three, _set_three)]])
+	if not OS.has_feature("web"):
+		more.append(["Esci", func(): get_tree().quit()])
+	for m in more:
+		var b := _button(grid, m[0], m[1])
+		b.custom_minimum_size.y = 124
+		b.add_theme_font_size_override("font_size", 38)
+
+
+func _show_duel_rules() -> void:
+	var page := Options.new()
+	add_child(page)
+	var col := page.window("Regole del duello")
+	_rule_options(col)
+	page._button(col, Button.new(), page.close).text = "Fatto"
 
 
 func show_expert() -> void:
@@ -421,19 +507,21 @@ func _option(col: Control, text: String, key: String, items: Array) -> void:
 	var l := Label.new()
 	l.text = text
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var o := OptionButton.new()
-	o.custom_minimum_size = Vector2(Style.px(320, 400), Style.px(44, 72))
-	o.clip_text = true
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if Style.touch():
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(l)
+	row.add_child(_choice(key, items))
+	col.add_child(row)
+
+
+func _choice(key: String, items: Array) -> OptionButton:
+	var o := OptionButton.new()
+	o.custom_minimum_size = Vector2(Style.px(320, 520), Style.px(44, 90))
+	o.clip_text = true
 	for x in items:
 		o.add_item(str(x))
 	o.select(opts[key])
 	o.item_selected.connect(func(i): opts[key] = i)
-	row.add_child(l)
-	row.add_child(o)
-	col.add_child(row)
+	return o
 
 
 func _button(col: Control, text: String, action: Callable) -> Button:

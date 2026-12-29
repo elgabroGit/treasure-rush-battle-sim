@@ -71,7 +71,12 @@ Da ricordare:
   senza spenderne.
 - Ogni 10 turni la sfera si muove di un passo in più.
 
-Passa il mouse su una carta per leggerla in grande. Sul telefono tienila premuta.
+Passa il mouse su una carta per leggerla in grande. Sul telefono tienila premuta,
+poi tocca per tornare indietro.
+Una carta è giocata solo quando premi "Conferma": prima puoi annullare. Se
+preferisci giocare con un clic solo, spegni "Clicca e conferma" nelle Opzioni.
+Sul telefono tocca "Registro", in alto a sinistra, per vedere cosa è successo.
+Online puoi scrivere all'avversario con la chat.
 
 
 I TUOI MAZZI

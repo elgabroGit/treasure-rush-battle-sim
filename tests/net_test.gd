@@ -199,6 +199,39 @@ func _lobby() -> void:
 		b.net.queue_free()
 
 
+## Chat: arriva solo all'avversario, ripulita, anche se in quel momento era caduta la linea.
+func _chat() -> void:
+	var a := bot()
+	var b := bot()
+	var out := bot()
+	for x in [a, b]:
+		x.stuck = true
+	a.net.enter({"t": "create", "deck": deck(0), "name": "A"})
+	ok(await until(func(): return a.code != ""), "chat: stanza non creata")
+	b.net.enter({"t": "join", "code": a.code, "deck": deck(0), "name": "B"})
+	ok(await until(func(): return a.starts == 1 and b.starts == 1), "chat: partita non iniziata")
+	ok(a.info.get("chat") == true and b.info.get("chat") == true, "chat non annunciata")
+	ok(a.net.say("  ciao\n") and not a.net.say("   "), "messaggio valido rifiutato o vuoto accettato")
+	ok(await until(func(): return b.net.chat == [[false, "ciao"]]), "messaggio non arrivato: %s" % [b.net.chat])
+	b.net._lost()
+	ok(not b.net.say("x"), "messaggio mandato senza linea")
+	a.net.say("ci sei?")
+	ok(await until(func(): return b.net.chat.size() == 2), "messaggio perso rientrando")
+	# Un client modificato non puo' superare il limite
+	for i in 20:
+		a.net._send({"t": "chat", "text": "spam %d" % i})
+	a.net._send({"t": "chat", "text": 5})
+	await until(func(): return false, 0.8)
+	ok(b.net.chat.size() == P.CHAT_MANY, "limite dei messaggi: %d" % b.net.chat.size())
+	ok(a.net.gone.is_empty() and out.net.chat.is_empty(), "chat: effetti indesiderati")
+	for x in [a, b, out]:
+		x.net.leave()
+	await until(func(): return false, 0.3)
+	for x in [a, b, out]:
+		clients.erase(x)
+		x.net.queue_free()
+
+
 func _initialize() -> void:
 	_go()
 
@@ -239,6 +272,7 @@ func _go() -> void:
 	ok("versione" in P.decode(raw.get_packet()).get("text", ""), "versione vecchia accettata")
 	raw.close()
 	await _lobby()
+	await _chat()
 	# Partite, con rivincite nella stessa stanza e cadute di linea
 	a.net.enter({"t": "create", "deck": deck(0), "name": "[b]Anna", "rules": {"goal": 5, "tokens": 30, "escalate": "x", "max_turns": 9999}})
 	ok(await until(func(): return a.code != ""), "stanza non creata")

@@ -55,12 +55,14 @@ func _go() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
 	root.unfocusable = true  # le altre finestre di prova non le rubano i clic
-	root.size = Vector2i(1920, 1080)
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))  # 16:9: nessun margine ai lati
 	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
 	load("res://ui/settings.gd").file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
 	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
+	await process_frame  # il menu carica le impostazioni
+	load("res://ui/settings.gd").confirm = false  # la conferma ha la sua prova, confirm_ui.gd
 	await process_frame
 	await shot("menu")
 	main.show_online()

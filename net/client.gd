@@ -7,6 +7,7 @@ signal started(info)
 signal waiting                # richiesta arrivata all'host, si aspetta la risposta
 signal knocked                # e' cambiato l'elenco delle richieste ricevute
 signal failed(text)           # rifiuto o collegamento impossibile
+signal talk                   # nuovo messaggio nella chat
 signal line(text)             # stato della linea, vuoto quando e' tutto a posto
 
 const P := preload("res://net/protocol.gd")
@@ -22,6 +23,8 @@ var hello := {}               # primo messaggio da mandare appena collegati
 var token := ""
 var last_seq := 0
 var last_answer := {}
+var chat: Array = []          # messaggi con l'avversario: [mio?, testo]
+var talked: Array = []        # quando sono partiti gli ultimi
 var again := false            # rivincita chiesta e non ancora iniziata
 var knocks: Array = []        # richieste per la propria stanza: {n, name}
 var lost_for := -1.0          # secondi dalla caduta della linea, -1 se collegati
@@ -42,6 +45,7 @@ func enter(first: Dictionary) -> void:
 	leave()
 	hello = first
 	hello.v = P.version()
+	hello.chat = true
 	_open()
 
 
@@ -92,6 +96,7 @@ func _reset() -> void:
 	last_answer = {}
 	again = false
 	knocks = []
+	chat = []
 	lost_for = -1.0
 
 
@@ -109,6 +114,20 @@ func admit(n: int, yes: bool) -> void:
 func rematch() -> void:
 	again = true
 	_send({"t": "rematch"})
+
+
+## Messaggio all'avversario. Falso se in questo momento non si puo' mandare.
+func say(text: String) -> bool:
+	text = P.clean_chat(text)
+	var now := Time.get_ticks_msec()
+	talked = talked.filter(func(at): return now - at < P.CHAT_MS + 1000)  # un po' piu' severo del server
+	if text == "" or token == "" or lost_for >= 0.0 or talked.size() >= P.CHAT_MANY:
+		return false
+	talked.append(now)
+	_send({"t": "chat", "text": text})
+	chat.append([true, text])
+	talk.emit()
+	return true
 
 
 func _send(msg: Dictionary) -> void:
@@ -197,6 +216,9 @@ func _receive(msg: Dictionary) -> void:
 				_send({"t": "rematch"})
 		"peer":
 			line.emit("" if msg.on else "L'avversario ha perso la linea: ha %d secondi per rientrare." % msg.secs)
+		"chat":
+			chat.append([false, P.clean_chat(msg.text)])
+			talk.emit()
 		"gone":
 			_end(msg)
 		"start":

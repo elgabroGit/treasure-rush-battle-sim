@@ -32,6 +32,8 @@ flowchart TB
 | `songs_ui.gd` | Rotazione delle canzoni, tensione, anteprime |
 | `intro_ui.gd` | Avvio completo e saltato |
 | `rules_ui.gd` | Pagina "Come si gioca", dal menu e in duello |
+| `confirm_ui.gd` | Conferma e annulla, pannelli del telefono, lettura, chat |
+| `window.gd` | Non è una prova: dà alla finestra la misura giusta |
 | `update_ui.gd` | Aggiornamento, con un finto GitHub sul PC |
 | `lobby_ui.gd` | Stanze, richieste, rifiuti |
 | `online_ui.gd` | Due finestre di gioco una contro l'altra |

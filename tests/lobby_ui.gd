@@ -68,7 +68,7 @@ func _initialize() -> void:
 		if not a.begins_with("--"):
 			dir = a
 	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(1920, 1080)
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))  # 16:9: nessun margine ai lati
 	root.mouse_passthrough = true
 	var tag := "t" if Style.touch() else "p"   # le due versioni possono girare insieme
 	var open := bot(tag + "Marta")

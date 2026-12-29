@@ -18,6 +18,7 @@ func _init() -> void:
 	color = Color(0.01, 0.01, 0.04, 0.95)
 	z_index = 200
 	size = Vector2(1920, 1080)
+	Style.cover(self)
 
 
 func setup(place: int) -> void:

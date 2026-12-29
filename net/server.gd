@@ -50,6 +50,7 @@ class Knock:
 	var n := 0
 	var conn = null
 	var room = null
+	var chat := false
 	var name := ""
 	var user := 0
 	var deck: Array = []
@@ -74,6 +75,8 @@ class Player:
 	var lost_at := 0          # quando e' caduta la linea, 0 se connesso
 	var strikes := 0
 	var again := false
+	var chat := false         # la sua versione ha la chat
+	var talked: Array = []    # quando ha mandato gli ultimi messaggi
 
 	func raw(msg: Dictionary) -> void:
 		if conn != null:
@@ -151,7 +154,7 @@ class Room:
 			pl.again = false
 			pl.strikes = 0
 			pl.outbox.clear()
-			pl.post({"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "snap": pl.view.snapshot()})
+			pl.post({"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "chat": players[1 - i].chat, "snap": pl.view.snapshot()})
 		await duel.run()
 		if not closed:
 			report.call(self, duel.winner, "fine")
@@ -315,6 +318,18 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 					_leave(pl, "L'avversario non risponde più.")
 				else:
 					pl.reply(msg.get("what"))
+		"chat":
+			var text := P.clean_chat(msg.get("text"))
+			if pl == null or text == "" or pl.room.players.size() < 2:
+				return
+			var now := Time.get_ticks_msec()
+			pl.talked = pl.talked.filter(func(at): return now - at < P.CHAT_MS)
+			if pl.talked.size() >= P.CHAT_MANY:
+				return
+			pl.talked.append(now)
+			for x in pl.room.players:
+				if x != pl and x.chat:
+					x.post({"t": "chat", "text": text})
 		"rematch":
 			if pl == null or pl.room.playing or pl.room.players.size() < 2:
 				return
@@ -386,11 +401,12 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 	if msg.user > 0 and room.players.any(func(x): return x.user == msg.user):
 		_refuse(c, "Questa stanza è tua: per giocare serve un altro account.")
 		return
-	_seat(c, room, P.clean_name(msg.get("name")), msg.deck, msg.user)
+	_seat(c, room, P.clean_name(msg.get("name")), msg.deck, msg.user, msg.get("chat") == true)
 
 
-func _seat(c: Conn, room: Room, who: String, deck: Array, user: int) -> void:
+func _seat(c: Conn, room: Room, who: String, deck: Array, user: int, chat: bool) -> void:
 	var pl := Player.new()
+	pl.chat = chat
 	pl.user = user
 	pl.conn = c
 	pl.room = room
@@ -531,6 +547,7 @@ func _knock(c: Conn, msg: Dictionary) -> void:
 	k.name = P.clean_name(msg.get("name"))
 	k.deck = msg.deck
 	k.user = msg.user
+	k.chat = msg.get("chat") == true
 	c.knock = k
 	room.knocks.append(k)
 	c.ws.send(P.encode({"t": "waiting"}))
@@ -546,7 +563,7 @@ func _admit(k: Knock, yes: bool) -> void:
 	if room.players.size() != 1:
 		return
 	_unknock(k, "")
-	_seat(c, room, k.name, k.deck, k.user)
+	_seat(c, room, k.name, k.deck, k.user, k.chat)
 
 
 ## Toglie una richiesta. Con un testo avvisa anche chi l'aveva mandata.

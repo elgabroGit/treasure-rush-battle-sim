@@ -21,6 +21,8 @@ Prima di lavorare leggi quello che serve:
 - I Valori non vengono mai salvati: si ricalcolano a ogni richiesta.
 - `net/server.gd` fa girare la partita sulla VPS e manda a ciascuno solo ciò che può vedere (`net/protocol.gd`: `View` sul server, `Mirror` nel client). `net/lobby.gd` riceve l'elenco delle partite.
 - `ui/style.gd`: `Style.touch()` e `Style.px(mouse, dito)` per le differenze tra PC e telefono. Un'altra schermata: `ui/online.gd`.
+- Il gioco è disegnato su 1920x1080. Sui telefoni lo spazio in più sta in `Style.margin`: sfondi con `Style.bleed`, finestre con `Style.cover`, bordi con `Style.left/right`.
+- `ui/duel_screen.gd`: "Clicca e conferma" usa `selected`, `pick`, `passing`; il motore riceve la mossa solo da `_confirm()`. `ui/chat.gd` è la chat online.
 - `ui/table3d.gd` e `shaders/table3d.gdshader`: la vista 3D. I nodi restano in coordinate "tavolo"; in `ui/duel_screen.gd` gli effetti a schermo passano da `_at()` e `_c()`.
 - `ui/intro.gd` (avvio al posto del logo di Godot; le formule di `shaders/intro.gdshader` vanno tenute uguali a `nebula`), `ui/options.gd` (finestra Opzioni) e `ui/settings.gd` (volumi ed effetti grafici in `user://impostazioni.cfg`). Un effetto spento usa lo shader `*_lite` con gli stessi parametri.
 - `ui/rules.gd`: pagina "Come si gioca" (menu e Opzioni). Se cambiano le regole vanno aggiornati anche i suoi testi, `docs/REGOLE.md` e `docs/LEGGIMI.txt`.
@@ -41,5 +43,6 @@ Prima di lavorare leggi quello che serve:
 - Le lambda di GDScript copiano le variabili locali: per modificarle da dentro usa un Dictionary.
 - I test aprono finestre vere: se l'utente cambia finestra possono perdere un clic. Usa `--audio-driver Dummy`.
 - I test non devono scrivere nei file dell'utente: `DB.user_file`, `profile` di `ui/main.gd` e `file` di `ui/settings.gd` si possono deviare. `file` di `net/account.gd` pure. `source = "no"` in `ui/updater.gd` spegne la ricerca di aggiornamenti.
+- Le prove dell'interfaccia usano `tests/window.gd` per la misura della finestra; se provano il gioco senza conferma mettono `Settings.confirm = false`.
 - L'utente può avere l'editor di Godot aperto: non chiuderlo.
 - Non mostrare mai le password in `deploy/android/` e non mettere `ControlMaster` in `~/.ssh/config`.

@@ -39,7 +39,7 @@ func setup(menu) -> void:
 	main = menu
 	net = menu.net
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080)))
+	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	var title := Style.label("Gioca online", Style.px(96, 72), Color.WHITE, true)
 	title.size = Vector2(1920, 120)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

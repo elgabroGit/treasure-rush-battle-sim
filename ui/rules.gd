@@ -12,7 +12,7 @@ static var launch := func(url: String) -> void: OS.shell_open(url)   # i test no
 const TEXT := [
 	["Lo scopo", "Porta la [color=#ffc64d]sfera dorata[/color] fino al lato [color=#29d9ff]VINCI TU[/color]. Ogni volta che sconfiggi una carta avversaria la sfera viene verso di te; quando ne perdi una, va verso l'altro."],
 	["1. Pesca", "All'inizio di ogni turno torni ad avere 6 carte in mano. Decidi tu quante sono [color=#b79bff]Carte Vuoto[/color]: le altre arrivano dal mazzo. Se il mazzo finisce, si rimescolano gli scarti."],
-	["2. Posiziona", "A turno mettete carte [b]coperte[/b] nei vostri tre slot. Trascina la carta, oppure sceglila e poi scegli lo slot. Ogni carta si paga subito in Token. Quando hai finito premi \"Fine posizionamento\"."],
+	["2. Posiziona", "A turno mettete carte [b]coperte[/b] nei vostri tre slot. Trascina la carta, oppure sceglila e poi scegli lo slot. Finché non premi \"Conferma\" puoi annullare; se preferisci giocare con un clic solo, spegni \"Clicca e conferma\" nelle Opzioni. Ogni carta si paga subito in Token. Quando hai finito premi \"Fine posizionamento\"."],
 	["3. Rivelazione e scontri", "Le carte si girano e partono i loro effetti. Poi ognuna combatte quella che ha di fronte: vince il [b]Valore più alto[/b]. In parità sono sconfitte entrambe. Chi vince resta in campo, scoperto, per il turno dopo.\nGli scontri vanno da sinistra a destra in un turno, da destra a sinistra in quello successivo."],
 	["Slot vuoti", "Una carta che non ha nessuno di fronte muove la sfera lo stesso: non lasciare slot scoperti!"],
 	["Carte Vuoto", "Sono 5 scudi gratuiti. Valgono zero, quindi di solito perdono, ma la sfera non si muove. Una volta usate sono perse per tutta la partita."],
@@ -68,7 +68,7 @@ func fill() -> void:
 		l.scroll_active = false
 		l.mouse_filter = Control.MOUSE_FILTER_PASS  # si scorre anche trascinando sul testo
 		for n in ["normal_font_size", "bold_font_size"]:
-			l.add_theme_font_size_override(n, int(Style.px(21, 28)))
+			l.add_theme_font_size_override(n, int(Style.px(21, 36)))
 		l.text = part[1]
 		text.add_child(l)
 	var row := HBoxContainer.new()
@@ -90,4 +90,4 @@ func _card(pages: Control) -> void:
 	var c: Dictionary = DB.cards()[EXAMPLE]
 	for line in [["In alto a destra: il costo, %d Token" % c.costo, Color("ff6b8a")], ["In basso a destra: il Valore, %d" % c.valore, Style.GOLD],
 			["Al centro: l'effetto o una descrizione", Color("dfe8ff")]]:
-		side.add_child(Style.label(line[0], int(Style.px(20, 21)), line[1]))
+		side.add_child(Style.label(line[0], int(Style.px(20, 24)), line[1]))

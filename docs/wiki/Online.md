@@ -20,6 +20,15 @@ Server di gioco e account sono separati: se uno si ferma, l'altro continua. ngin
 
 Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario di Godot, con una funzione di lettura che **non crea mai oggetti**: un pacchetto malevolo può contenere solo dati.
 
+### La chat
+
+`ui/chat.gd` la mostra, `say()` di `net/client.gd` manda, il server ripulisce e inoltra. Regole:
+- Al massimo 200 caratteri, e 8 messaggi ogni 10 secondi. Il server controlla da solo: un client modificato non può superarli.
+- Passa dalla stessa coda degli eventi (`post`), quindi chi perde la linea riceve i messaggi quando rientra.
+- Nessuno salva i messaggi. Ognuno può silenziare l'avversario.
+- Il testo si scrive con `add_text`, mai come formattazione: altrimenti un giocatore potrebbe inserire immagini o collegamenti.
+- Le versioni vecchie ignorano `chat`, perciò `PROTOCOL` non è cambiato. Ogni gioco dice al server se ha la chat, così l'altro viene avvisato se non può essere letto.
+
 ### Dal gioco al server
 
 | `t` | Significato |
@@ -31,6 +40,7 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 | `admit` | Accetto o rifiuto una richiesta |
 | `answer` | Risposta a una domanda della partita |
 | `rematch` | Voglio la rivincita |
+| `chat` | Un messaggio per l'avversario |
 | `resume` | Mi era caduta la linea: rientro |
 | `leave` | Esco |
 
@@ -42,6 +52,7 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 | `room` | Sei in una stanza: codice e chiave per rientrare |
 | `waiting`, `knock`, `unknock` | Richiesta inviata, ricevuta, ritirata |
 | `start` | Comincia: regole, avversario, prima fotografia |
+| `chat` | Un messaggio dell'avversario |
 | `ask` | Domanda: tipo, informazioni, fotografia |
 | `ev` | Evento, con fotografia |
 | `peer` | L'avversario ha perso o ripreso la linea |

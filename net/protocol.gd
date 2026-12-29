@@ -11,6 +11,9 @@ const MAX_DECK := 60
 const GOALS := [2, 3, 4, 5]
 const ESCALATE := [10, 5, 0]
 const TOKENS := [10, 15, 20, 30]
+const MAX_CHAT := 200         # caratteri di un messaggio
+const CHAT_MANY := 8          # messaggi di chat al massimo...
+const CHAT_MS := 10_000       # ...in questo tempo
 const VISIBILITY := ["open", "invite", "hidden"]   # in lista con richiesta, in lista ma solo col codice, mai in lista
 const STATE := ["face_up", "defeated", "stay", "as_void", "bonus", "fixed_value", "void_value", "copied_id", "copied_value"]
 
@@ -62,6 +65,16 @@ static func clean_name(n: Variant) -> String:
 			out += ch
 	out = out.strip_edges().left(16)
 	return out if out != "" else "Ospite"
+
+
+## Messaggio della chat: una riga sola, senza caratteri di controllo. Vuoto se non resta nulla.
+static func clean_chat(t: Variant) -> String:
+	var out := ""
+	for ch in (t if t is String else "").left(MAX_CHAT * 2):
+		var n: int = ch.unicode_at(0)
+		if n >= 32 and n != 127 and not (n >= 0x202A and n <= 0x202E) and not (n >= 0x2066 and n <= 0x2069):
+			out += ch
+	return out.strip_edges().left(MAX_CHAT)
 
 
 # ---------------------------------------------------------------- vista di un giocatore (lato server)
