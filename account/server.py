@@ -88,7 +88,9 @@ class Limiter:
             if len(self.hits) > 20000:
                 self.hits = {k: v for k, v in self.hits.items() if v and v[-1] > now - 3600}
             h = self.hits[key] = [t for t in self.hits.get(key, []) if t > now - secs]
-            if len(h) >= most: raise Bad('Troppi tentativi: riprova tra qualche minuto.', 429)
+            if len(h) >= most:
+                wait = max(1, round((h[-most] + secs - now) / 60))
+                raise Bad('Troppi tentativi: riprova tra ' + ('un minuto.' if wait == 1 else f'{wait} minuti.'), 429)
             h.append(now)
     def clear(self, key):
         with self.lock: self.hits.pop(key, None)
@@ -179,9 +181,10 @@ class App:
 
     def api_register(self, c, d, ip):
         name, mail, pw = username(d), email(d), password(d)
-        self.limit.hit('reg' + ip, 6, 3600)
+        self.limit.hit('try' + ip, 100, 3600)
         if c.execute('select 1 from users where username=?', (name,)).fetchone(): raise Bad('Questo nome utente è già preso.')
         if c.execute('select 1 from users where email=?', (mail,)).fetchone(): raise Bad('C\'è già un account con questa email: entra o recupera la password.')
+        self.limit.hit('reg' + ip, 40, 3600)   # largo: molti giocatori possono avere lo stesso indirizzo (Wi-Fi, rete del telefono)
         try: uid = c.execute('insert into users(username,email,pw,name,created) values(?,?,?,?,?)', (name, mail, hash_pw(pw), name, int(time.time()))).lastrowid
         except sqlite3.IntegrityError: raise Bad('Nome utente o email già usati.')
         out = self.login_as(c, uid)
@@ -191,20 +194,20 @@ class App:
     def api_login(self, c, d, ip):
         who, pw = text(d, 'who', 120), d.get('password')
         if not isinstance(pw, str) or len(pw) > 200: raise Bad('Richiesta non valida.')
-        self.limit.hit('ip' + ip, 30, 600); self.limit.hit('who' + who.lower(), 10, 600)
+        self.limit.hit('ip' + ip, 100, 600); self.limit.hit('who' + who.lower(), 10, 600)
         u = c.execute('select * from users where username=? or email=?', (who, who)).fetchone()
         if not check_pw(pw, u['pw'] if u else NOBODY) or not u: raise Bad('Nome utente o password sbagliati.')
         self.limit.clear('who' + who.lower())
         return self.login_as(c, u['id'])
 
     def api_forgot(self, c, d, ip):
-        mail = email(d); self.limit.hit('mail' + ip, 6, 3600); self.limit.hit('mail' + mail.lower(), 3, 3600)
+        mail = email(d); self.limit.hit('mail' + ip, 30, 3600); self.limit.hit('mail' + mail.lower(), 3, 3600)
         u = c.execute('select * from users where email=?', (mail,)).fetchone()
         if u: self.send_code(c, u, 'reset', u['email'])
         return {'text': 'Se c\'è un account con questa email, tra poco arriva un codice.'}
 
     def api_reset(self, c, d, ip):
-        self.limit.hit('reset' + ip, 20, 3600); pw = password(d)
+        self.limit.hit('reset' + ip, 60, 3600); pw = password(d)
         u = c.execute('select * from users where email=?', (email(d),)).fetchone()
         if not u: raise Bad('Codice scaduto: chiedine un altro.')
         self.use_code(c, u['id'], 'reset', d)

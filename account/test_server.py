@@ -51,6 +51,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     go('/api/email', token=T, old='password9', email='n@x.it'); before = go('/api/me', token=T)[1]['me']['email']
     ok(before == 'm@x.it' and go('/api/verify', token=T, code=code('n@x.it'))[1]['me']['email'] == 'n@x.it', 'cambio email solo dopo il codice')
     ok([go('/api/login', ip='9.9.9.9', who='Luigi', password='x')[0] for _ in range(12)][-1] == 429, 'limite ai tentativi')
+    many = [go('/api/register', ip='7.7.7.7', username=f'gruppo{i}', email=f'gruppo{i}@x.it', password='password1') for i in range(41)]
+    ok(all(x[0] == 200 for x in many[:40]) and many[40][0] == 429 and '60 minuti' in many[40][1]['error'], 'un gruppo sulla stessa rete puo\' registrarsi, con un limite')
     ok(go('/api/delete', token=T, old='no')[0] == 400 and go('/api/delete', token=T, old='password9')[0] == 200 and go('/api/me', token=T)[0] == 401, 'eliminazione')
     ok(go('/api/matches', token=T2)[1]['matches'][0]['foe_name'] == 'Giocatore eliminato', 'le partite restano all\'avversario, senza nome')
     ok(go('/api/__init__', token=T2)[0] == 404 and go('/run/x')[0] == 404 and go('/api/nulla', token=T2)[0] == 404, 'indirizzi inesistenti')
