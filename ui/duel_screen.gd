@@ -8,6 +8,7 @@ signal view_changed(three)
 
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
+const Effects := preload("res://core/effects.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Style := preload("res://ui/style.gd")
 const Fx := preload("res://ui/fx.gd")
@@ -1036,6 +1037,12 @@ func on_event(type: String, e: Dictionary) -> void:
 				v.flash(_tint(e.card), 0.6 / speed)
 				fx.impact(_c(v), _tint(e.card), 380.0)
 				fx.popup(String(e.card.data.nome).to_upper(), _c(v) + Vector2(0, -60), _tint(e.card), 24)
+			if Effects.id_of(e.card) == "04_RED":  # Piparguta: di' cosa ha ripreso, anche quando e' niente
+				var n: int = Effects.refill(duel.sides[e.p])
+				_log("%s · Piparguta: %s" % [_who(e.p), "Carte Vuoto riprese: %d." % n if n > 0 else "nessuna Carta Vuoto usata da riprendere."])
+				if views.has(e.card):
+					fx.popup("+%d VUOTO" % n if n > 0 else "NESSUN VUOTO USATO", _c(views[e.card]) + Vector2(0, 5), Style.VOID.lightened(0.4), 30)
+				await _wait(0.5)
 			await _wait(0.7)
 		"choice":
 			if e.p == 0 or (e.card.face_up and e.card.id != "17_GREEN"):

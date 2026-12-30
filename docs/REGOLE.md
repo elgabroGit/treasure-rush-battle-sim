@@ -37,6 +37,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Principessa Lyra**: gli scarti recuperati tornano nel mazzo.
 - **Canocchiacentauro**: prima lo scontro di fronte, poi gli altri nemici ancora in piedi.
 - **Meelena**: se perde al posto di un'altra carta, nessuna delle due viene scartata.
+- **Piparguta**: riprende fino a 3 Carte Vuoto **già usate**, senza superare 5 nella pila. Quelle giocate nello stesso turno non contano: combattono dopo.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.
 - **Olam'Akhel**: vince la partita (sulla vecchia stampa: il turno).
 - **Mr. President**: non colpisce nemmeno gli slot scoperti.

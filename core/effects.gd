@@ -227,6 +227,11 @@ static func can_hit(d, c: Card) -> bool:
 
 # ---------------------------------------------------------------- rivelazione
 
+## Quante Carte Vuoto usate riprende Piparguta: fino a 3, e la pila non supera 5.
+static func refill(s) -> int:
+	return clampi(5 - s.voids.size(), 0, mini(3, s.used_voids.size()))
+
+
 static func on_reveal(d, p: int, c: Card) -> void:
 	var s = d.sides[p]
 	var foe = d.sides[1 - p]
@@ -260,9 +265,8 @@ static func on_reveal(d, p: int, c: Card) -> void:
 		"36_BLUE":  # Vyxion
 			await d.move_marker(p, 1)
 		"04_RED":  # Piparguta
-			for i in 3:
-				if not s.used_voids.is_empty() and s.voids.size() < 5:
-					s.voids.append(s.used_voids.pop_back())
+			for i in refill(s):
+				s.voids.append(s.used_voids.pop_back())
 		"06_RED":  # Shenlong
 			for x in d.field(p):
 				if x.voidlike():

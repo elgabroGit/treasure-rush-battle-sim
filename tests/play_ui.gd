@@ -3,6 +3,8 @@
 extends SceneTree
 
 const AI := preload("res://core/ai_agent.gd")
+const Card := preload("res://core/card.gd")
+const DB := preload("res://core/card_db.gd")
 
 func _initialize() -> void:
 	_go()
@@ -14,6 +16,28 @@ func shot(name: String) -> void:
 	await process_frame
 	await process_frame
 	root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/" + name + ".png")
+
+## Il registro dice quante Carte Vuoto ha ripreso Piparguta, anche quando sono zero.
+func _piparguta(s) -> void:
+	s.modal.hide()
+	var c := Card.new("04_RED", DB.cards()["04_RED"], 0)
+	c.face_up = true
+	var me = s.duel.sides[0]
+	me.slots[1] = c
+	for used in [0, 2]:
+		me.used_voids.clear()
+		me.voids.clear()
+		for i in 5:
+			(me.used_voids if i < used else me.voids).append(Card.new("01_VOID", DB.cards()["01_VOID"], 0))
+		s.on_event("effect", {"p": 0, "card": c})
+		for i in 25:
+			await process_frame
+		await shot("piparguta_%d" % used)
+		var want := "riprese: 2" if used > 0 else "nessuna Carta Vuoto usata"
+		if not want in s.log_box.get_parsed_text():
+			print("FALLITO: registro di Piparguta con %d usate" % used)
+		await create_timer(1.0).timeout
+
 
 func _go() -> void:
 	root.mode = Window.MODE_WINDOWED
@@ -44,6 +68,7 @@ func _go() -> void:
 					await process_frame
 				await shot("fine")
 				print("FPS medi %.0f" % ((Engine.get_frames_drawn() - f0) * 1e6 / (Time.get_ticks_usec() - t0)))
+				await _piparguta(s)
 				print("OK: partita finita, vincitore %d, turno %d" % [d.winner, d.turn])
 				quit()
 				return

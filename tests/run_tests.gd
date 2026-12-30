@@ -207,6 +207,15 @@ func _run() -> void:
 	put(d, 1, 0, "19_BLUE")
 	await battle(d)
 	ok(d.sides[0].avail == 12 and d.sides[1].avail == 8 and a in d.sides[0].removed, "Guntrox ruba e sparisce")
+	# Piparguta: [Vuoto nella pila, usate] prima e dopo
+	for k in [[5, 0, 5, 0], [3, 2, 5, 0], [1, 4, 4, 1], [0, 5, 3, 2], [2, 1, 3, 0]]:
+		d = duel({"goal": 9})
+		for i in 5 - k[0]:
+			var x: Card = d.sides[0].voids.pop_back()
+			(d.sides[0].used_voids if i < k[1] else d.sides[0].hand).append(x)
+		put(d, 0, 1, "04_RED")
+		await d._reveal_phase()
+		ok(d.sides[0].voids.size() == k[2] and d.sides[0].used_voids.size() == k[3], "Piparguta con %d nella pila e %d usate" % [k[0], k[1]])
 	# Maestro
 	d = duel({"goal": 9})
 	a = put(d, 0, 0, "23_GREEN")
