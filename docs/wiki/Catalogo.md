@@ -81,7 +81,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `30_RED` | Rodolfo | 1 | 30 | **Effimera.** Quando giochi questa carta perdi permanentemente 3 Token. | `on_pay` |
 | `31_RED` | Sun Ji Zoo Mago High-tech | 5 | 5 | Se già in campo, puoi evocare tutte le carte .EXE a costo 0. | `cost` |
 | `32_RED` | Volmaks Drago Rosso di Terrore | 12 | 18 | La fine di un viaggio per salvare la città. Volmaks regna da 10000 anni su Zuundarya ormai. Fermalo. | - |
-| `33_RED` | Meelena di Zuundarya | 9 | 10 | Puoi decidere di far combattere Meelena in ogni combattimento al posto delle tue altre carte, mantenendo sempre il suo Valore. Nei combattimenti di Meelena il segnalino può solo avanzare verso di te, mai retrocedere: se perde, non succede nulla. | `substitute` |
+| `33_RED` | Meelena di Zuundarya | 9 | 10 | Puoi decidere di far combattere Meelena in ogni combattimento al posto delle tue altre carte, mantenendo sempre il suo Valore. Nei combattimenti di Meelena il segnalino può solo avanzare verso di te, mai retrocedere: se perde, non succede nulla. Lo scontro frontale nel suo slot deve comunque farlo lei. | `substitute` |
 | `34_RED` | Vampiro Futuro .EXE | 7 | 7 | Un programma di attacco studiato dai maghi High-Tech per infiltrarsi nelle reti corporative. | - |
 | `35_RED` | Xenivorn del Pianeta Pleum | 15 | 10 | Guadagna 15 Valore per ogni carta Rossa in campo. | `value` |
 | `36_RED` | Panthamimius | 20 | 10 | Ogni tua carta in campo diventa Bianca. | `colour` |

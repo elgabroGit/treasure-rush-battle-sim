@@ -442,8 +442,11 @@ static func _summon_from(d, p: int, c: Card, title: String, piles: Array, price:
 
 # ---------------------------------------------------------------- combattimento
 
-## Meelena puo' combattere al posto di un'altra tua carta.
+## Meelena puo' combattere al posto di un'altra tua carta. Il suo scontro frontale deve farlo lei:
+## altrimenti due Meelena si sostituirebbero a vicenda senza mai rischiare nulla.
 static func substitute(d, p: int, mine: Card, foe: Card) -> Card:
+	if id_of(mine) == "33_RED":
+		return mine
 	for m in d.field(p):
 		if m == mine or m.defeated or id_of(m) != "33_RED" or not d.active(m):
 			continue

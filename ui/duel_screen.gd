@@ -395,7 +395,7 @@ func _touch_ui() -> void:
 	_button(chat_btn, "Chat", Rect2(0, 110, 220, 88), _toggle_chat)
 	chat_btn.hide()
 	menu_box.add_theme_constant_override("separation", 14)
-	for b in get_children().filter(func(c): return c is Button and c.text in ["Velocità x1", "Opzioni", "Debug", "Abbandona", "Pausa"] or c == view_btn):
+	for b in get_children().filter(func(c): return c is Button and c.text in ["Opzioni", "Debug", "Abbandona", "Pausa"] or c in [view_btn, speed_btn]):
 		b.custom_minimum_size = Vector2(380, 104)
 		b.reparent(menu_box, false)
 		b.pressed.connect(func(): if b != speed_btn: _slide(menu_box, false))

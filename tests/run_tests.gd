@@ -256,6 +256,22 @@ func _run() -> void:
 	put(d, 1, 1, "01_VOID")
 	await battle(d)
 	ok(d.marker == 1 and d.sides[0].slots[0] != null, "Meelena sostituisce")
+	# Due Meelena: nel proprio slot ognuna combatte da se', non si coprono a vicenda all'infinito
+	d = duel({"goal": 9})
+	put(d, 0, 0, "14_BLUE")
+	put(d, 0, 1, "14_BLUE")
+	a = put(d, 1, 0, "33_RED")
+	b = put(d, 1, 1, "33_RED")
+	await battle(d)
+	ok(d.marker == 2 and a in d.sides[1].discard and b in d.sides[1].discard, "due Meelena non si sostituiscono tra loro: %d" % d.marker)
+	# Sostituisce un'altra carta e poi combatte comunque il suo scontro
+	d = duel({"goal": 9})
+	put(d, 0, 0, "12_GREEN")
+	put(d, 0, 1, "14_BLUE")
+	put(d, 1, 0, "01_VOID")
+	a = put(d, 1, 1, "33_RED")
+	await battle(d)
+	ok(a.owner == 1 and a in d.sides[1].discard, "dopo aver sostituito combatte anche nel suo slot")
 	# Scambio di lato: la carta torna al proprietario
 	d = duel({"goal": 9})
 	put(d, 0, 0, "17_RED")

@@ -249,6 +249,9 @@ func _go() -> void:
 	ok(s.deck.size() == 25 and s.problem(s.deck) == "", "mazzo salvato")
 	# Duello: sconfitta, riprova, vittoria
 	await wait(0.4)
+	# Mazzo e partita sempre uguali: con quelli a caso il duello puo' finire prima di quattro risposte
+	s.deck = Story.data().start + ["14_BLUE", "14_BLUE", "14_BLUE", "09_RED", "09_RED", "09_RED", "12_GREEN", "12_GREEN", "28_GREEN", "28_GREEN"]
+	s.rng.seed = 5
 	await click("Combatti")
 	await wait(1.0)
 	var d = main.screen
@@ -292,6 +295,7 @@ func _go() -> void:
 	await wait(1.5)
 	d = main.screen
 	ok(d.speed == 2.0 and d.fx.speed == 2.0 and d.speed_btn.text == "Velocità x2", "il duello dopo parte a x2")
+	ok(not Style.touch() or d.speed_btn.get_parent() == d.menu_box, "velocita' nel menu del telefono anche a x2")
 	ok(JSON.stringify(main.screen.moves.slice(0, 4)) == JSON.stringify(JSON.parse_string(moves).slice(0, 4)) and d.duel.turn >= 1 and d.duel.watcher == d, "duello ripreso")
 	await shot("ripreso")
 	d.duel.aborted = true

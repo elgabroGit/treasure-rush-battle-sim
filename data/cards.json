@@ -700,7 +700,7 @@
   "colore": "RED",
   "costo": 9,
   "valore": 10,
-  "effetto": "Puoi decidere di far combattere Meelena in ogni combattimento al posto delle tue altre carte, mantenendo sempre il suo Valore. Nei combattimenti di Meelena il segnalino può solo avanzare verso di te, mai retrocedere: se perde, non succede nulla.",
+  "effetto": "Puoi decidere di far combattere Meelena in ogni combattimento al posto delle tue altre carte, mantenendo sempre il suo Valore. Nei combattimenti di Meelena il segnalino può solo avanzare verso di te, mai retrocedere: se perde, non succede nulla. Lo scontro frontale nel suo slot deve comunque farlo lei.",
   "note": "",
   "keywords": [],
   "rarita": "Rara"

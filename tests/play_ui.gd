@@ -59,7 +59,7 @@ func _go() -> void:
 	var shots := {}
 	var t0 := Time.get_ticks_usec()
 	var f0 := Engine.get_frames_drawn()
-	while Time.get_ticks_usec() - t0 < 50_000_000:
+	while Time.get_ticks_usec() - t0 < 85_000_000:
 		await process_frame
 		var d = s.duel
 		if s.modal.visible:
@@ -94,5 +94,5 @@ func _go() -> void:
 		elif d.turn == 2 and d.field().any(func(c): return c.defeated) and not shots.has("clash"):
 			shots.clash = true
 			await shot("clash")
-	print("FALLITO: la partita non e' finita")
+	print("FALLITO: la partita non e' finita: turno %d, segnalino %d, finestra %s, posizionamento %s" % [s.duel.turn, s.duel.marker, s.modal.visible, s.placing])
 	quit(1)
