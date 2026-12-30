@@ -17,8 +17,12 @@ const FIRST_TOKENS := 10              # poi uno in piu' a ogni sfida: 30 alla ve
 
 ## Ogni bustina: tre Comuni, una Non Comune e una carta a sorpresa.
 const SLOTS := ["Comune", "Comune", "Comune", "Non Comune", "?"]
-const SURPRISE := {"Non Comune": 72, "Rara": 25, "Segreta": 3}   # su 100
-const WEIGHT := {"Comune (2)": 2}      # queste carte esistono in doppia copia: escono il doppio delle altre Comuni
+const SURPRISE := {"Non Comune": 73, "Rara": 25, "Segreta": 2}   # su 100
+const SECRET_FROM := 11               # sfide vinte prima di trovare le Bianche: cosi' escono solo per le ultime 10 sfide
+const WEIGHT := 10                    # peso di una carta normale
+const DOUBLE := 20                    # le "Comune (2)" esistono in doppia copia: escono il doppio delle altre Comuni
+const STRONG := 6                     # le carte piu' forti nelle simulazioni escono un po' meno
+const STRONG_CARDS := ["05_BLUE", "23_BLUE", "30_BLUE", "33_RED", "25_RED", "20_RED", "18_BLUE", "03_RED", "24_GREEN", "20_BLUE", "02_BLUE", "30_GREEN"]
 
 static var file := "user://storia.json"
 static var _data := {}
@@ -28,6 +32,7 @@ var phase := "intro"
 var owned := {}               # id -> quante copie
 var deck: Array = []
 var packs: Array = []         # bustine iniziali, oppure quella appena vinta
+var fresh: Array = []         # carte appena trovate: segnate come nuove fino alla prossima vittoria
 var opened := 0               # quante di "packs" sono gia' state aperte
 var step := 0                 # sfide vinte: e' anche l'indice della prossima
 var tries := 0                # quante cacce sono state cominciate
@@ -67,7 +72,7 @@ static func pool(r: String) -> Dictionary:
 			var k := rarity(id)
 			if not _pools.has(k):
 				_pools[k] = {}
-			_pools[k][id] = WEIGHT.get(DB.cards()[id].rarita, 1)
+			_pools[k][id] = STRONG if id in STRONG_CARDS else (DOUBLE if DB.cards()[id].rarita == "Comune (2)" else WEIGHT)
 	return _pools[r]
 
 
@@ -90,6 +95,8 @@ func new_pack(have: Dictionary) -> Array:
 	var out: Array = []
 	for slot in SLOTS:
 		var r: String = _draw(SURPRISE) if slot == "?" else slot
+		if r == "Segreta" and step < SECRET_FROM:
+			r = "Non Comune"
 		var can := {}
 		for k in [r, "Rara", "Non Comune", "Comune"]:   # se una rarita' e' finita si passa a un'altra
 			for id in pool(k):
@@ -98,7 +105,7 @@ func new_pack(have: Dictionary) -> Array:
 			if not can.is_empty():
 				break
 		if can.is_empty():
-			break
+			continue
 		out.append(_draw(can))
 	return out
 
@@ -117,6 +124,7 @@ func begin() -> void:
 	deck = data().start.duplicate()
 	_count(deck, owned)
 	packs = []
+	fresh = []
 	opened = 0
 	step = 0
 	duel = {}
@@ -149,12 +157,13 @@ func packs_done() -> void:
 		phase = "draft"
 	elif phase == "reward":
 		phase = "ladder"
+		fresh = draft_cards()
 		packs = []
 		opened = 0
 	save()
 
 
-## Le carte trovate nelle bustine iniziali, tra cui sceglierne DRAFT_PICKS.
+## Tutte le carte delle bustine di adesso. All'inizio se ne scelgono DRAFT_PICKS.
 func draft_cards() -> Array:
 	var all: Array = []
 	for p in packs:
@@ -169,6 +178,7 @@ func draft(picks: Array) -> bool:
 	if problem(now) != "":
 		return false
 	deck = now
+	fresh = draft_cards()
 	packs = []
 	opened = 0
 	phase = "ladder"
@@ -224,6 +234,7 @@ func win() -> void:
 		return
 	step += 1
 	best = maxi(best, step)
+	fresh = []
 	duel = {}
 	if step >= stages().size():
 		phase = "end"
@@ -276,7 +287,7 @@ func save() -> void:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "deck": deck, "packs": packs,
+	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "deck": deck, "packs": packs, "fresh": fresh,
 		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}))
 	f.close()
 	DirAccess.rename_absolute(tmp, file)
@@ -296,6 +307,7 @@ func restore() -> bool:
 		owned[id] = int(d.owned[id])
 	deck = d.deck
 	packs = d.packs
+	fresh = d.get("fresh", [])   # prima della 2.2 non c'era
 	opened = int(d.opened)
 	step = int(d.step)
 	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
@@ -315,7 +327,9 @@ static func _valid(d: Variant) -> bool:
 			return false
 	if d.step > stages().size() or (d.step == stages().size()) != (d.phase == "end"):
 		return false
-	var lists: Array = [d.owned.keys(), d.deck]
+	if not d.get("fresh", []) is Array:
+		return false
+	var lists: Array = [d.owned.keys(), d.deck, d.get("fresh", [])]
 	for p in d.packs:
 		if not p is Array:
 			return false

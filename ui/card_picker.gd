@@ -56,7 +56,7 @@ func setup(place: int) -> void:
 		var v := CardView.new(Style.px(150, 190))
 		v.small = true
 		v.show_face(id)
-		v.mouse_filter = Control.MOUSE_FILTER_PASS
+		v.slides(scroll)
 		v.clicked.connect(func():
 			Audio.play("card_place")
 			picked.emit(id, PLACES[where.selected]))

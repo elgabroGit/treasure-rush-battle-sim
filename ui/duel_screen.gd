@@ -350,7 +350,8 @@ func _static_ui() -> void:
 	add_child(net_line)
 	clock_label.position = Vector2(1240, 682)
 	add_child(clock_label)
-	_button(speed_btn, "Velocità x1", Rect2(1570, 1015, 160, 44), _toggle_speed)
+	_button(speed_btn, "", Rect2(1570, 1015, 160, 44), _toggle_speed)
+	_set_speed(Settings.speed)   # quella scelta l'ultima volta
 	_button(view_btn, "", Rect2(1570, 961, 160, 44), func(): set_view(not three))
 	_button(Button.new(), "Opzioni", Rect2(1740, 961, 160, 44), func(): Options.open(self, three, set_view, net != null))
 	if debug:
@@ -617,7 +618,12 @@ func _give_up() -> void:
 
 
 func _toggle_speed() -> void:
-	speed = 1.0 if speed >= 4.0 else speed * 2.0
+	Settings.set_speed(1.0 if speed >= 4.0 else speed * 2.0)
+	_set_speed(Settings.speed)
+
+
+func _set_speed(value: float) -> void:
+	speed = value
 	fx.speed = speed
 	speed_btn.text = "Velocità x%d" % int(speed)
 
@@ -967,7 +973,6 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 	flow.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(flow)
 	col.add_child(scroll)
-	var drag := {"y": INF}  # altezza del mouse mentre trascina l'elenco
 	for i in options.size():
 		var o: Dictionary = options[i]
 		var act := func():
@@ -992,15 +997,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 			v.clicked.connect(act)
 			v.hovered.connect(_show_zoom.bind(o.card.id))
 			v.inspected.connect(func(): Inspector.open(self, o.card.id))
-			v.mouse_filter = Control.MOUSE_FILTER_PASS  # si scorre anche trascinando sulle carte
-			if not Style.touch():  # col dito ci pensa gia' ScrollContainer
-				v.draggable = true
-				v.drag_moved.connect(func(at: Vector2):
-					if drag.y == INF:
-						drag.y = v.press_at.y
-					scroll.scroll_vertical += int(drag.y - at.y)
-					drag.y = at.y)
-				v.drag_dropped.connect(func(_at): drag.y = INF)
+			v.slides(scroll)
 			flow.add_child(v)
 			chosen.views.append(v)
 		else:

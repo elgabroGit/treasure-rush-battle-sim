@@ -52,6 +52,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `online.gd` | Stanze e richieste | [Schermate](Schermate.md) |
 | `account.gd` | Accesso, profilo, storico, dati | [Account](Account.md) |
 | `deck_editor.gd` | Editor dei mazzi | [Schermate](Schermate.md) |
+| `story_deck.gd` | Lo stesso editor per la Storia: solo le carte trovate, 25 carte | [Storia](Storia.md) |
 | `deck_stats.gd` | Statistiche di un mazzo | [Schermate](Schermate.md) |
 | `story.gd` | Schermate della Storia | [Storia](Storia.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |

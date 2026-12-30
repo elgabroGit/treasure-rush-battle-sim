@@ -54,6 +54,33 @@ func press(c: Control, down: bool) -> void:
 	await process_frame
 	await process_frame
 
+func swipe(c: Control, dy: float) -> void:
+	var at: Vector2 = root.get_final_transform() * c.get_global_rect().get_center()
+	await press(c, true)
+	for i in 10:
+		var to := at + Vector2(0, dy * (i + 1) / 10.0) * root.get_final_transform().get_scale()
+		if Style.touch():
+			var t := InputEventScreenDrag.new()
+			t.position = to
+			t.relative = Vector2(0, dy / 10.0) * root.get_final_transform().get_scale()
+			Input.parse_input_event(t)
+		else:
+			var m := InputEventMouseMotion.new()
+			m.position = to
+			m.global_position = to
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			Input.parse_input_event(m)
+		await process_frame
+	var up = InputEventScreenTouch.new() if Style.touch() else InputEventMouseButton.new()
+	if not Style.touch():
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.global_position = at + Vector2(0, dy) * root.get_final_transform().get_scale()
+	up.position = at + Vector2(0, dy) * root.get_final_transform().get_scale()
+	up.pressed = false
+	Input.parse_input_event(up)
+	await wait(0.15)
+
+
 func tap(c: Control) -> void:
 	await press(c, true)
 	await press(c, false)
@@ -144,13 +171,70 @@ func _go() -> void:
 	await wait(0.4)
 	await shot("mazzo")
 	var was: Array = s.deck.duplicate()
-	await tap(cards(1)[0])
-	ok(main.screen.trial.size() == 25, "a mazzo pieno non se ne aggiungono")
-	await tap(cards(0)[0])
-	ok(main.screen.trial.size() == 24 and find("Salva").disabled, "con 24 non si salva")
-	var last = cards(1).filter(func(v): return v.card_id != was[0] and main.screen.trial.count(v.card_id) < DB.max_copies(v.card_id)).front()
-	await tap(last)
-	ok(main.screen.trial.size() == 25, "di nuovo 25")
+	var c = main.screen.composer
+	ok(c.deck == was and c.save_btn.disabled, "l'editor parte dal mazzo della Storia")
+	if Style.touch():
+		await swipe(c.tiles[was[0]].card, -300.0)
+	await click("Aggiungi carte")
+	await wait(0.6)
+	await shot("elenco")
+	# Carte trovate prima, le altre in fondo e oscurate
+	var order: Array = c.grid.get_children().map(func(v): return c.views.find_key(v))
+	var found: Array = order.filter(func(id): return s.owned.has(id))
+	ok(order.slice(0, found.size()) == found and order.size() == 110 and not "30_RED" in order, "trovate in cima, niente Rodolfo (%d)" % order.size())
+	ok(order.all(func(id): return c.views[id].body.has_node("New") == (id in s.fresh)) and s.fresh.size() == 25, "NEW solo sulle carte appena trovate")
+	# Si scorre trascinando su una carta, senza aggiungerla
+	var shelf: ScrollContainer = c.grid.get_parent()
+	await swipe(c.views[found[1]], -260.0)
+	ok(shelf.scroll_vertical >= 120, "l'elenco si scorre dalle carte (%d)" % shelf.scroll_vertical)
+	ok(c.deck == was, "scorrere non sposta carte")
+	await wait(0.6)
+	shelf.scroll_vertical = 0
+	await wait(0.2)
+	# Ricerca e colori
+	c.colour = "GREEN"
+	c._apply_filter()
+	ok(found.any(func(id): return c.views[id].visible) and order.all(func(id): return not c.views[id].visible or id.ends_with("GREEN")), "filtro per colore")
+	c.colour = ""
+	c.search.text = DB.cards()[found[0]].nome
+	c._apply_filter()
+	ok(c.views[found[0]].visible and order.filter(func(id): return c.views[id].visible).size() < 5, "ricerca per nome")
+	await wait(0.2)
+	await shot("ricerca")
+	c.search.text = ""
+	c._apply_filter()
+	# Limiti: mazzo pieno, carta mai trovata, copie possedute
+	var extra: String = found.filter(func(id): return s.spare(id, was) > 0 and s.owned[id] <= DB.max_copies(id)).front()
+	c._add(extra)
+	ok(c.deck.size() == 25, "a mazzo pieno non se ne aggiungono")
+	c._pick(was[0])
+	await wait(0.1)
+	await tap(c.minus_btn)
+	ok(c.deck.size() == 24 and c.save_btn.disabled, "con 24 non si salva")
+	c._pick(order.back())
+	ok(c.plus_btn.disabled, "carta mai trovata: Aggiungi spento")
+	c._add(order.back())
+	ok(c.deck.size() == 24, "una carta mai trovata non entra")
+	for id in found:
+		if s.spare(id, c.deck) == 0:
+			c._add(id)
+			break
+	ok(c.deck.size() == 24, "non piu' copie di quelle trovate")
+	c._pick(extra)
+	await wait(0.1)
+	await tap(c.plus_btn)
+	ok(c.deck.size() == 25 and extra in c.deck, "di nuovo 25")
+	await wait(0.3)
+	await shot("mazzo_pronto")
+	# Uscire con modifiche non salvate: si puo' annullare
+	main.screen.back()          # chiude l'elenco
+	await wait(0.5)
+	main.screen.back()
+	await wait(0.2)
+	ok(c.overlay.visible, "chiede se salvare")
+	main.screen.back()
+	await wait(0.2)
+	ok(main.screen.composer == c and not c.overlay.visible, "Annulla resta nell'editor")
 	await click("Salva")
 	ok(s.deck.size() == 25 and s.problem(s.deck) == "", "mazzo salvato")
 	# Duello: sconfitta, riprova, vittoria
@@ -160,6 +244,13 @@ func _go() -> void:
 	var d = main.screen
 	ok(d.story and d.foe_name == Story.stages()[0].name and int(d.duel.rules.tokens) == 10, "duello della Storia")
 	await shot("duello")
+	# La velocita' scelta resta anche nei duelli dopo e riaprendo il gioco
+	Settings.set_speed(1.0)
+	d._set_speed(1.0)
+	d._toggle_speed()
+	Settings.speed = 1.0
+	Settings.load_all()
+	ok(Settings.speed == 2.0, "velocita' salvata")
 	# Pausa a meta' duello: si riprende dallo stesso punto, anche riaprendo il gioco
 	Settings.confirm = false
 	d.speed = 4.0
@@ -184,6 +275,7 @@ func _go() -> void:
 	await click("Riprendi")
 	await wait(1.5)
 	d = main.screen
+	ok(d.speed == 2.0 and d.fx.speed == 2.0 and d.speed_btn.text == "Velocità x2", "il duello dopo parte a x2")
 	ok(JSON.stringify(main.screen.moves.slice(0, 4)) == JSON.stringify(JSON.parse_string(moves).slice(0, 4)) and d.duel.turn >= 1 and d.duel.watcher == d, "duello ripreso")
 	await shot("ripreso")
 	d.duel.aborted = true
@@ -223,6 +315,14 @@ func _go() -> void:
 	for k in s.owned.values():
 		total += k
 	ok(s.phase == "ladder" and s.step == 1 and total == 45 and s.deck.size() == 25, "cinque carte in piu', mazzo sempre da 25")
+	var again2 := Story.new()
+	ok(again2.restore() and again2.fresh.size() == 5, "dopo la vittoria sono nuove solo le ultime cinque, anche riaprendo")
+	await click("Il tuo mazzo")
+	await click("Aggiungi carte")
+	await wait(0.6)
+	c = main.screen.composer
+	ok(c.views.keys().all(func(id): return c.views[id].body.has_node("New") == (id in s.fresh)), "NEW sulle cinque della bustina")
+	await shot("nuove")
 	# Ultima sfida e finale
 	while s.step < 20:
 		s.win()

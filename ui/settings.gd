@@ -17,6 +17,9 @@ const LITE := {"nebula": "sfondo", "table": "sfondo", "card": "riflessi", "card_
 ## "Clicca e conferma": una mossa vale solo dopo averla confermata, fino ad allora si puo' annullare.
 static var confirm := true
 
+## Velocita' delle animazioni nei duelli: 1, 2 o 4. Si cambia durante il duello e resta per i prossimi.
+static var speed := 1.0
+
 static var _on := {}
 static var _shaders := {}      # nome -> [shader condiviso, codice pieno, codice leggero]
 
@@ -31,7 +34,14 @@ static func load_all() -> void:
 	for e in EFFECTS:
 		_on[e] = cfg.get_value("grafica", e, true) != false
 	confirm = cfg.get_value("gioco", "conferma", true) != false
+	var pace: Variant = cfg.get_value("gioco", "velocita", 1.0)
+	speed = float(pace) if pace in [1.0, 2.0, 4.0] else 1.0
 	_apply()
+
+
+static func set_speed(value: float) -> void:
+	speed = value
+	save("gioco", "velocita", value)
 
 
 static func set_confirm(value: bool) -> void:

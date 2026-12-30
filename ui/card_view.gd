@@ -319,6 +319,22 @@ func _gui_input(e: InputEvent) -> void:
 			drag_moved.emit(at)
 
 
+## La carta sta in un elenco: trascinandola si scorre l'elenco. Col dito ci pensa gia' ScrollContainer,
+## purche' la carta non si tenga il tocco per se'; col mouse va fatto a mano.
+func slides(scroll: ScrollContainer) -> void:
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	if Style.touch():
+		return
+	draggable = true
+	var last := {"y": INF}
+	drag_moved.connect(func(at: Vector2):
+		if last.y == INF:
+			last.y = press_at.y
+		scroll.scroll_vertical += int((last.y - at.y) / scroll.get_global_transform().get_scale().y)
+		last.y = at.y)
+	drag_dropped.connect(func(_at): last.y = INF)
+
+
 func _hold(id: int) -> void:
 	await get_tree().create_timer(HOLD_S).timeout
 	if id == press_id and press_at != Vector2.INF and not dragging and face:

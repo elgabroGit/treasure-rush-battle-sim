@@ -1,6 +1,6 @@
 # Modalità Storia
 
-File: [core/story.gd](../../core/story.gd) (regole e salvataggio), [data/story.json](../../data/story.json) (testi e mazzi), [ui/story.gd](../../ui/story.gd) (schermate). Si gioca solo contro il computer, senza account.
+File: [core/story.gd](../../core/story.gd) (regole e salvataggio), [data/story.json](../../data/story.json) (testi e mazzi), [ui/story.gd](../../ui/story.gd) (schermate), [ui/story_deck.gd](../../ui/story_deck.gd) (editor del mazzo). Si gioca solo contro il computer, senza account.
 
 ## Come funziona
 
@@ -18,7 +18,7 @@ flowchart LR
 
 La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `over`, `end`. `show_phase()` di `ui/story.gd` mostra la schermata giusta.
 
-- Il mazzo è sempre di **25 carte esatte**, scelte tra quelle possedute. `problem()` dice perché un mazzo non va bene.
+- Il mazzo è sempre di **25 carte esatte**, scelte tra quelle possedute. `problem()` dice perché un mazzo non va bene. Si prepara nello stesso editor della modalità libera: `story_deck.gd` estende `deck_editor.gd` e cambia solo le regole, cioè `limit()` (copie possedute), `room()` (25 carte) e il salvataggio.
 - **Chi perde ricomincia da capo**: carte e sfide vinte si perdono, le bustine sono nuove. Resta il record (`best`) e il numero di cacce (`tries`). Una patta si rigioca.
 - Le carte scartate nella prima scelta restano nella collezione.
 
@@ -28,11 +28,13 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 | Carta a sorpresa | Probabilità |
 |---|---|
-| Non Comune | 72% |
+| Non Comune | 73% |
 | Rara | 25% |
-| Segreta (le Bianche) | 3% |
+| Segreta (le Bianche) | 2%, solo dopo 11 vittorie |
 
-- A parità di rarità ogni carta ha la stessa probabilità. Le "Comune (2)" valgono doppio, perché esistono in doppia copia.
+- Le carte dell'ultima bustina hanno il bordo dorato e la linguetta "NEW" nell'editor (`fresh` nel salvataggio), fino alla vittoria dopo.
+- **Le Bianche escono solo per le ultime 10 sfide** (`SECRET_FROM`). Prima, al loro posto, arriva una Non Comune.
+- A parità di rarità ogni carta ha la stessa probabilità, con due eccezioni: le "Comune (2)" valgono doppio, perché esistono in doppia copia, e le 12 carte più forti nelle simulazioni (`STRONG_CARDS`) escono il 40% in meno.
 - Non escono carte di cui si hanno già tutte le copie giocabili.
 - Rodolfo e le Carte Vuoto non si trovano.
 - **Il contenuto si decide e si salva prima di aprire la bustina.** Chiudere il gioco non serve a cambiarlo.
@@ -58,9 +60,9 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 I primi 15 avversari usano i mazzi di base, con qualche carta cambiata. Gli ultimi 6 sono i boss, e solo gli ultimi tre hanno una o due Bianche.
 
-`slips` dice quanto spesso l'avversario si distrae e gioca una mossa a caso: dal 50% della prima sfida al 5% dei boss.
+`slips` dice quanto spesso l'avversario si distrae e gioca una mossa a caso: dal 55% della prima sfida al 15% dei boss.
 
-I mazzi sono stati tarati con un simulatore: un giocatore finto apre le bustine, compone il mazzo e affronta il computer. Un giocatore bravo vince circa il 95% dei duelli all'inizio, l'85% verso la quindicesima sfida, l'80% contro i primi boss e il 65% contro l'ultimo. Tutti di fila gli riescono circa una volta su 25.
+I mazzi sono stati tarati con un simulatore: un giocatore finto apre le bustine, compone il mazzo e affronta il computer. Un giocatore bravo vince circa il 95% dei duelli all'inizio, l'85% verso la quindicesima sfida, l'80% contro i primi boss e il 60% contro l'ultimo. Tutti di fila gli riescono circa una volta su 40. Cambiare le probabilità delle bustine sposta molto questi numeri: poi gli avversari vanno ritarati.
 
 ## Pausa a metà duello
 

@@ -33,6 +33,12 @@ func _initialize() -> void:
 func _packs() -> void:
 	var s := Story.new()
 	s.rng.seed = 7
+	s.step = 10
+	var early := 0
+	for i in 20000:
+		early += s.new_pack({}).filter(func(id): return id.ends_with("WHITE")).size()
+	ok(early == 0, "niente Bianche prima delle ultime 10 sfide")
+	s.step = 11
 	var n := 20000
 	var by := {}
 	var each := {}
@@ -47,25 +53,29 @@ func _packs() -> void:
 		if p.size() != 5 or set_.size() != 5:
 			wrong += 1
 	ok(wrong == 0, "cinque carte diverse in ogni bustina")
-	for r in [["Comune", 3.0], ["Non Comune", 1.72], ["Rara", 0.25], ["Segreta", 0.03]]:
+	for r in [["Comune", 3.0], ["Non Comune", 1.73], ["Rara", 0.25], ["Segreta", 0.02]]:
 		ok(absf(by[r[0]] / float(n) - r[1]) < 0.012, "%s: %.3f a bustina invece di %.2f" % [r[0], by[r[0]] / float(n), r[1]])
 	var all := DB.cards().keys().filter(func(id): return DB.cards()[id].colore != "VOID" and id != "30_RED")
 	ok(each.size() == all.size() and all.all(func(id): return each.has(id)), "escono tutte le carte, tranne Rodolfo e i Vuoto")
-	# A parita' di rarita' le carte escono con la stessa frequenza
+	# A parita' di rarita' le carte escono con la stessa frequenza, le piu' forti un po' meno
 	for r in ["Non Comune", "Rara", "Segreta"]:
-		var ids: Array = Story.pool(r).keys()
-		var mean: float = by[r] / float(ids.size())
+		var ids: Array = Story.pool(r).keys().filter(func(id): return not id in Story.STRONG_CARDS)
+		var strong: Array = Story.pool(r).keys().filter(func(id): return id in Story.STRONG_CARDS)
+		var mean := 0.0
+		for id in ids:
+			mean += each[id] / float(ids.size())
+		ok(strong.all(func(id): return each[id] > mean * 0.5 and each[id] < mean * 0.75), "%s: le carte forti escono un po' meno" % r)
 		ok(ids.all(func(id): return absf(each[id] - mean) < 5.0 * sqrt(mean)), "%s: nessuna carta favorita" % r)
 	# Con la collezione quasi piena non si superano mai le copie permesse
 	var have := {}
 	var packs := 0
-	while packs < 400:
+	while packs < 1500:
 		var p := s.new_pack(have)
 		packs += 1
 		for id in p:
 			have[id] = have.get(id, 0) + 1
 	ok(have.keys().all(func(id): return have[id] <= DB.max_copies(id)), "mai oltre le copie permesse")
-	ok(all.all(func(id): return have.get(id, 0) == DB.max_copies(id)), "prima o poi si trovano tutte")
+	ok(all.all(func(id): return have.get(id, 0) == DB.max_copies(id)), "prima o poi si trovano tutte: mancano %s" % [all.filter(func(id): return have.get(id, 0) < DB.max_copies(id))])
 
 func _run_story() -> void:
 	var decks := {}

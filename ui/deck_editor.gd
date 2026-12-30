@@ -27,6 +27,7 @@ var dirty := false
 var colour := ""
 var picked := ""           # la carta mostrata a sinistra
 var last_click := -TWICE_MS
+var used_look := Vector2(0.6, 0.6)   # grigio e luce di una carta gia' presa al massimo
 var views := {}            # id -> CardView nell'elenco completo
 var tiles := {}            # id -> {box, card, many, plus}: le carte del mazzo al centro
 
@@ -88,6 +89,39 @@ func _ready() -> void:
 	_apply_filter()
 	_layout()
 	_load_faces()
+
+
+# ---------------------------------------------------------------- regole (ui/story_deck.gd ha le sue)
+
+## Copie permesse di una carta. 0: non si puo' usare, nell'elenco e' oscurata.
+func limit(id: String) -> int:
+	return DB.max_copies(id)
+
+
+## Carte che entrano nel mazzo.
+func room() -> int:
+	return P.MAX_DECK
+
+
+func _listed(id: String) -> bool:
+	return DB.cards()[id].colore != "VOID"
+
+
+## Perche' non si puo' aggiungere un'altra copia.
+func _full(id: String) -> String:
+	return "Massimo %s." % DB.limit_text(id)
+
+
+func _status() -> String:
+	var n := deck.size()
+	var text := "%d carte: mazzo pronto" % n
+	if n < P.MIN_DECK:
+		text = "%d/%d carte: ne mancano %d per l'online" % [n, P.MIN_DECK, P.MIN_DECK - n]
+	return text + ("  (di base)" if base else ("  (da salvare)" if dirty else ""))
+
+
+func _can_save() -> bool:
+	return dirty
 
 
 # ---------------------------------------------------------------- spazi
@@ -291,15 +325,16 @@ func _list() -> void:
 	grid.alignment = FlowContainer.ALIGNMENT_CENTER
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 8)
-	_scroll(col, grid)
+	var shelf := _scroll(col, grid)
 	var how := Style.label("Clic: scegli   Doppio clic: aggiungi   Clic destro: togli   Tieni premuto: ingrandisci" if not Style.touch() else "Un tocco: scegli   Due tocchi: aggiungi   Tieni premuta: leggi", int(Style.px(15, 25)), Color(1, 1, 1, 0.7))
 	how.clip_text = true
 	col.add_child(how)
 	for id in DB.cards():
-		if DB.cards()[id].colore == "VOID":
+		if not _listed(id):
 			continue
 		var v := _card(id, Style.px(165, 240))
 		v.clicked.connect(_click.bind(id))
+		v.slides(shelf)
 		grid.add_child(v)
 		views[id] = v
 
@@ -320,15 +355,7 @@ func _drawer() -> void:
 func _bar() -> void:
 	bar.add_theme_constant_override("separation", 10)
 	add_child(bar)
-	menu_btn = _button(bar, "Mazzi", func(): show_menu(not menu_open))
-	menu_btn.icon = _bars()
-	menu_btn.add_theme_constant_override("h_separation", 12)
-	title.max_length = 40
-	title.placeholder_text = "Nome del mazzo"
-	title.custom_minimum_size.x = 240
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.text_changed.connect(func(_t): _touch(false))
-	bar.add_child(title)
+	_name_bar()
 	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	state.size_flags_vertical = Control.SIZE_FILL
 	state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -338,9 +365,27 @@ func _bar() -> void:
 	bar.add_child(state)
 	add_btn = _button(bar, "Aggiungi carte", func(): show_list(not adding))
 	add_btn.custom_minimum_size.x = Style.px(180, 260)
-	save_btn = _button(bar, "Salva", func(): await _save())
+	save_btn = _button(bar, "Salva", func(): await _save_pressed())
 	save_btn.custom_minimum_size.x = Style.px(110, 130)
 	_button(bar, "Altro", func(): more.visible = not more.visible).custom_minimum_size.x = Style.px(100, 130)
+
+
+## La parte sinistra della barra: i mazzi e il nome.
+func _name_bar() -> void:
+	menu_btn = _button(bar, "Mazzi", func(): show_menu(not menu_open))
+	menu_btn.icon = _bars()
+	menu_btn.add_theme_constant_override("h_separation", 12)
+	title.max_length = 40
+	title.placeholder_text = "Nome del mazzo"
+	title.custom_minimum_size.x = 240
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_changed.connect(func(_t): _touch(false))
+	bar.add_child(title)
+
+
+## I comandi nella finestrella "Altro".
+func _extras() -> Array:
+	return [["Duplica", func(): await _duplicate()], ["Copia codice", _export], ["Elimina", func(): await _delete()]]
 
 
 ## Statistiche e comandi usati di rado. Un clic fuori la chiude.
@@ -365,13 +410,14 @@ func _more() -> void:
 	col.add_child(stats)
 	var row := _line(col)
 	var h := Style.px(46, 80)
-	for b in [["Duplica", func(): await _duplicate()], ["Copia codice", _export], ["Elimina", func(): await _delete()]]:
+	for b in _extras():
 		var btn := _button(row, b[0], func():
 			more.hide()
 			b[1].call())
 		btn.custom_minimum_size.y = h
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		delete_btn = btn
+		if b[0] == "Elimina":
+			delete_btn = btn
 
 
 func _button(to: Control, text: String, action: Callable) -> Button:
@@ -399,13 +445,14 @@ func _line(col: Control) -> HBoxContainer:
 	return row
 
 
-func _scroll(col: Control, child: Control) -> void:
+func _scroll(col: Control, child: Control) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)
 	col.add_child(s)
+	return s
 
 
 ## Le tre righe del pulsante "Mazzi": il carattere del gioco non ha quel simbolo.
@@ -461,16 +508,21 @@ func _pick(id: String) -> void:
 func _count() -> void:
 	if picked != "":
 		var n := deck.count(picked)
-		preview_many.text = "%d / %d nel mazzo" % [n, DB.max_copies(picked)]
+		preview_many.text = "%d / %d nel mazzo" % [n, limit(picked)] if limit(picked) > 0 else "Non ancora trovata"
 		minus_btn.disabled = n == 0
-		plus_btn.disabled = n >= DB.max_copies(picked)
+		plus_btn.disabled = n >= limit(picked)
+
+
+## Bordo di una carta che non e' quella scelta: nell'elenco o tra quelle del mazzo.
+func _rim(id: String, in_list: bool) -> Color:
+	return Style.GOLD if in_list and id in deck else Color.TRANSPARENT
 
 
 func _outline(id: String) -> void:
 	if views.has(id):
-		views[id].outline(Color.WHITE if id == picked else (Style.GOLD if id in deck else Color.TRANSPARENT), 5 if id == picked else 3)
+		views[id].outline(Color.WHITE if id == picked else _rim(id, true), 5 if id == picked else 3)
 	if tiles.has(id):
-		tiles[id].card.outline(Color.WHITE if id == picked and not Style.touch() else Color.TRANSPARENT, 4)
+		tiles[id].card.outline(Color.WHITE if id == picked and not Style.touch() else _rim(id, false), 4)
 
 
 ## Clic nell'elenco: il primo sceglie la carta, il secondo subito dopo la aggiunge.
@@ -491,6 +543,8 @@ func _apply_filter() -> void:
 	var ids := views.keys()
 	var key: String = ["costo", "valore", "nome"][sorting.selected]
 	ids.sort_custom(func(a, b):
+		if (limit(a) > 0) != (limit(b) > 0):   # quelle che non si possono usare vanno in fondo
+			return limit(a) > 0
 		var x = DB.cards()[a][key]
 		var y = DB.cards()[b][key]
 		return x < y if x != y else a < b)
@@ -503,10 +557,10 @@ func _apply_filter() -> void:
 
 
 func _add(id: String) -> void:
-	if deck.count(id) >= DB.max_copies(id):
-		_say("Massimo %s." % DB.limit_text(id), true)
-	elif deck.size() >= P.MAX_DECK:
-		_say("Un mazzo può avere al massimo %d carte." % P.MAX_DECK, true)
+	if deck.count(id) >= limit(id):
+		_say(_full(id), true)
+	elif deck.size() >= room():
+		_say("Un mazzo può avere al massimo %d carte." % room(), true)
 	else:
 		deck.append(id)
 		Audio.play("card_place")
@@ -540,27 +594,25 @@ func _refresh() -> void:
 	var many := DB.over_limit(deck)
 	if many != "":
 		state.text = "%d carte, troppe copie: massimo %s" % [n, many]
-	elif n < P.MIN_DECK:
-		state.text = "%d/%d carte: ne mancano %d per l'online" % [n, P.MIN_DECK, P.MIN_DECK - n]
 	else:
-		state.text = "%d carte: mazzo pronto" % n
+		state.text = _status()
 	state.add_theme_color_override("font_color", RED if many != "" else (Style.GOLD if n < P.MIN_DECK else Color("7df09a")))
-	if base:
-		state.text += "  (di base)"
-	elif dirty:
-		state.text += "  (da salvare)"
 	state.tooltip_text = state.text
-	save_btn.disabled = not dirty
-	delete_btn.disabled = current == ""
+	save_btn.disabled = not _can_save()
+	if delete_btn != null:
+		delete_btn.disabled = current == ""
 	stats.update(deck)
 	var seen := {}
 	for id in deck:
 		seen[id] = seen.get(id, 0) + 1
 	for id in views:
 		var k: int = seen.get(id, 0)
-		var top := DB.max_copies(id)
-		views[id].show_tag("%d / %d" % [k, top] if k > 0 else "")
-		views[id].set_look(0.6 if k >= top else 0.0, 0.6 if k >= top else 1.0)
+		var top := limit(id)
+		views[id].show_tag("%d / %d" % [k, top] if k > 0 or (top > 0 and top < DB.max_copies(id)) else "")
+		if top == 0:
+			views[id].set_look(0.9, 0.28)
+		else:
+			views[id].set_look(used_look.x if k >= top else 0.0, used_look.y if k >= top else 1.0)
 	_refresh_deck(seen)
 	for id in views:
 		_outline(id)
@@ -588,8 +640,8 @@ func _refresh_deck(seen: Dictionary) -> void:
 		var t: Dictionary = tiles[id]
 		deck_grid.move_child(t.box, i)
 		t.many.text = "x%d" % seen[id]
-		t.many.add_theme_color_override("font_color", RED if seen[id] > DB.max_copies(id) else Style.GOLD)
-		t.plus.disabled = seen[id] >= DB.max_copies(id)
+		t.many.add_theme_color_override("font_color", RED if seen[id] > limit(id) else Style.GOLD)
+		t.plus.disabled = seen[id] >= limit(id)
 
 
 func _tile(id: String) -> Dictionary:
@@ -603,6 +655,7 @@ func _tile(id: String) -> Dictionary:
 		_pick(id)
 		if Style.touch():
 			_zoom(id, v))
+	v.slides(deck_scroll)
 	box.add_child(v)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -736,6 +789,10 @@ func _save() -> bool:
 	_refresh()
 	_say("Mazzo \"%s\" salvato." % n)
 	return true
+
+
+func _save_pressed() -> void:
+	await _save()
 
 
 func _delete() -> void:

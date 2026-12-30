@@ -61,7 +61,7 @@ Al centro le carte del mazzo, a sinistra la carta scelta. Il resto è a scompars
 
 ### `options.gd` e `settings.gd`: le opzioni
 
-`options.gd` è la finestra, `settings.gd` i valori. Tutto si applica e si salva subito, senza un tasto "Conferma". La stessa finestra si apre dal menu e a duello in corso.
+`options.gd` è la finestra, `settings.gd` i valori. Tutto si applica e si salva subito, senza un tasto "Conferma". In `settings.gd` sta anche la velocità dei duelli, che si cambia durante la partita e resta per le prossime. La stessa finestra si apre dal menu e a duello in corso.
 
 ### `rules.gd`: come si gioca
 

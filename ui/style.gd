@@ -86,6 +86,12 @@ static func theme() -> Theme:
 		t.set_constant("scroll_deadzone", "ScrollContainer", 12)
 		t.set_icon("grabber", "HSlider", _knob())
 		t.set_icon("grabber_highlight", "HSlider", _knob())
+	# Barra di scorrimento abbastanza larga da prenderla col mouse e col dito
+	var rail := box(Color(1, 1, 1, 0.07), Color.TRANSPARENT, 0, 6)
+	rail.set_content_margin_all(px(6, 15))
+	t.set_stylebox("scroll", "VScrollBar", rail)
+	for look in [["grabber", 0.55], ["grabber_highlight", 0.8], ["grabber_pressed", 1.0]]:
+		t.set_stylebox(look[0], "VScrollBar", box(Color(CYAN, look[1]), Color.TRANSPARENT, 0, 6))
 	for type in ["Button", "OptionButton"]:
 		t.set_stylebox("normal", type, box(Color(0.07, 0.08, 0.19, 0.92), Color(CYAN, 0.45), 2, 10))
 		t.set_stylebox("hover", type, box(Color(0.12, 0.13, 0.30, 0.95), GOLD, 2, 10, 10))

@@ -8,6 +8,7 @@ const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const StoryDeck := preload("res://ui/story_deck.gd")
 const Fx := preload("res://ui/fx.gd")
 const Playlist := preload("res://ui/playlist.gd")
 const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
@@ -18,8 +19,7 @@ var story := Story.new()
 var page: Control             # la schermata di adesso
 var fx: Fx
 var draft: Array = []         # posti scelti tra le carte delle bustine
-var trial: Array = []         # mazzo che si sta componendo
-var composing := false
+var composer: StoryDeck       # l'editor del mazzo, se e' aperto
 
 
 func _init() -> void:
@@ -56,17 +56,30 @@ func show_phase() -> void:
 
 ## Tasto Indietro di Android.
 func back() -> void:
-	if composing:
-		_show_ladder()
+	if composer != null:
+		for c in composer.get_children():
+			if c is Inspector:
+				c.close()
+				return
+		if composer.overlay.visible:
+			composer.chosen.emit(2)   # Annulla
+		elif not composer.back():
+			composer._quit()
 	else:
 		main.show_menu()
+
+
+## Lo schermo del telefono ha cambiato misura: l'editor si riadatta.
+func fit() -> void:
+	if composer != null:
+		composer.fit()
 
 
 # ---------------------------------------------------------------- pezzi comuni
 
 func _new_page(title: String, music := "story_map") -> void:
 	Audio.music(Playlist.or_else(music, "menu"))
-	composing = false
+	composer = null
 	if page != null:   # mai free(): puo' contenere il pulsante appena premuto
 		page.hide()
 		page.queue_free()
@@ -424,9 +437,7 @@ func _show_ladder() -> void:
 	var x := 1370.0
 	var paused := not story.duel.is_empty()
 	_button("Riprendi" if paused else "Combatti", Rect2(x, 350, 490, 150), func(): main.start_story_duel(story), true).add_theme_font_size_override("font_size", 64)
-	_button("Il tuo mazzo", Rect2(x, 530, 490, 100), func():
-		trial = story.deck.duplicate()
-		_show_composer()).disabled = paused
+	_button("Il tuo mazzo", Rect2(x, 530, 490, 100), _show_composer).disabled = paused
 	_button("Torna al menu", Rect2(x, 655, 490, 100), main.show_menu)
 	_button("Ricomincia la storia", Rect2(x, 780, 490, 100), _restart)
 	var total := 0
@@ -462,79 +473,14 @@ func _show_over() -> void:
 # ---------------------------------------------------------------- mazzo
 
 func _show_composer() -> void:
-	_new_page("Il tuo mazzo")
-	composing = true
-	_text("Tocca una carta per spostarla, tienila premuta per leggerla." if Style.touch() else "Clicca una carta per spostarla, tieni premuto per leggerla.",
-		int(Style.px(24, 28)), Rect2(60, 108, 1800, 44), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var count := _text("", 34, Rect2(60, 156, 880, 50), Style.GOLD)
-	var out := _text("", 34, Rect2(980, 156, 880, 50), Style.CYAN)
-	var flows := [_shelf(60, Style.GOLD), _shelf(980, Style.CYAN)]
-	var save := _button("Salva il mazzo", Rect2(1360, 975, 500, 90), func():
-		if story.set_deck(trial):
-			_show_ladder(), true)
-	_button("Annulla", Rect2(60, 975, 300, 90), _show_ladder)
-	var why := _text("", int(Style.px(26, 30)), Rect2(390, 975, 940, 90), Color("ff9f6b"))
-	why.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var fill := {}   # la lambda deve poter richiamare se stessa
-	fill.go = func():
-		var ids: Array = story.owned.keys()
-		ids.sort_custom(_before)
-		var left := 0
-		for side in 2:
-			for c in flows[side].get_children():
-				c.hide()
-				c.queue_free()
-			for id in ids:
-				var many: int = trial.count(id) if side == 0 else story.spare(id, trial)
-				if many <= 0:
-					continue
-				if side == 1:
-					left += many
-				var v := _card(id, Style.px(156, 196))
-				v.set_meta("side", side)
-				if many > 1:
-					var l := Style.label("×%d" % many, int(Style.px(34, 44)), Style.GOLD)
-					l.position = Vector2(v.size.x - Style.px(52, 66), 2)
-					v.body.add_child(l)
-				v.clicked.connect(func():
-					if side == 0:
-						trial.erase(id)
-					elif trial.size() >= Story.DECK_SIZE:
-						why.text = "Il mazzo è pieno: prima togli una carta."
-						Audio.play("ui_click")
-						return
-					elif trial.count(id) >= DB.max_copies(id):
-						why.text = "Hai già tutte le copie permesse di questa carta."
-						Audio.play("ui_click")
-						return
-					else:
-						trial.append(id)
-					Audio.play("card_place", "ui_click")
-					fill.go.call())
-				flows[side].add_child(v)
-		count.text = "Nel mazzo: %d/%d" % [trial.size(), Story.DECK_SIZE]
-		out.text = "Fuori dal mazzo: %d" % left
-		why.text = story.problem(trial)
-		save.disabled = why.text != ""
-	fill.go.call()
-
-
-func _shelf(x: float, c: Color) -> HFlowContainer:
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", Style.box(Style.INK, Color(c, 0.45), 2, 12))
-	box.position = Vector2(x, 208)
-	box.size = Vector2(880, 745)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var flow := HFlowContainer.new()
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 12)
-	flow.add_theme_constant_override("v_separation", 12)
-	scroll.add_child(flow)
-	box.add_child(scroll)
-	page.add_child(box)
-	return flow
+	_new_page("")
+	composer = StoryDeck.new()
+	composer.story = story
+	composer.color = Color.TRANSPARENT
+	composer.size = Style.SIZE
+	composer.closed.connect(func(_last): _show_ladder())
+	page.add_child(composer)
+	composer.material = null   # lo sfondo c'e' gia'
 
 
 # ---------------------------------------------------------------- finale
