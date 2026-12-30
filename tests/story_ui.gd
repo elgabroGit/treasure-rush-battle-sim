@@ -248,10 +248,11 @@ func _go() -> void:
 	var d = main.screen
 	ok(d.story and d.foe_name == Story.stages()[0].name and int(d.duel.rules.tokens) == 10, "duello della Storia")
 	await shot("duello")
-	for pos in [-2, 2]:
-		d.duel.marker = pos
-		d._pick_mood(d.theme_song)
-		ok(d.mood == "story_battle_a", "niente musica di tensione nella Storia (%d)" % pos)
+	# Si perde a -3: tensione da -2, e resta finche' non si torna al centro. Mai quella di quasi vittoria.
+	for pair in [[-1, "story_battle_a"], [-2, "losing"], [-1, "losing"], [0, "story_battle_a"], [-2, "losing"], [1, "story_battle_a"], [2, "story_battle_a"]]:
+		d.duel.marker = pair[0]
+		d._pick_mood(d.mood)
+		ok(d.mood == pair[1], "musica a %d: %s" % [pair[0], d.mood])
 	d.duel.marker = 0
 	# La velocita' scelta resta anche nei duelli dopo e riaprendo il gioco
 	Settings.set_speed(1.0)
@@ -349,7 +350,7 @@ func _go() -> void:
 	await wait(1.0)
 	ok(int(main.screen.duel.rules.tokens) == 30, "30 Token all'ultima sfida")
 	var song: String = load("res://ui/audio.gd").me.now
-	main.screen.duel.marker = -9
+	main.screen.duel.marker = -8
 	main.screen._pick_mood("story_final")
 	ok(song == "Story_FinalBoss" and main.screen.mood == "story_final", "il boss finale tiene la sua musica: " + song)
 	main.screen.duel.marker = 0

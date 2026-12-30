@@ -86,6 +86,16 @@ static func duel_group(marker: int, goal: int, now := "battle", base := "battle"
 	return base if active(now).is_empty() else now
 
 
+## Nella Storia ogni sfida ha la sua musica (base). La tensione parte solo quando manca un passo alla sconfitta,
+## e resta finche' il segnalino non torna almeno al centro.
+static func story_group(marker: int, goal: int, now: String, base: String) -> String:
+	if marker <= 1 - goal:
+		now = "losing"
+	elif marker >= 0:
+		now = base
+	return base if active(now).is_empty() else now
+
+
 ## Il momento "group", o "other" se le sue canzoni sono tutte spente.
 static func or_else(group: String, other: String) -> String:
 	return other if active(group).is_empty() else group

@@ -191,9 +191,9 @@ func _run_story(foe: AI) -> void:
 		_finish(duel.winner)
 
 
-## Nella Storia ogni sfida tiene la sua musica: niente "stai per vincere/perdere".
 func _pick_mood(now: String) -> void:
-	mood = theme_song if story else Playlist.duel_group(duel.marker, int(duel.rules.goal), now, theme_song)
+	var pick := Playlist.story_group if story else Playlist.duel_group
+	mood = pick.call(duel.marker, int(duel.rules.goal), now, theme_song)
 
 
 func _start_online() -> void:
