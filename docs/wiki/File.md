@@ -57,6 +57,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `story.gd` | Schermate della Storia | [Storia](Storia.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
+| `discard_view.gd` | Elenco degli scarti di un giocatore | [Schermate](Schermate.md) |
 | `card_picker.gd` | Scelta di una carta da aggiungere in debug | [Schermate](Schermate.md) |
 | `stepper.gd` | Numero con - e + | [Schermate](Schermate.md) |
 | `options.gd` | Finestra delle Opzioni | [Schermate](Schermate.md) |

@@ -76,6 +76,7 @@ Da ricordare:
 
 Passa il mouse su una carta per leggerla in grande. Sul telefono tienila premuta,
 poi tocca per tornare indietro.
+Clicca (o tocca) gli scarti, tuoi o avversari, per vedere quali carte ci sono.
 Una carta è giocata solo quando premi "Conferma": prima puoi annullare. Se
 preferisci giocare con un clic solo, spegni "Clicca e conferma" nelle Opzioni.
 Sul telefono tocca "Registro", in alto a sinistra, per vedere cosa è successo.

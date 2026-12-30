@@ -25,7 +25,7 @@ flowchart TB
 | `play_ui.gd` | Una partita completa attraverso lo schermo |
 | `hover_ui.gd` | Due partite col mouse che passa di continuo sulle carte |
 | `drag_ui.gd` | Trascinamenti, e gli stessi col tocco |
-| `dolphin_ui.gd` | Riordino delle carte e scelta dello slot sul tavolo |
+| `dolphin_ui.gd` | Riordino delle carte, scelta dello slot sul tavolo, elenco degli scarti |
 | `attacks_ui.gd` | Fotografa i quattro livelli di attacco |
 | `deck_ui.gd` | Editor dei mazzi e codici |
 | `expert_ui.gd` | Opzioni, Modalità esperto, debug, vista 3D |

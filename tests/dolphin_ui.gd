@@ -1,4 +1,4 @@
-## Prova il riordino del Delfino con clic veri sul tavolo.
+## Prova con clic veri sul tavolo: riordino del Delfino, scelta dello slot, elenco degli scarti.
 ## godot --path . --audio-driver Dummy --script res://tests/dolphin_ui.gd -- <cartella output>
 extends SceneTree
 
@@ -35,11 +35,10 @@ func ok(c: bool, what: String) -> void:
 		print("FALLITO: ", what)
 
 func _initialize() -> void:
-	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(1920, 1080)
+	await preload("res://tests/window.gd").fit(root, Vector2i(1600, 900))
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
 	root.unfocusable = true  # le altre finestre di prova non le rubano i clic
-	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
+	load("res://ui/main.gd").profile = "user://online_test_tavolo_%d.cfg" % OS.get_process_id()  # tutto suo: la prova accende la vista 3D
 	load("res://ui/settings.gd").file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
 	load("res://ui/updater.gd").source = "no"
 	var main = load("res://ui/main.tscn").instantiate()
@@ -124,5 +123,47 @@ func _initialize() -> void:
 	await press(s, "Avversario a sinistra")
 	ok(s.duel.next_blocked == [[1, 0]], "dai pulsanti: %s" % [s.duel.next_blocked])
 	ok(s._slot_name(s._from_my_side("Slot 1 avversario (occupato)")) == "Tuo a destra (occupato)", "la scelta avversaria vista da qui")
+	# Scarti: un clic li elenca, i miei e i suoi, anche in 3D. I mazzi non si aprono.
+	for x in [[0, ["06_BLUE", "28_GREEN", "28_GREEN"]], [1, ["12_RED"] ]]:
+		for id in x[1]:
+			s.duel.sides[x[0]].discard.append(Card.new(id, DB.cards()[id], x[0]))
+	for i in 20:
+		s.duel.sides[0].deck.append(Card.new("09_RED", DB.cards()["09_RED"], 0))
+	for deep in [false, true]:
+		s.set_view(deep)
+		s._refresh()
+		await create_timer(0.5).timeout
+		for p in 2:
+			await click(s._at(s.lay.deck[p]))
+			ok(not is_instance_valid(s.heap_view), "il mazzo non si apre")
+			await click(s._at(s.lay.pile[p]))
+			ok(is_instance_valid(s.heap_view), "scarti aperti %s %s" % [p, deep])
+			if not is_instance_valid(s.heap_view):
+				continue
+			var want: Array = ["28_GREEN", "28_GREEN", "06_BLUE"] if p == 0 else ["12_RED"]
+			ok(s.heap_view.who == p and s.heap_view.ids == want, "scarti giusti: %s" % [s.heap_view.ids])
+			await shot("scarti%d%s" % [p, "_3d" if deep else ""])
+			if p == 0 and not deep:   # carta in grande, poi una carta in piu' mentre e' aperta
+				await click(s.heap_view.flow.get_child(0).get_global_rect().get_center())
+				var big = s.heap_view.get_children().filter(func(n): return n is ColorRect)
+				ok(big.size() == 1, "carta in grande")
+				await click(Vector2(900, 1000))
+				ok(s.heap_view.get_children().filter(func(n): return n is ColorRect).is_empty(), "carta richiusa")
+				s.duel.sides[0].discard.append(Card.new("12_RED", DB.cards()["12_RED"], 0))
+				s._refresh()
+				ok(s.heap_view.ids[0] == "12_RED" and s.heap_view.ids.size() == 4, "elenco aggiornato")
+				s.duel.sides[0].discard.pop_back()
+				s._refresh()
+				await process_frame
+			for b in s.heap_view.find_children("*", "Button", true, false):
+				if b.text == "Chiudi":
+					await click(b.get_global_rect().get_center())
+			ok(not is_instance_valid(s.heap_view), "scarti chiusi")
+		await shot("tavolo_scarti%s" % ("_3d" if deep else ""))
+	s.duel.sides[1].discard.clear()
+	s._refresh()
+	await click(s._at(s.lay.pile[1]))
+	ok(is_instance_valid(s.heap_view) and "nessuna carta" in s.heap_view.head.text, "scarti vuoti")
 	print("OK" if bad == 0 else "FALLITO", " delfino")
+	DirAccess.remove_absolute(load("res://ui/main.gd").profile)
 	quit(bad)

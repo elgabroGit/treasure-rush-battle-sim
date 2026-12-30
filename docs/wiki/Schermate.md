@@ -79,6 +79,12 @@ Bustine, scelta delle carte, scala delle sfide e finale. Ha una pagina sua: [Mod
 
 Sbirciare, cambiare Token e segnalino, aggiungere carte. Le modifiche sono permesse solo mentre stai posizionando: in quel momento il motore è fermo ad aspettarti. Dopo ogni modifica i totali attesi vengono ricalcolati, altrimenti i [controlli](Controlli.md) darebbero un falso allarme.
 
+### `discard_view.gd`: gli scarti
+
+Un clic sugli scarti, tuoi o avversari, elenca le carte dalla più recente; un clic su una carta la mostra in grande. I mazzi non si aprono, perché il loro contenuto è segreto. Gli scarti invece sono pubblici e il server li manda già a entrambi.
+
+I mazzetti sul tavolo si ridisegnano a ogni mossa. Per non perdere un clic a metà, a riceverlo sono due aree fisse (`_make_heap()` in `duel_screen.gd`). Se gli scarti cambiano con la finestra aperta, l'elenco si aggiorna.
+
 ## I mattoni comuni
 
 | File | Compito |

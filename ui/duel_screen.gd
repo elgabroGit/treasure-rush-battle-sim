@@ -21,6 +21,7 @@ const Playlist := preload("res://ui/playlist.gd")
 const TokenBar := preload("res://ui/token_bar.gd")
 const P := preload("res://net/protocol.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const DiscardView := preload("res://ui/discard_view.gd")
 const Table3D := preload("res://ui/table3d.gd")
 const DebugPanel := preload("res://ui/debug_panel.gd")
 const Checker := preload("res://core/checker.gd")
@@ -68,6 +69,8 @@ var motes: CPUParticles2D        # pulviscolo dorato quando stai vincendo
 var stage := Control.new()         # tutto cio' che trema
 var cards := Control.new()
 var piles := Control.new()
+var heaps: Array = []        # aree cliccabili sopra gli scarti: fisse, mentre i mazzetti si rifanno a ogni mossa
+var heap_view: DiscardView   # l'elenco degli scarti, se aperto
 var fx := Fx.new()
 var flow := Flow.new()             # frecce del verso degli scontri
 var track: ColorRect
@@ -321,6 +324,8 @@ func _static_ui() -> void:
 	for n in [piles, cards]:
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(n)
+	for p in 2:
+		_make_heap(p)
 	for n in [fan, hand]:
 		n.size = Vector2(1920, 1080)
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -571,6 +576,7 @@ func _arrange_view() -> void:
 	flow.place([MID - SLOT_GAP, MID, MID + SLOT_GAP], lay.row, lay.track)
 	for p in 2:
 		token_bars[p].position = Vector2(lay.bar.x, lay.row[p] + lay.bar.y)
+		heaps[p].position = lay.pile[p] - Vector2(heaps[p].size.x / 2.0, Style.px(72, 86))
 		token_bars[p].scale = Vector2.ONE * (1.3 if Style.touch() and not three else 1.0)
 		for i in 3:
 			slot_views[p][i][0].position = _slot_pos(p, i) - slot_views[p][i][0].size / 2.0
@@ -1641,6 +1647,8 @@ func _update_piles() -> void:
 		_pile(lay.deck[p], s.deck.size(), "Mazzo", null, Style.CYAN if p == 0 else Style.PINK)
 		_pile(lay.deck[p] + Vector2(Style.px(112, 132), 0), s.voids.size(), "Vuoto", null, Style.VOID)
 		_pile(lay.pile[p], s.discard.size(), "Scarti", s.discard.back() if not s.discard.is_empty() else null, Color.WHITE)
+	if is_instance_valid(heap_view) and not heap_view.is_queued_for_deletion():
+		heap_view.fill(duel.sides[heap_view.who].discard)
 	var n: int = duel.sides[1].hand.size()
 	for i in n:
 		var off := i - (n - 1) / 2.0
@@ -1658,17 +1666,42 @@ func _update_piles() -> void:
 		fan_home.add_child(v)
 
 
+## Gli scarti sono pubblici: un clic mostra quali carte ci sono. I mazzi no, quindi non si cliccano.
+func _make_heap(p: int) -> void:
+	var b := Button.new()
+	b.size = Vector2(Style.px(112, 132), Style.px(168, 200))
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	if not Style.touch():
+		b.add_theme_stylebox_override("hover", Style.box(Color.TRANSPARENT, GOLD, 2, 10))
+	b.mouse_entered.connect(func():
+		if not duel.sides[p].discard.is_empty():
+			_show_zoom(duel.sides[p].discard.back().id))
+	b.pressed.connect(func(): _open_heap(p))
+	stage.add_child(b)
+	heaps.append(b)
+
+
+func _open_heap(p: int) -> void:
+	if is_instance_valid(heap_view) and not heap_view.is_queued_for_deletion():
+		return
+	Audio.play("ui_click")
+	heap_view = DiscardView.new(p)
+	add_child(heap_view)
+	heap_view.fill(duel.sides[p].discard)
+
+
 func _pile(at: Vector2, n: int, text: String, top, accent: Color) -> void:
 	for k in mini(3, ceili(n / 8.0)):
 		var v := CardView.new(Style.px(92, 112))
 		if top != null:
 			v.show_face(top.id)
 			v.set_look(0.5, 0.75)
-			v.hovered.connect(_show_zoom.bind(top.id))
-			v.inspected.connect(func(): _read(top.id))
 		else:
 			v.show_back(accent)
-			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE   # agli scarti pensano le aree di _make_heap
 		v.place(at - Vector2(k, k) * 4.0, 1.0)
 		piles.add_child(v)
 	var l := Style.label("%s %d" % [text, n], int(Style.px(16, 22)), accent.lightened(0.4))
