@@ -1,0 +1,221 @@
+## Pannello amministratore: accesso, modifiche, prova di una sfida, "solo qui" e pubblicazione per tutti.
+## Serve il servizio degli account in locale con ADMIN_HASH di prova (vedi deploy/test.sh).
+## godot --path . --script res://tests/admin_ui.gd -- --account=http://127.0.0.1:8793/api [--touch] [cartella schermate]
+extends SceneTree
+
+const Style := preload("res://ui/style.gd")
+const DB := preload("res://core/card_db.gd")
+const Story := preload("res://core/story.gd")
+const Settings := preload("res://ui/settings.gd")
+const Tuning := preload("res://net/tuning.gd")
+const Admin := preload("res://ui/admin.gd")
+var bad := 0
+var shots := ""
+var main
+
+
+func _initialize() -> void:
+	root.unfocusable = true
+	for a in OS.get_cmdline_user_args():
+		if not a.begins_with("--"):
+			shots = a
+	_run()
+
+
+func ok(good: bool, what: String) -> void:
+	print(("OK       " if good else "FALLITO  ") + what)
+	if not good:
+		bad += 1
+
+
+func until(cond: Callable, secs := 12.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not cond.call():
+		if Time.get_ticks_msec() - t0 > secs * 1000:
+			return false
+		await process_frame
+	return true
+
+
+func shot(name: String) -> void:
+	if shots != "":
+		await create_timer(0.4).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s%s.png" % [shots, "touch_" if Style.touch() else "pc_", name])
+
+
+func button(text: String) -> Button:
+	var found: Button = null   # l'ultimo: le finestre aperte dopo stanno sopra
+	for b in main.find_children("*", "Button", true, false):
+		if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			found = b
+	return found
+
+
+func press(text: String) -> void:
+	if await until(func(): return button(text) != null):
+		button(text).pressed.emit()
+		await process_frame
+		await process_frame
+	else:
+		ok(false, "manca il pulsante " + text)
+
+
+func shows(text: String, secs := 12.0) -> bool:
+	return await until(func(): return main.find_children("*", "Label", true, false).any(func(l): return text in l.text and l.is_visible_in_tree()), secs)
+
+
+func write(text: String) -> void:
+	for f in main.screen.find_children("*", "LineEdit", true, false):
+		if f.secret and f.is_visible_in_tree():
+			f.text = text
+
+
+## Tutto cio' che si vede deve stare dentro la finestra (gli elenchi scorrono, quindi non contano).
+func inside(where: String) -> void:
+	var out := []
+	for b in main.screen.find_children("*", "Button", true, false):
+		if not b.is_visible_in_tree():
+			continue
+		var p: Node = b.get_parent()
+		while p != null and not p is ScrollContainer:
+			p = p.get_parent()
+		if p == null and not Rect2(-Style.margin.x, -Style.margin.y, 1920 + 2 * Style.margin.x, 1080 + 2 * Style.margin.y).grow(1).encloses(b.get_global_rect()):
+			out.append(b.text)
+	ok(out.is_empty(), "tutto dentro la finestra: %s %s" % [where, out])
+
+
+func _run() -> void:
+	var who := "touch" if Style.touch() else "pc"
+	var dir := "user://prova_admin_%s" % who
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DB.user_file = dir + "/mazzi.json"
+	Story.file = dir + "/storia.json"
+	Settings.file = dir + "/impostazioni.cfg"
+	Tuning.folder = dir
+	load("res://net/account.gd").file = dir + "/account.cfg"
+	load("res://net/story_sync.gd").file = dir + "/sync.cfg"
+	load("res://ui/updater.gd").source = "no"
+	Admin.salt = "00112233445566778899aabbccddeeff"
+	Admin.mark = Admin.stamp("gioco-prova")
+	load("res://ui/main.gd").profile = dir + "/profilo.cfg"
+	main = load("res://ui/main.tscn").instantiate()
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 740 if Style.touch() else 900))
+	root.add_child(main)
+	await process_frame
+	main.show_menu()
+	await create_timer(0.5).timeout
+
+	# si entra dalle Opzioni
+	await press("Opzioni")
+	await shot("opzioni")
+	await press("Amministratore")
+	ok(main.screen is Admin, "dalle Opzioni si apre il pannello")
+	ok(button("Spegni tutti gli effetti") == null, "la finestra Opzioni si chiude")
+	ok(button("Entra") != null and button("Usa solo qui") == null, "prima serve la password")
+	write("sbagliata")
+	await press("Entra")
+	ok(await shows("Password sbagliata"), "password sbagliata rifiutata")
+	await shot("accesso")
+	write("gioco-prova")
+	await press("Entra")
+	ok(await until(func(): return button("Usa solo qui") != null), "la password del gioco apre il pannello")
+	ok(main.admin.token == "", "ma non da' la chiave del server")
+
+	# sfide
+	await shot("sfide")
+	inside("sfide")
+	var a = main.screen
+	a.steppers.goal.step(1)
+	a.steppers.tokens.step(1)
+	ok(Story.stages()[0].goal == int(Story.data().stages[0].goal) + 1 and Story.rules(0).tokens == 11, "passi e Token cambiati")
+	a.steppers.tokens.step(-1)
+	ok(not a.state.draft.stages["0"].has("tokens"), "tornato normale: non resta segnato")
+	ok(await shows("modifiche non ancora attive"), "avviso: non ancora attive")
+	a.state.stage = 4
+	a._open(0)
+	a.steppers.foe_tokens.step(1)
+	await process_frame
+	await press("Prova questa sfida")
+	await create_timer(0.6).timeout
+	ok(main.screen.get("decks") != null and main.screen.rules.has("foe_tokens"), "si gioca la sfida 5 modificata")
+	ok(not FileAccess.file_exists(Story.file), "nessuna Storia salvata")
+	ok(Story.tuning.stages.is_empty(), "fuori dal pannello valgono i valori veri")
+	await shot("prova")
+	main.screen.quit_to_menu.emit()
+	await process_frame
+	await process_frame
+	a = main.screen
+	ok(a is Admin and a.state.stage == 4 and Story.tuning.stages["4"].has("foe_tokens"), "dopo la prova si torna alle modifiche")
+
+	# bustine
+	await press("Bustine")
+	await shot("bustine")
+	inside("bustine")
+	a.steppers["Segreta"].step(1)
+	ok(Story.odds(0)["Segreta"] == Story.normal_odds(0)["Segreta"] + 1, "peso delle Segrete cambiato")
+	await press("Apri una bustina")
+	await shot("bustina")
+	await press("Chiudi")
+	await press("Aprine 2000")
+	ok(await until(func(): return a.report.get_parsed_text().contains("Più rare"), 30.0), "resoconto delle 2000 bustine")
+	await shot("resoconto")
+	await press("Copia sulle fasi dopo")
+	await press("Copia")
+	ok(await until(func(): return Story.odds(20)["Segreta"] == Story.odds(0)["Segreta"]), "copiato fino all'ultima fase")
+
+	# carte
+	await press("Carte")
+	await shot("carte")
+	inside("carte")
+	a.search = "judas"
+	a._fill()
+	await process_frame
+	ok(a.rows.get_children().filter(func(r): return r.visible).size() == 1, "ricerca per nome")
+	var st = a.steppers["23_BLUE"]
+	while st.value > 0:
+		st.step(-1)
+	ok(Story.chance("23_BLUE", 0) == 0 and Story.chance("23_BLUE", 20) == 0 and await shows("mai"), "Judas non esce piu'")
+	a.state.scope = 5
+	a._fill()
+	ok(a.steppers["23_BLUE"].value == 0, "in una fase sola si parte dal valore generale")
+	a.steppers["23_BLUE"].step(1)
+	ok(Story.chance("23_BLUE", 5) == 10 and Story.chance("23_BLUE", 6) == 0, "eccezione per una fase")
+	a.search = "blu rara"
+	a._fill()
+	await shot("carte_ricerca")
+
+	# solo qui
+	await press("Usa solo qui")
+	ok(Tuning.only_here and await shows("su questo dispositivo"), "solo su questo dispositivo")
+	await press("Menu")
+	ok(Story.chance("23_BLUE", 0) == 0, "valgono anche fuori dal pannello")
+	main.show_admin()
+	await process_frame
+
+	# per tutti: serve la password del server, quella del gioco non basta
+	await press("Pubblica per tutti")
+	write("gioco-prova")
+	await press("Entra")
+	ok(await shows("Password sbagliata"), "per pubblicare la password del gioco non vale")
+	write("password-del-server")
+	await press("Entra")
+	ok(await until(func(): return button("Pubblica") != null), "chiede conferma")
+	await shot("pubblica")
+	await press("Pubblica")
+	ok(await shows("vale per tutti"), "pubblicato")
+	ok(not Tuning.only_here and Tuning.shared.cards["all"]["23_BLUE"] == 0, "i valori di tutti sono i nuovi")
+	Tuning.shared = {}
+	await Tuning.fetch(main.account)
+	ok(Tuning.shared.get("cards", {}).get("all", {}).get("23_BLUE", -1) == 0, "un altro dispositivo li riceve")
+	await press("Annulla pubblicazione")
+	await press("Torna indietro")
+	ok(await shows("Tornati i valori"), "pubblicazione annullata")
+	ok(not Tuning.shared.cards.has("all"), "tornati i valori di prima")
+	await press("Valori originali")
+	ok(Story.tuning == Story.clean({}), "valori originali")
+	await press("Menu")
+	print("pannello: %s" % ("tutto OK" if bad == 0 else "%d FALLITI" % bad))
+	quit(1 if bad else 0)

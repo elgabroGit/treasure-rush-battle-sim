@@ -24,6 +24,8 @@ La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `
 
 ## Le bustine
 
+Questi sono i valori originali: il [pannello amministratore](Amministratore.md) può cambiarli per ogni fase.
+
 Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 | Carta a sorpresa | Probabilità |
@@ -82,7 +84,7 @@ Dove finisce il salvataggio, sul dispositivo o nell'account, è spiegato [in fon
 
 ## Cambiare la storia
 
-Testi, nomi, mazzi, passi (`goal`), crescita (`grow`) e distrazione (`slips`) sono in `data/story.json`: per ritoccarli non serve toccare il codice. `face` è la carta mostrata come ritratto. Poi lancia `tests/story_test.gd`, che controlla mazzi e regole di tutte le sfide.
+Testi, nomi, mazzi, passi (`goal`), crescita (`grow`) e distrazione (`slips`) sono in `data/story.json`: per ritoccarli non serve toccare il codice. `face` è la carta mostrata come ritratto. Gli stessi valori, e le probabilità delle bustine, si provano e si pubblicano anche dal [pannello amministratore](Amministratore.md). Poi lancia `tests/story_test.gd`, che controlla mazzi e regole di tutte le sfide.
 
 ## Dove si salva
 

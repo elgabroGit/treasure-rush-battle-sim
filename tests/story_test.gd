@@ -20,6 +20,7 @@ func _initialize() -> void:
 	Story.file = "user://storia_test_regole.json"
 	Story.erase()
 	_packs()
+	_tuning()
 	_run_story()
 	_broken()
 	_old_save()
@@ -77,6 +78,53 @@ func _packs() -> void:
 			have[id] = have.get(id, 0) + 1
 	ok(have.keys().all(func(id): return have[id] <= DB.max_copies(id)), "mai oltre le copie permesse")
 	ok(all.all(func(id): return have.get(id, 0) == DB.max_copies(id)), "prima o poi si trovano tutte: mancano %s" % [all.filter(func(id): return have.get(id, 0) < DB.max_copies(id))])
+
+## Valori del pannello amministratore: cambiano bustine e sfide, e niente di rovinato puo' bloccare il gioco.
+func _tuning() -> void:
+	var whole := JSON.stringify(Story.stages())
+	for t in [null, 3, [], {"stages": 1}, {"stages": {"0": {"goal": "x", "deck": ["99_X"]}, "77": {"goal": 1}}, "phases": {"0": {"Rara": null}, "x": {}}, "cards": {"all": {"30_RED": 100, "01_VOID": 5, "nulla": 1, "23_BLUE": "x"}}}]:
+		Story.use(t)
+		ok(Story.tuning == {"stages": {}, "phases": {}, "cards": {}} and JSON.stringify(Story.stages()) == whole, "valori rovinati ignorati: %s" % [t])
+	var deck := []
+	for i in 25:
+		deck.append("01_BLUE")
+	Story.use(JSON.parse_string(JSON.stringify({"stages": {"2": {"tokens": 500, "foe_tokens": 7, "goal": 4, "grow": 0, "slips": 40, "deck": deck}},
+		"phases": {"3": {"sure_common": 0, "sure_uncommon": 0, "Non Comune": 0, "Rara": 100, "Segreta": 0}, "4": {"Rara": 0, "Non Comune": 0, "Segreta": 0, "Comune": 0}},
+		"cards": {"all": {"23_BLUE": 0, "05_BLUE": 103}, "5": {"23_BLUE": 1000}}})))
+	ok(Story.rules(2) == {"tokens": 99, "goal": 4, "escalate": 0, "foe_tokens": 7} and Story.setup_of(2).slips == 0.4 and Story.setup_of(2).deck == deck, "sfida modificata: %s" % Story.rules(2))
+	ok(Story.rules(3) == {"tokens": 13, "goal": int(Story.data().stages[3].goal), "escalate": int(Story.data().stages[3].grow)}, "le altre restano uguali")
+	var s := Story.new()
+	s.rng.seed = 5
+	var seen := {}
+	for p in [3, 4, 5]:
+		s.step = p
+		seen[p] = {}
+		for i in 600:
+			for id in s.new_pack({}):
+				seen[p][id] = seen[p].get(id, 0) + 1
+	ok(seen[3].keys().all(func(id): return Story.rarity(id) == "Rara") and not seen[3].has("23_BLUE"), "fase di sole Rare, senza Judas")
+	ok(seen[4].keys().all(func(id): return Story.rarity(id) in ["Comune", "Non Comune"]), "pesi a zero: Comuni")
+	ok(seen[5].get("23_BLUE", 0) > 60 and Story.chance("05_BLUE", 0) == 100, "Judas dieci volte piu' spesso solo in una fase: %d" % seen[5].get("23_BLUE", 0))
+	# Tutto a zero: le bustine restano comunque da cinque carte
+	var none := {}
+	for id in DB.cards():
+		none[id] = 0
+	Story.use({"cards": {"all": none}})
+	s.step = 0
+	ok(s.new_pack({}).size() == 5, "bustina piena anche con tutte le carte a zero")
+	# Un duello gia' cominciato resta com'era
+	Story.use({"stages": {"0": {"goal": 9, "deck": deck}}})
+	s.begin()
+	s.phase = "ladder"
+	s.fight()
+	Story.use({})
+	var again := Story.new()
+	ok(again.restore() and not again.fight().is_empty() and again.bout().rules.goal == 9 and again.bout().deck == deck and str(again.bout().rules.tokens) == "10", "duello in pausa: regole di quando e' cominciato")
+	again.draw()
+	again.fight()
+	ok(again.bout().rules.goal == int(Story.stages()[0].goal), "il prossimo usa quelle nuove")
+	Story.erase()
+
 
 func _run_story() -> void:
 	var decks := {}

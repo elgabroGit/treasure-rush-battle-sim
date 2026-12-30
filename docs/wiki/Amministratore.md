@@ -1,0 +1,45 @@
+# Pannello amministratore
+
+Serve a provare e bilanciare la [Storia](Storia.md) senza toccare il codice: prova ogni sfida, cambia avversari e bustine, e se il risultato convince lo pubblica per tutti.
+
+File: [ui/admin.gd](../../ui/admin.gd) (il pannello), [net/tuning.gd](../../net/tuning.gd) (quali valori valgono), [core/story.gd](../../core/story.gd) (li applica e li controlla), [account/server.py](../../account/server.py) (li distribuisce).
+
+## Come si apre
+- **Sito:** [/admin/](https://treasurerushgame.elgabroweb.it/admin/), oppure Opzioni → Amministratore.
+- **Gioco installato:** Opzioni → Amministratore, dal menu.
+
+## Due password, due poteri
+
+| Password | Dove vale | Cosa permette |
+|---|---|---|
+| Del gioco | Windows e Android | Provare tutto e usare le modifiche su quel dispositivo |
+| Del server, scelta sulla VPS | Sito e gioco | Anche pubblicare per tutti |
+
+Il codice del gioco è pubblico, quindi una password controllata lì dentro si può sempre aggirare. Per questo da sola non cambia niente per gli altri: **a decidere per tutti è solo il server**, che controlla la sua password a ogni accesso (8 tentativi ogni 15 minuti). In `ui/admin.gd` c'è solo un'impronta con sale. L'accesso al server dura 12 ore e finisce se il servizio riparte.
+
+## Cosa si cambia
+
+| Linguetta | Valori |
+|---|---|
+| Sfide | Token, passi, crescita del passo, carte in mano, Carte Vuoto, distrazione e mazzo dell'avversario. "Prova questa sfida" la fa giocare subito, con qualunque mazzo e volendo con il debug |
+| Bustine | Per ognuna delle 21 fasi: carte sicure e pesi delle carte a sorpresa. Si può aprirne una, o 2000 per vedere le frequenze vere |
+| Carte | Quanto spesso esce ogni carta, in tutte le fasi o in una sola. 100% è il normale, 0 vuol dire mai |
+
+I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca la caccia salvata.
+
+## Quali valori valgono
+Il pannello lavora su una **bozza**. Fuori dal pannello la Storia usa, in ordine:
+
+1. i valori "solo qui", se ci sono (`user://regole_locali.json`)
+2. quelli pubblicati per tutti, tenuti in memoria per quando manca la connessione (`user://regole_pubblicate.json`)
+3. quelli originali
+
+Si salvano **solo le differenze** dall'originale:
+
+```json
+{"stages": {"4": {"goal": 6}}, "phases": {"0": {"Rara": 40}}, "cards": {"all": {"23_BLUE": 50}, "3": {"23_BLUE": 0}}}
+```
+
+`Story.clean()` scarta tutto ciò che non riconosce o che esce dai limiti: un dato rovinato non può bloccare il gioco. Le bustine già decise e i duelli in pausa restano com'erano; i valori nuovi valgono dalla prossima bustina e dalla prossima sfida. Le versioni fino alla 2.5 ignorano le pubblicazioni.
+
+Il server conserva le pubblicazioni precedenti: "Annulla pubblicazione" torna a quella prima.

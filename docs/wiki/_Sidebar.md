@@ -20,6 +20,7 @@
 - [Audio e canzoni](Audio.md)
 - [Menu e schermate](Schermate.md)
 - [Modalità Storia](Storia.md)
+- [Pannello amministratore](Amministratore.md)
 - [Aggiornamenti](Aggiornamenti.md)
 
 **L'online**

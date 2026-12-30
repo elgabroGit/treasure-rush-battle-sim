@@ -14,6 +14,8 @@ const Expert := preload("res://ui/expert.gd")
 const Options := preload("res://ui/options.gd")
 const Rules := preload("res://ui/rules.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
+const Admin := preload("res://ui/admin.gd")
+const Tuning := preload("res://net/tuning.gd")
 const StoryScreen := preload("res://ui/story.gd")
 const Settings := preload("res://ui/settings.gd")
 const Updater := preload("res://ui/updater.gd")
@@ -37,6 +39,7 @@ var nick := ""
 var in_lobby := false
 var in_expert := false
 var opts := {"mine": 0, "foe": 0, "easy": 0, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
+var admin := {}             # pannello amministratore: accesso e modifiche, solo finche' il gioco e' aperto
 var expert := {}            # valori della Modalita' esperto
 var three := false          # tavolo in 3D
 var updater := Updater.new()
@@ -64,6 +67,7 @@ func _ready() -> void:
 	add_child(net)
 	add_child(account)
 	add_child(sync)
+	Tuning.start(account)
 	sync.lost.connect(_story_lost)
 	var cfg := ConfigFile.new()
 	if cfg.load(profile) == OK:
@@ -82,7 +86,9 @@ func _ready() -> void:
 			intro = null
 			screen.show()
 			Audio.music("menu")
-			if fresh:
+			if Admin.asked():
+				show_admin()
+			elif fresh:
 				offer_tutorial())
 	updater.check()
 
@@ -232,6 +238,8 @@ func _notification(what: int) -> void:
 func _swap(to: Control) -> void:
 	in_lobby = false
 	in_expert = false
+	if screen is Admin:
+		Tuning.apply()   # le modifiche in prova valgono solo dentro il pannello
 	if not (to is StoryScreen or (to is DuelScreen and to.story)):
 		sync.close()   # uscito dalla Storia: si puo' aprire altrove
 	if screen != null:
@@ -463,6 +471,7 @@ func start_tutorial() -> void:
 
 ## Modalita' Storia: la scala delle sfide sta in ui/story.gd, qui si apre solo il tavolo.
 func show_story() -> void:
+	Tuning.fetch(account)   # senza aspettare: i valori nuovi valgono dalla prossima bustina o sfida
 	var s := StoryScreen.new()
 	_swap(s)
 	in_lobby = true   # il tasto Indietro chiama back()
@@ -482,15 +491,16 @@ func _story_lost(label: String) -> void:
 func start_story_duel(story: StoryScreen.Story) -> void:
 	var foe: Dictionary = story.stages()[story.step]
 	var s := DuelScreen.new()
-	s.decks = [story.deck, foe.deck]
-	s.rules = story.rules(story.step)
-	s.foe_name = foe.name
 	var game := story.fight()
+	var bout := story.bout()
+	s.decks = [story.deck, bout.deck]
+	s.rules = bout.rules
+	s.foe_name = foe.name
 	s.story = true
 	s.seed_number = int(game.seed)
 	s.moves = game.moves
-	s.theme_song = "story_final" if story.step == 20 else ("story_boss" if story.is_boss(story.step) else ("story_battle_a" if story.step < 7 else "story_battle_b"))
-	s.slips = foe.get("slips", 0.0)
+	s.theme_song = _story_song(story.step)
+	s.slips = bout.slips
 	s.moved.connect(story.save)
 	s.ended.connect(func(winner: int):  # si salva subito, anche se il gioco si chiude durante la festa
 		if winner == 0:
@@ -501,6 +511,32 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 			story.draw())
 	s.quit_to_menu.connect(show_story)
 	s.rematch.connect(start_story_duel.bind(story))
+	_open_table(s)
+
+
+func _story_song(n: int) -> String:
+	return "story_final" if n == 20 else ("story_boss" if StoryScreen.Story.is_boss(n) else ("story_battle_a" if n < 7 else "story_battle_b"))
+
+
+## Pannello amministratore: ui/admin.gd.
+func show_admin() -> void:
+	var a := Admin.new()
+	_swap(a)
+	in_lobby = true
+	a.setup(self)
+
+
+## Una sfida della Storia provata dal pannello: non tocca nessun salvataggio.
+func start_trial(n: int, deck: Array, bout: Dictionary, peek: bool) -> void:
+	var s := DuelScreen.new()
+	s.decks = [deck, bout.deck]
+	s.rules = bout.rules
+	s.slips = bout.slips
+	s.foe_name = StoryScreen.Story.stages()[n].name
+	s.theme_song = _story_song(n)
+	s.debug = peek
+	s.quit_to_menu.connect(show_admin)
+	s.rematch.connect(start_trial.bind(n, deck, bout, peek))
 	_open_table(s)
 
 

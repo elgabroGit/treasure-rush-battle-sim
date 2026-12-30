@@ -122,6 +122,8 @@ Il server di gioco non vede mai la chiave d'accesso, e il gioco non può dichiar
 | La nuova email vale solo dopo il codice | Un errore di battitura non fa perdere l'account |
 | Recuperare la password chiude tutti gli accessi | Chi la conosceva resta fuori |
 
+Il servizio distribuisce anche i valori della Storia scelti dal [pannello amministratore](Amministratore.md): `tuning` li legge chiunque, `admin_login`, `admin_save` e `admin_undo` chiedono la password scelta sulla VPS.
+
 ## Privacy
 
 - `shown` elenca cosa mostrare agli altri. **L'email non è tra le scelte possibili.**

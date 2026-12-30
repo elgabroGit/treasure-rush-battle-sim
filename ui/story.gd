@@ -485,7 +485,7 @@ func _show_ladder() -> void:
 	var n := story.step
 	var all := story.stages()
 	var foe: Dictionary = all[n]
-	var rules := story.rules(n)
+	var rules: Dictionary = story.bout().rules   # di un duello in pausa valgono quelle di quando e' cominciato
 	_new_page("Boss finale" if n == all.size() - 1 else ("Boss %d di 6" % (n - all.size() + 7) if story.is_boss(n) else "Sfida %d di %d" % [n + 1, all.size()]))
 	# Il cammino: battuti, quello di adesso, ancora coperti
 	for i in all.size():
@@ -521,8 +521,9 @@ func _show_ladder() -> void:
 		name.add_theme_font_size_override("font_size", name.get_theme_font_size("font_size") - 2)
 	_text(foe.before, int(Style.px(32, 36)), Rect2(550, 520, 750, 300), Color("dfe8ff"))
 	var grow: int = rules.escalate
-	_text("%d Token a testa   ·   %d passi per vincere\nIl passo cresce %s" % [rules.tokens, rules.goal,
-		"a ogni turno" if grow == 1 else "ogni %d turni" % grow], int(Style.px(30, 34)), Rect2(550, 880, 750, 120), Style.GOLD)
+	var foe_tokens: int = rules.get("foe_tokens", -1)
+	_text("%s   ·   %d passi per vincere\nIl passo %s" % ["%d Token a testa" % rules.tokens if foe_tokens in [-1, rules.tokens] else "%d Token, lui %d" % [rules.tokens, foe_tokens], rules.goal,
+		"non cresce" if grow == 0 else ("cresce a ogni turno" if grow == 1 else "cresce ogni %d turni" % grow)], int(Style.px(30, 34)), Rect2(550, 880, 750, 120), Style.GOLD)
 	var x := 1370.0
 	var paused := not story.duel.is_empty()
 	_button("Riprendi" if paused else "Combatti", Rect2(x, 350, 490, 150), func(): main.start_story_duel(story), true).add_theme_font_size_override("font_size", 64)

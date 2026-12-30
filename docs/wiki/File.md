@@ -55,6 +55,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `story_deck.gd` | Lo stesso editor per la Storia: solo le carte trovate, 25 carte | [Storia](Storia.md) |
 | `deck_stats.gd` | Statistiche di un mazzo | [Schermate](Schermate.md) |
 | `story.gd` | Schermate della Storia | [Storia](Storia.md) |
+| `admin.gd` | Pannello amministratore | [Amministratore](Amministratore.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
 | `discard_view.gd` | Elenco degli scarti di un giocatore | [Schermate](Schermate.md) |
@@ -81,6 +82,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `net/server.tscn`, `net/server.gd` | Server di gioco | [Server](Server.md) |
 | `net/account.gd` | Richieste agli account | [Account](Account.md) |
 | `net/story_sync.gd` | La Storia nell'account, un dispositivo alla volta | [Storia](Storia.md) |
+| `net/tuning.gd` | Valori della Storia pubblicati per tutti o solo sul dispositivo | [Amministratore](Amministratore.md) |
 | `account/server.py` | Servizio degli account | [Account](Account.md) |
 | `account/test_server.py` | Le sue prove | [Test](Test.md) |
 
@@ -97,7 +99,7 @@ Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, 
 
 ## `tests/`
 
-Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`, `admin_ui.gd`.
 
 ## `tools/`: script da lanciare a mano
 

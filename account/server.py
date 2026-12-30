@@ -6,7 +6,8 @@ Solo libreria standard di Python (3.10+). Sta dietro nginx, che espone soltanto 
 
 Le password non si salvano: resta solo un'impronta scrypt, da cui non si torna indietro. Anche di sessioni,
 biglietti e codici email si salva solo l'impronta. /internal/ e' per il server di gioco, con la chiave.
-Variabili: INTERNAL_KEY, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, WEB_ORIGIN."""
+ADMIN_HASH e' l'impronta della password del pannello amministratore: la mette "sudo treasure-admin" sulla VPS.
+Variabili: INTERNAL_KEY, ADMIN_HASH, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, WEB_ORIGIN."""
 import argparse, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, sys, threading, time, traceback
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +17,8 @@ SESSION_S = 90 * DAY
 CODE_S = 1800                    # durata dei codici mandati per email
 TICKET_S = 60
 MAX_BODY = 300_000
+ADMIN_S = 12 * 3600              # poi il pannello amministratore chiede di nuovo la password
+MAX_TUNING = 100_000
 MAX_STORY = 100_000
 STORY_LIVE_S = 120               # senza notizie da un dispositivo per questo tempo, la sua Storia e' considerata chiusa
 PUBLIC = ['bio', 'place', 'favorite', 'stats', 'matches']   # cosa si puo' mostrare agli altri
@@ -34,6 +37,7 @@ create table if not exists matches(id integer primary key, at integer not null, 
 create table if not exists stories(user integer primary key references users on delete cascade, data text not null default '',
   rev integer not null default 0, writer text not null default '', owner text not null default '', device text not null default '',
   label text not null default '', seen integer not null default 0, forced integer not null default 0);
+create table if not exists tuning(id integer primary key autoincrement, at integer not null, data text not null);
 create index if not exists m0 on matches(p0, at); create index if not exists m1 on matches(p1, at);
 """
 
@@ -105,6 +109,7 @@ class App:
     def __init__(self, db, mail_dir=None):
         self.path, self.mail_dir, self.limit = db, mail_dir, Limiter()
         self.key = os.environ.get('INTERNAL_KEY', '')
+        self.admin_hash, self.admins = os.environ.get('ADMIN_HASH', ''), {}
         self.tickets, self.lock = {}, threading.Lock()
         with self.db() as c: c.executescript('pragma journal_mode=wal;' + SCHEMA)
 
@@ -182,7 +187,41 @@ class App:
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo'}
+
+    # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
+    def api_tuning(self, c, d, ip):
+        r = c.execute('select id, at, data from tuning order by id desc limit 1').fetchone()
+        return {'rev': r['id'], 'at': r['at'], 'tuning': json.loads(r['data'])} if r else {'rev': 0, 'at': 0, 'tuning': {}}
+
+    def api_admin_login(self, c, d, ip):
+        if not self.admin_hash: raise Bad('Password non ancora scelta: sulla VPS lancia  sudo treasure-admin', 403)
+        pw = d.get('password')
+        if not isinstance(pw, str) or len(pw) > 200: raise Bad('Richiesta non valida.')
+        self.limit.hit('admin' + ip, 8, 900)
+        if not check_pw(pw, self.admin_hash): raise Bad('Password sbagliata.', 403)
+        self.limit.clear('admin' + ip)
+        t = secrets.token_urlsafe(32); now = time.time()
+        with self.lock:
+            self.admins = {k: v for k, v in self.admins.items() if v > now}; self.admins[digest(t)] = now + ADMIN_S
+        return {'admin': t} | self.api_tuning(c, d, ip)
+
+    def admin(self, d):   # 403 e non 401: con 401 il gioco uscirebbe anche dall'account del giocatore
+        with self.lock: ok = self.admins.get(digest(text(d, 'admin', 100)), 0) > time.time()
+        if not ok: raise Bad('Accesso da amministratore scaduto: rimetti la password.', 403)
+
+    def api_admin_save(self, c, d, ip):
+        self.admin(d); t = d.get('tuning')
+        if not isinstance(t, dict) or not set(t) <= {'stages', 'phases', 'cards'} or not all(isinstance(v, dict) and all(isinstance(x, dict) for x in v.values()) for v in t.values()):
+            raise Bad('Valori non validi.')
+        raw = json.dumps(t, ensure_ascii=False)
+        if len(raw) > MAX_TUNING: raise Bad('Valori non validi.')
+        c.execute('insert into tuning(at,data) values(?,?)', (int(time.time()), raw)); return self.api_tuning(c, d, ip)
+
+    def api_admin_undo(self, c, d, ip):
+        self.admin(d)
+        if not c.execute('delete from tuning where id=(select max(id) from tuning)').rowcount: raise Bad('Non c\'è niente da annullare: valgono già i valori originali.')
+        return self.api_tuning(c, d, ip)
 
     def api_register(self, c, d, ip):
         name, mail, pw = username(d), email(d), password(d)

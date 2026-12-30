@@ -15,13 +15,13 @@ const DRAFT_PICKS := 10
 const BANNED := ["30_RED"]            # Rodolfo non si trova nella Storia
 const FIRST_TOKENS := 10              # poi uno in piu' a ogni sfida: 30 alla ventunesima
 
+## Valori normali. Il pannello amministratore (ui/admin.gd) puo' cambiarli: vedi "tuning" piu' sotto.
 ## Ogni bustina: tre Comuni, una Non Comune e una carta a sorpresa.
-const SLOTS := ["Comune", "Comune", "Comune", "Non Comune", "?"]
-const SURPRISE := {"Non Comune": 73, "Rara": 25, "Segreta": 2}   # su 100
+const SURPRISE := {"Comune": 0, "Non Comune": 73, "Rara": 25, "Segreta": 2}   # su 100
 const SECRET_FROM := 11               # sfide vinte prima di trovare le Bianche: cosi' escono solo per le ultime 10 sfide
 const WEIGHT := 10                    # peso di una carta normale
 const DOUBLE := 20                    # le "Comune (2)" esistono in doppia copia: escono il doppio delle altre Comuni
-const STRONG := 6                     # le carte piu' forti nelle simulazioni escono un po' meno
+const STRONG := 60                    # le carte piu' forti nelle simulazioni escono un po' meno: 60%
 const STRONG_CARDS := ["05_BLUE", "23_BLUE", "30_BLUE", "33_RED", "25_RED", "20_RED", "18_BLUE", "03_RED", "24_GREEN", "20_BLUE", "02_BLUE", "30_GREEN"]
 
 static var file := "user://storia.json"   # la Storia di chi gioca senza account
@@ -54,8 +54,132 @@ static func data() -> Dictionary:
 	return _data
 
 
+# ---------------------------------------------------------------- valori cambiati dal pannello amministratore
+
+## Numeri di una sfida: chiave, testo, minimo, massimo, parole al posto di certi numeri.
+const STAGE_NUMBERS := [
+	["tokens", "Token tuoi", 0, 99, {}],
+	["foe_tokens", "Token avversari", -1, 99, {-1: "Come i tuoi"}],
+	["goal", "Passi per vincere", 1, 20, {}],
+	["grow", "Il passo cresce ogni ... turni", 0, 50, {0: "Mai"}],
+	["step", "Passi per ogni scontro vinto", 1, 10, {}],
+	["hand", "Carte in mano", 1, 12, {}],
+	["voids", "Carte Vuoto", 0, 30, {}],
+	["slips", "Distrazione dell'avversario (su 100)", 0, 100, {0: "Mai"}],
+]
+## Numeri di una fase: carte sicure nella bustina, poi il peso di ogni rarita' nelle carte a sorpresa.
+const PHASE_NUMBERS := [
+	["sure_common", "Comuni sicure", 0, 5, {}],
+	["sure_uncommon", "Non Comuni sicure", 0, 5, {}],
+	["Comune", "Comune", 0, 1000, {}],
+	["Non Comune", "Non Comune", 0, 1000, {}],
+	["Rara", "Rara", 0, 1000, {}],
+	["Segreta", "Segreta (le Bianche)", 0, 1000, {}],
+]
+
+## Solo cio' che e' diverso dal normale: {"stages": {"0": {"goal": 5, "deck": [...]}}, "phases": {"0": {"Rara": 40}},
+## "cards": {"all": {"23_BLUE": 0}, "3": {...}}}. Fase 0: le bustine iniziali; fase n: il premio della sfida n.
+static var tuning := {}
+static var _stages: Array = []
+
+
+## Da qui in poi valgono questi valori, ripuliti: possono arrivare dalla rete o da un file rovinato.
+static func use(t: Variant) -> void:
+	tuning = clean(t)
+	_pools = {}
+	_stages = []
+
+
+static func _part(from: Variant, key: String) -> Dictionary:
+	var v: Variant = from.get(key) if from is Dictionary else null
+	return v if v is Dictionary else {}
+
+
+static func _numbers(from: Dictionary, table: Array) -> Dictionary:
+	var out := {}
+	for n in table:
+		var v: Variant = from.get(n[0])
+		if v is int or (v is float and is_finite(v)):
+			out[n[0]] = clampi(int(v), n[2], n[3])
+	return out
+
+
+static func clean(t: Variant) -> Dictionary:
+	var out := {"stages": {}, "phases": {}, "cards": {}}
+	for n in data().stages.size():
+		var k := str(n)
+		var from := _part(_part(t, "stages"), k)
+		var s := _numbers(from, STAGE_NUMBERS)
+		if good_deck(from.get("deck")):
+			s.deck = from.deck.duplicate()
+		if not s.is_empty():
+			out.stages[k] = s
+		var p := _numbers(_part(_part(t, "phases"), k), PHASE_NUMBERS)
+		if not p.is_empty():
+			out.phases[k] = p
+	for k in ["all"] + range(data().stages.size()).map(func(n): return str(n)):
+		var c := {}
+		var from := _part(_part(t, "cards"), k)
+		for id in from:
+			if id is String and DB.cards().has(id) and not id in BANNED and not id.ends_with("VOID") and (from[id] is int or (from[id] is float and is_finite(from[id]))):
+				c[id] = clampi(roundi(from[id] / 10.0) * 10, 0, 1000)
+		if not c.is_empty():
+			out.cards[k] = c
+	return out
+
+
+static func good_deck(d: Variant) -> bool:
+	return d is Array and d.size() >= 10 and d.size() <= 60 \
+		and d.all(func(id): return id is String and DB.cards().has(id) and not id.ends_with("VOID"))
+
+
+## Le 21 sfide, con le modifiche.
 static func stages() -> Array:
-	return data().stages
+	if _stages.is_empty():
+		for n in data().stages.size():
+			var s: Dictionary = data().stages[n].duplicate()
+			var t := _part(_part(tuning, "stages"), str(n))
+			for k in t:
+				s[k] = t[k] / 100.0 if k == "slips" else t[k]
+			_stages.append(s)
+	return _stages
+
+
+## Valore normale di un numero di STAGE_NUMBERS.
+static func normal(n: int, key: String) -> int:
+	var s: Dictionary = data().stages[n]
+	match key:
+		"tokens":
+			return FIRST_TOKENS + n
+		"slips":
+			return roundi(s.get("slips", 0.0) * 100.0)
+	return int(s.get(key, {"foe_tokens": -1, "step": 1, "hand": 6, "voids": 5}.get(key, 0)))
+
+
+## I numeri delle bustine in una fase.
+static func odds(phase_n: int) -> Dictionary:
+	var out := normal_odds(phase_n)
+	out.merge(_part(_part(tuning, "phases"), str(phase_n)), true)
+	return out
+
+
+static func normal_odds(phase_n: int) -> Dictionary:
+	var out := {"sure_common": 3, "sure_uncommon": 1}
+	out.merge(SURPRISE)
+	if phase_n < SECRET_FROM:   # senza Bianche, la loro parte va alle Non Comuni
+		out["Non Comune"] += out.Segreta
+		out.Segreta = 0
+	return out
+
+
+## Quanto spesso esce una carta rispetto al normale, in percentuale. Vale la fase, poi "tutte le fasi", poi il normale.
+static func chance(id: String, phase_n: int) -> int:
+	var c := _part(tuning, "cards")
+	return _part(c, str(phase_n)).get(id, _part(c, "all").get(id, normal_chance(id)))
+
+
+static func normal_chance(id: String) -> int:
+	return STRONG if id in STRONG_CARDS else 100
 
 
 # ---------------------------------------------------------------- bustine
@@ -66,17 +190,17 @@ static func rarity(id: String) -> String:
 	return "Comune" if r.begins_with("Comune") else r
 
 
-## Rarita' -> {id: peso}. Niente Carte Vuoto e niente carte escluse.
-static func pool(r: String) -> Dictionary:
-	if _pools.is_empty():
+## Rarita' -> {id: peso} in una fase. Niente Carte Vuoto e niente carte escluse.
+static func pool(r: String, phase_n := 0) -> Dictionary:
+	if not _pools.has(phase_n):
+		var all := {"Comune": {}, "Non Comune": {}, "Rara": {}, "Segreta": {}}
 		for id in DB.cards():
 			if DB.cards()[id].colore == "VOID" or id in BANNED:
 				continue
-			var k := rarity(id)
-			if not _pools.has(k):
-				_pools[k] = {}
-			_pools[k][id] = STRONG if id in STRONG_CARDS else (DOUBLE if DB.cards()[id].rarita == "Comune (2)" else WEIGHT)
-	return _pools[r]
+			var base := DOUBLE if DB.cards()[id].rarita == "Comune (2)" else WEIGHT
+			all[rarity(id)][id] = base * chance(id, phase_n) / 100
+		_pools[phase_n] = all
+	return _pools[phase_n][r]
 
 
 ## Una chiave a caso, con probabilita' proporzionale al suo peso.
@@ -84,6 +208,8 @@ func _draw(weights: Dictionary) -> String:
 	var total := 0
 	for k in weights:
 		total += int(weights[k])
+	if total <= 0:
+		return "" if weights.is_empty() else weights.keys()[rng.randi_range(0, weights.size() - 1)]
 	var n := rng.randi_range(1, total)
 	for k in weights:
 		n -= int(weights[k])
@@ -92,19 +218,32 @@ func _draw(weights: Dictionary) -> String:
 	return ""
 
 
-## Cinque carte diverse. Non escono carte di cui si hanno gia' tutte le copie giocabili: sarebbero sprecate.
-## "have" sono le carte gia' possedute, comprese quelle di altre bustine ancora chiuse.
+## Cinque carte diverse, con le probabilita' della fase "step". Non escono carte di cui si hanno gia' tutte le copie
+## giocabili: sarebbero sprecate. "have" sono le carte gia' possedute, comprese quelle di altre bustine ancora chiuse.
 func new_pack(have: Dictionary) -> Array:
 	var out: Array = []
-	for slot in SLOTS:
-		var r: String = _draw(SURPRISE) if slot == "?" else slot
-		if r == "Segreta" and step < SECRET_FROM:
-			r = "Non Comune"
+	var o := odds(step)
+	var surprise := {}
+	for r in SURPRISE:
+		if o[r] > 0:
+			surprise[r] = o[r]
+	for i in PACK_SIZE:
+		var r := "Comune"
+		if i >= o.sure_common:
+			r = "Non Comune" if i < o.sure_common + o.sure_uncommon else _draw(surprise)
+		if r == "":   # tutti i pesi a zero
+			r = "Comune"
 		var can := {}
-		for k in [r, "Rara", "Non Comune", "Comune"]:   # se una rarita' e' finita si passa a un'altra
-			for id in pool(k):
-				if not id in out and have.get(id, 0) < DB.max_copies(id):
-					can[id] = pool(k)[id]
+		# Se una rarita' e' finita si passa a un'altra. Le carte a peso zero escono solo se non resta altro:
+		# una bustina con meno di cinque carte bloccherebbe la scelta iniziale.
+		for spent in [false, true]:
+			for k in [r, "Rara", "Non Comune", "Comune"]:
+				var from := pool(k, step)
+				for id in from:
+					if (from[id] > 0 or spent) and not id in out and have.get(id, 0) < DB.max_copies(id):
+						can[id] = from[id]
+				if not can.is_empty():
+					break
 			if not can.is_empty():
 				break
 		if can.is_empty():
@@ -240,14 +379,20 @@ func spare(id: String, d: Array) -> int:
 
 # ---------------------------------------------------------------- scala
 
-static func tokens(n: int) -> int:
-	return FIRST_TOKENS + n
-
-
 ## Regole della sfida n (da 0): piu' si sale, piu' Token, piu' passi per vincere, e il passo cresce piu' in fretta.
 static func rules(n: int) -> Dictionary:
 	var s: Dictionary = stages()[n]
-	return {"tokens": tokens(n), "goal": int(s.goal), "escalate": int(s.grow)}
+	var out := {"tokens": int(s.get("tokens", FIRST_TOKENS + n)), "goal": int(s.goal), "escalate": int(s.grow)}
+	for k in ["foe_tokens", "step", "hand", "voids"]:
+		if s.has(k):
+			out[k] = int(s[k])
+	return out
+
+
+## Tutto cio' che serve per giocare la sfida n contro il suo avversario.
+static func setup_of(n: int) -> Dictionary:
+	var s: Dictionary = stages()[n]
+	return {"rules": rules(n), "deck": s.deck, "slips": s.get("slips", 0.0)}
 
 
 static func is_boss(n: int) -> bool:
@@ -290,12 +435,24 @@ func draw() -> void:
 ## chiudere il gioco non serve a cambiare le carte pescate ne' a evitare una sconfitta.
 func fight() -> Dictionary:
 	if duel.is_empty():
-		duel = {"seed": rng.randi_range(0, 999999), "moves": []}
+		duel = {"seed": rng.randi_range(0, 999999), "moves": [], "stage": setup_of(step)}
 	elif int(duel.get("game", 0)) != _game():   # carte o regole possono essere cambiate: si rigioca dall'inizio
 		duel.moves = []
+		duel.stage = setup_of(step)
 	duel.game = _game()
 	save()
 	return duel
+
+
+## La sfida come era quando il duello e' cominciato: se intanto l'amministratore cambia qualcosa, vale dalla prossima.
+func bout() -> Dictionary:
+	var b: Variant = duel.get("stage")
+	if not b is Dictionary or not good_deck(b.get("deck")) or not b.get("rules") is Dictionary:
+		return setup_of(step)
+	var numbers := {}
+	for k in b.rules:   # dal file tornano tutti con la virgola
+		numbers[k] = int(b.rules[k])
+	return {"rules": numbers, "deck": b.deck, "slips": float(b.get("slips", 0.0))}
 
 
 static func _game() -> int:

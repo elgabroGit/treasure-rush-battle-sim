@@ -1,0 +1,665 @@
+## Pannello amministratore: prova le sfide della Storia e cambia avversari, bustine e carte.
+## Nel gioco installato basta la password del gioco: apre il pannello e le modifiche valgono su questo dispositivo.
+## Pubblicare per tutti chiede sempre la password della VPS, e a controllarla e' il server (account/server.py).
+## Nel browser si entra solo con quella. Il codice e' pubblico: qui c'e' un'impronta, mai la password.
+extends Control
+
+const Story := preload("res://core/story.gd")
+const Tuning := preload("res://net/tuning.gd")
+const DB := preload("res://core/card_db.gd")
+const Style := preload("res://ui/style.gd")
+const Audio := preload("res://ui/audio.gd")
+const CardView := preload("res://ui/card_view.gd")
+const Stepper := preload("res://ui/stepper.gd")
+const Inspector := preload("res://ui/inspector.gd")
+const TABS := ["Sfide", "Bustine", "Carte"]
+const PACKS := 2000                    # bustine aperte per la prova
+const ROUNDS := 60000                  # rende lento tirare a indovinare dall'impronta
+
+static var salt := "842c125f5c34f345bedf33d8e37ef0d1"
+static var mark := "bea04d7c0a02b58dd0283162b256940e33df90036c8e2f09d07dc946ee263bd5"
+
+var main
+var state: Dictionary          # sta in main.admin: resta mentre si prova una sfida
+var body := Control.new()      # la linguetta aperta
+var info := Label.new()
+var tab_btns: Array = []
+var steppers := {}
+var report: RichTextLabel
+var rows: VBoxContainer        # elenco delle carte
+var search := ""
+
+
+## Nel browser si apre da solo con l'indirizzo /admin/.
+static func asked() -> bool:
+	return OS.has_feature("web") and str(JavaScriptBridge.eval("location.search")).contains("admin")
+
+
+static func stamp(password: String) -> String:
+	var c := Crypto.new()
+	var key := salt.hex_decode()
+	var h := password.to_utf8_buffer()
+	for i in ROUNDS:
+		h = c.hmac_digest(HashingContext.HASH_SHA256, key, h)
+	return h.hex_encode()
+
+
+func setup(m) -> void:
+	main = m
+	state = main.admin
+	if state.is_empty():
+		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "phase": 0, "scope": -1, "mine": 0, "peek": false})
+	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
+	if state.in:
+		Story.use(state.draft)
+		_panel()
+	else:
+		_ask_password("Pannello amministratore", "", main.show_menu, func(_token): _enter())
+
+
+func back() -> void:
+	main.show_menu()
+
+
+# ---------------------------------------------------------------- accesso
+
+## "local": vale anche la password del gioco installato. Poi chiama "then" con la chiave del server, se c'e'.
+func _ask_password(title: String, why: String, no: Callable, then: Callable, local := true) -> void:
+	var cover := ColorRect.new()
+	cover.color = Color(0.01, 0.01, 0.04, 0.9 if state.in else 0.0)
+	cover.size = Style.SIZE
+	Style.cover(cover)
+	add_child(cover)
+	var col := _box(cover, Rect2(510, 200, 900, 0))
+	var t := Style.label(title, int(Style.px(48, 54)), Color.WHITE, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(t)
+	if why != "":
+		col.add_child(_wrapped(why))
+	var field := LineEdit.new()
+	field.secret = true
+	field.max_length = 200
+	field.placeholder_text = "Password"
+	field.custom_minimum_size.y = Style.px(60, 96)
+	col.add_child(field)
+	var wrong := _wrapped("")
+	wrong.add_theme_color_override("font_color", Color("ff8a8a"))
+	col.add_child(wrong)
+	var yes := Button.new()
+	var try := func() -> void:
+		if yes.disabled or field.text == "":
+			return
+		yes.disabled = true
+		wrong.text = "Controllo..."
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var token := ""
+		var ok: bool = local and not OS.has_feature("web") and stamp(field.text) == mark
+		if not ok:
+			var r: Dictionary = {"error": "Password sbagliata."}
+			if main.account.on():
+				r = await main.account.ask("admin_login", {"password": field.text})
+			if not is_instance_valid(wrong):
+				return
+			if r.has("error"):
+				wrong.text = r.error
+				yes.disabled = false
+				return
+			token = r.admin
+			Tuning.publish(r.tuning)
+		state.token = token
+		cover.hide()
+		cover.queue_free()
+		then.call(token)
+	yes = _button(col, "Entra", try)
+	field.text_submitted.connect(func(_t): try.call())
+	_button(col, "Annulla" if state.in else "Menu", func():
+		cover.hide()
+		cover.queue_free()
+		no.call())
+	if not Style.touch():
+		field.grab_focus()
+
+
+## Si parte dai valori che valgono adesso.
+func _enter() -> void:
+	state.in = true
+	state.draft = Tuning.current().duplicate(true)
+	Story.use(state.draft)
+	_panel()
+
+
+# ---------------------------------------------------------------- modifiche
+
+func _edit(part: String, key: String, name: String, value: Variant, usual: Variant) -> void:
+	var d: Dictionary = state.draft
+	for k in ["stages", "phases", "cards"]:
+		if not d.has(k):
+			d[k] = {}
+	if not d[part].has(key):
+		d[part][key] = {}
+	if value == usual:
+		d[part][key].erase(name)
+	else:
+		d[part][key][name] = value
+	Story.use(d)
+	state.draft = Story.tuning.duplicate(true)   # gia' ripuliti: le voci vuote spariscono
+	_tell()
+
+
+func _tell(text := "") -> void:
+	var d := Story.clean(state.draft)
+	var how := "Stai provando modifiche non ancora attive."
+	if JSON.stringify(d) == JSON.stringify(Tuning.current()):
+		how = "Attive solo su questo dispositivo." if Tuning.only_here else ("Pubblicate per tutti." if d != Story.clean({}) else "Valori originali, uguali per tutti.")
+	info.text = text if text != "" else how
+
+
+## "Per tutti" vale dalla prossima bustina o sfida di ogni giocatore.
+func _publish() -> void:
+	if not main.account.on():
+		_tell("Qui non c'è un server a cui pubblicare.")
+		return
+	if state.token == "":
+		_ask_password("Pubblica per tutti", "Per cambiare la Storia di tutti i giocatori serve la password scelta sulla VPS.", func(): pass, func(_t): _publish(), false)
+		return
+	if not await Inspector.confirm(self, "Pubblico questi valori per tutti i giocatori?\nValgono dalla prossima bustina e dalla prossima sfida.", "Pubblica", "Annulla"):
+		return
+	_answer(await main.account.ask("admin_save", {"admin": state.token, "tuning": state.draft}), "Pubblicato: da adesso vale per tutti.")
+
+
+func _undo() -> void:
+	if not main.account.on():
+		_tell("Qui non c'è un server.")
+		return
+	if state.token == "":
+		_ask_password("Annulla l'ultima pubblicazione", "Serve la password scelta sulla VPS.", func(): pass, func(_t): _undo(), false)
+		return
+	if await Inspector.confirm(self, "Tolgo l'ultima pubblicazione?\nPer tutti tornano i valori pubblicati prima.", "Torna indietro", "Annulla"):
+		_answer(await main.account.ask("admin_undo", {"admin": state.token}), "Tornati i valori pubblicati prima.")
+
+
+func _answer(r: Dictionary, good: String) -> void:
+	if not is_inside_tree():
+		return
+	if r.has("error"):
+		if r.error.contains("scaduto"):
+			state.token = ""
+		_tell(r.error)
+		return
+	Tuning.publish(r.tuning)
+	Tuning.forget_here()
+	state.draft = Tuning.current().duplicate(true)
+	Story.use(state.draft)
+	_open(state.tab)
+	_tell(good)
+
+
+func _here() -> void:
+	Tuning.keep_here(state.draft)
+	_open(state.tab)
+	_tell("Fatto: la Storia su questo dispositivo usa questi valori.")
+
+
+func _forget() -> void:
+	Tuning.forget_here()
+	state.draft = Tuning.current().duplicate(true)
+	Story.use(state.draft)
+	_open(state.tab)
+	_tell("Su questo dispositivo valgono di nuovo i valori di tutti.")
+
+
+func _original() -> void:
+	state.draft = Story.clean({})
+	Story.use(state.draft)
+	_open(state.tab)
+	_tell("Valori originali. Per farli valere usa uno dei due pulsanti accanto.")
+
+
+# ---------------------------------------------------------------- la pagina
+
+func _panel() -> void:
+	var title := Style.label("Amministratore", int(Style.px(52, 54)), Color.WHITE, true)
+	title.position = Vector2(60, 14)
+	add_child(title)
+	for i in TABS.size():
+		var b := Button.new()
+		b.text = TABS[i]
+		b.position = Vector2(640 + i * 230, 22)
+		b.size = Vector2(216, Style.px(60, 78))
+		b.pressed.connect(func():
+			Audio.play("ui_click")
+			_open(i))
+		add_child(b)
+		tab_btns.append(b)
+	_button(self, "Menu", main.show_menu).position = Vector2(1640, 22)
+	get_child(-1).size = Vector2(220, Style.px(60, 78))
+	body.size = Style.SIZE
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(body)
+	info.position = Vector2(60, Style.px(936, 916))
+	info.size = Vector2(1800, 40)
+	info.add_theme_color_override("font_color", Style.GOLD)
+	add_child(info)
+	var line := HBoxContainer.new()
+	line.position = Vector2(60, Style.px(982, 966))
+	line.size = Vector2(1800, Style.px(62, 90))
+	line.add_theme_constant_override("separation", 14)
+	add_child(line)
+	for b in [["Usa solo qui", _here], ["Pubblica per tutti", _publish], ["Valori originali", _original], ["Torna ai valori di tutti", _forget], ["Annulla pubblicazione", _undo]]:
+		var made := _button(line, b[0], b[1])
+		made.clip_text = true
+		made.add_theme_font_size_override("font_size", int(Style.px(20, 27)))
+	_open(state.tab)
+	_tell()
+
+
+func _open(tab: int) -> void:
+	state.tab = tab
+	for i in tab_btns.size():
+		tab_btns[i].add_theme_color_override("font_color", Style.GOLD if i == tab else Color(1, 1, 1, 0.75))
+	for c in body.get_children():
+		c.hide()
+		c.queue_free()
+	steppers = {}
+	[_stages, _phases, _cards][tab].call()
+
+
+func _box(parent: Control, r: Rect2, scrolls := false) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.position = r.position
+	p.custom_minimum_size = r.size
+	p.size = r.size
+	var b := Style.box(Style.INK, Color(Style.CYAN, 0.5), 2, 14, 14)
+	b.set_content_margin_all(20)
+	p.add_theme_stylebox_override("panel", b)
+	parent.add_child(p)
+	var home: Control = p
+	if scrolls:
+		var s := ScrollContainer.new()
+		s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		p.add_child(s)
+		home = s
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", int(Style.px(9, 14)))
+	home.add_child(col)
+	return col
+
+
+func _button(col: Control, text: String, action: Callable) -> Button:
+	return main._button(col, text, action)
+
+
+func _wrapped(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 400
+	return l
+
+
+func _row(col: Control, text: String, what: Control) -> Label:
+	var row := HBoxContainer.new()
+	var l := Label.new()
+	l.text = text
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	row.add_child(l)
+	row.add_child(what)
+	col.add_child(row)
+	return l
+
+
+## Un numero modificabile. Il nome diventa d'oro quando non e' quello originale.
+func _number(col: Control, n: Array, now: int, usual: int, store: Callable) -> void:
+	var st := Stepper.new()
+	st.setup(now, n[2], n[3], n[4])
+	var l := _row(col, n[1], st)
+	var paint := func(v: int): l.add_theme_color_override("font_color", Color.WHITE if v == usual else Style.GOLD)
+	paint.call(now)
+	st.changed.connect(func(v: int):
+		store.call(v)
+		paint.call(v))
+	steppers[n[0]] = st
+
+
+func _pick(col: Control, text: String, items: Array, now: int, action: Callable) -> OptionButton:
+	var o := OptionButton.new()
+	o.custom_minimum_size = Vector2(Style.px(420, 520), Style.px(46, 78))
+	o.clip_text = true
+	for x in items:
+		o.add_item(x)
+	o.select(now)
+	o.item_selected.connect(action)
+	_row(col, text, o)
+	return o
+
+
+## Elenco a sinistra. "changed" dice quali voci sono diverse dall'originale.
+func _list(names: Array, now: int, changed: Dictionary, action: Callable) -> void:
+	var col := _box(body, Rect2(60, 120, 620, Style.px(800, 780)), true)
+	for i in names.size():
+		var b := _button(col, names[i], action.bind(i))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.mouse_filter = Control.MOUSE_FILTER_PASS   # l'elenco si scorre anche dai pulsanti
+		if i == now:
+			b.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 3, 10, 8))
+			(func(): if is_instance_valid(b) and b.is_inside_tree(): col.get_parent().ensure_control_visible(b)).call_deferred()
+		if changed.has(str(i)):
+			b.text += "   ✎"
+			b.add_theme_color_override("font_color", Style.GOLD)
+
+
+# ---------------------------------------------------------------- sfide
+
+func _stages() -> void:
+	var n: int = state.stage
+	var all := Story.stages()
+	_list(range(all.size()).map(func(i): return "%d · %s%s" % [i + 1, all[i].name, "  (boss)" if Story.is_boss(i) else ""]), n, Story.tuning.get("stages", {}), func(i):
+		state.stage = i
+		_open(0))
+	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), Style.touch())
+	col.add_child(Style.label("%d · %s" % [n + 1, all[n].name], int(Style.px(34, 40)), Style.GOLD))
+	for x in Story.STAGE_NUMBERS:
+		var usual := Story.normal(n, x[0])
+		var changes: Dictionary = Story.tuning.get("stages", {}).get(str(n), {})
+		_number(col, x, changes.get(x[0], usual), usual, func(v): _edit("stages", str(n), x[0], v, usual))
+	var decks := _decks()
+	var own: bool = Story.tuning.get("stages", {}).get(str(n), {}).has("deck")
+	var names: Array = ["Originale"] + (["Modificato (quello di adesso)"] if own else []) + decks.keys()
+	_pick(col, "Mazzo avversario", names, 1 if own else 0, func(i):
+		if i == 0:
+			_edit("stages", str(n), "deck", null, null)
+		elif decks.has(names[i]):
+			if not Story.good_deck(decks[names[i]]):
+				_tell("\"%s\" non va bene: servono da 10 a 60 carte." % names[i])
+				return
+			_edit("stages", str(n), "deck", decks[names[i]], null)
+		_open(0))
+	col.add_child(HSeparator.new())
+	state.mine = clampi(state.mine, 0, decks.size() - 1)
+	_pick(col, "Provala con il mazzo", decks.keys(), state.mine, func(i): state.mine = i)
+	var peek := CheckButton.new()
+	peek.text = "Con il debug: carte avversarie, Token e segnalino modificabili"
+	peek.button_pressed = state.peek
+	peek.toggled.connect(func(on): state.peek = on)
+	col.add_child(peek)
+	var go := _button(col, "Prova questa sfida", func():
+		var mine: Array = decks.values()[state.mine]
+		if mine.is_empty():
+			_tell("Questo mazzo è vuoto.")
+			return
+		main.start_trial(n, mine, Story.setup_of(n), state.peek))
+	main._golden(go).add_theme_font_size_override("font_size", 36)
+	go.custom_minimum_size.y = Style.px(76, 100)
+
+
+## I mazzi tra cui scegliere: quello della Storia, se c'e', e tutti quelli dell'editor.
+func _decks() -> Dictionary:
+	var out := {}
+	var saved := Story.read(Story.path())
+	if not saved.is_empty() and saved.deck.size() >= 10:
+		out["Il mazzo della tua Storia"] = saved.deck
+	out.merge(DB.all_decks())
+	return out
+
+
+# ---------------------------------------------------------------- bustine
+
+static func _phase_name(n: int) -> String:
+	return "Inizio: le prime 5 bustine" if n == 0 else "Premio della sfida %d" % n
+
+
+func _phases() -> void:
+	var n: int = state.phase
+	var changed: Dictionary = Story.tuning.get("phases", {}).duplicate()
+	changed.merge(Story.tuning.get("cards", {}))
+	_list(range(Story.stages().size()).map(_phase_name), n, changed, func(i):
+		state.phase = i
+		_open(1))
+	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), Style.touch())
+	col.add_child(Style.label(_phase_name(n), int(Style.px(34, 40)), Style.GOLD))
+	var odds := Story.odds(n)
+	var usual := Story.normal_odds(n)
+	var shares := _wrapped("")
+	for x in Story.PHASE_NUMBERS:
+		if x[0] == "Comune":
+			col.add_child(shares)
+		_number(col, x, odds[x[0]], usual[x[0]], func(v):
+			_edit("phases", str(n), x[0], v, usual[x[0]])
+			shares.text = _shares(n))
+	shares.text = _shares(n)
+	shares.add_theme_color_override("font_color", Color("9fd8ff"))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 12)
+	col.add_child(line)
+	_button(line, "Apri una bustina", _one_pack)
+	_button(line, "Aprine %d" % PACKS, _many_packs)
+	_button(line, "Copia sulle fasi dopo", _copy_on)
+	report = RichTextLabel.new()
+	report.bbcode_enabled = true
+	report.fit_content = Style.touch()
+	report.custom_minimum_size.y = 220
+	report.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	report.mouse_filter = Control.MOUSE_FILTER_PASS
+	for k in ["normal_font_size", "bold_font_size"]:
+		report.add_theme_font_size_override(k, int(Style.px(19, 27)))
+	report.text = "Le carte singole si cambiano nella linguetta \"Carte\", anche solo per questa fase."
+	col.add_child(report)
+
+
+func _shares(n: int) -> String:
+	var o := Story.odds(n)
+	var free := maxi(0, Story.PACK_SIZE - o.sure_common - o.sure_uncommon)
+	var total := 0.0
+	for r in Story.SURPRISE:
+		total += o[r]
+	if free == 0:
+		return "Nessuna carta a sorpresa: le cinque sono tutte sicure."
+	if total == 0.0:
+		return "Carte a sorpresa: %d, tutte Comuni perché i pesi sono a zero." % free
+	return "Carte a sorpresa: %d. Probabilità: %s" % [free, ", ".join(Story.SURPRISE.keys().map(func(r): return "%s %s%%" % [r, String.num(o[r] * 100.0 / total, 1)]))]
+
+
+## Le carte che si hanno gia' cambiano le probabilita': qui si parte dal mazzo iniziale.
+func _trial() -> Story:
+	var s := Story.new()
+	s.step = state.phase
+	return s
+
+
+func _one_pack() -> void:
+	var cover := ColorRect.new()
+	cover.color = Color(0.01, 0.01, 0.04, 0.9)
+	cover.size = Style.SIZE
+	Style.cover(cover)
+	add_child(cover)
+	var ids := _trial().new_pack(_start_cards())
+	for i in ids.size():
+		var v := CardView.new(330)
+		v.show_face(ids[i])
+		v.outline(Style.BY_COLOUR[DB.cards()[ids[i]].colore], 4)
+		v.place(Vector2(230 + i * 365, 480), 1.0)
+		v.clicked.connect(func(): Inspector.open(cover, ids[i]))
+		cover.add_child(v)
+		var l := Style.label(Story.rarity(ids[i]), int(Style.px(26, 32)), Style.GOLD)
+		l.position = Vector2(230 + i * 365 - 165, 740)
+		l.size = Vector2(330, 40)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cover.add_child(l)
+	var line := HBoxContainer.new()
+	line.position = Vector2(560, 860)
+	line.size = Vector2(800, 100)
+	line.add_theme_constant_override("separation", 20)
+	cover.add_child(line)
+	_button(line, "Un'altra", func():
+		cover.hide()
+		cover.queue_free()
+		_one_pack())
+	_button(line, "Chiudi", func():
+		cover.hide()
+		cover.queue_free())
+
+
+func _start_cards() -> Dictionary:
+	var have := {}
+	for id in Story.data().start:
+		have[id] = have.get(id, 0) + 1
+	return have
+
+
+func _many_packs() -> void:
+	var s := _trial()
+	var have := _start_cards()
+	var by := {}
+	var each := {}
+	var last := Time.get_ticks_msec()
+	var where := report
+	for i in PACKS:
+		for id in s.new_pack(have):
+			by[Story.rarity(id)] = by.get(Story.rarity(id), 0) + 1
+			each[id] = each.get(id, 0) + 1
+		if Time.get_ticks_msec() - last > 30:   # lascia respirare lo schermo
+			where.text = "Bustine aperte: %d..." % i
+			await get_tree().process_frame
+			if not is_instance_valid(where) or where.is_queued_for_deletion():
+				return
+			last = Time.get_ticks_msec()
+	var order: Array = each.keys()
+	order.sort_custom(func(a, b): return each[a] > each[b])
+	var line := func(id): return "%s (%s)" % [DB.cards()[id].nome, _every(each[id] / float(PACKS))]
+	where.text = "[b]%d bustine aperte.[/b] %s\n[b]Più frequenti:[/b] %s\n[b]Più rare:[/b] %s" % [PACKS,
+		", ".join(Story.SURPRISE.keys().map(func(r): return "%s %s" % [r, String.num(by.get(r, 0) / float(PACKS), 2)])) + " a bustina.",
+		", ".join(order.slice(0, 6).map(line)), ", ".join(order.slice(-6).map(line))]
+
+
+static func _every(p: float) -> String:
+	return "mai" if p <= 0.0 else ("1 bustina su %d" % maxi(1, roundi(1.0 / p)))
+
+
+## Porta i numeri e le carte di questa fase su tutte le successive.
+func _copy_on() -> void:
+	var n: int = state.phase
+	if not await Inspector.confirm(self, "Copio questi numeri su tutte le fasi dopo questa?", "Copia", "Annulla"):
+		return
+	var o := Story.odds(n)
+	var special: Dictionary = Story.tuning.cards.get(str(n), {})
+	for k in range(n + 1, Story.stages().size()):
+		var usual := Story.normal_odds(k)
+		for x in Story.PHASE_NUMBERS:
+			_edit("phases", str(k), x[0], o[x[0]], usual[x[0]])
+		state.draft.cards.erase(str(k))
+		for id in special:
+			_edit("cards", str(k), id, special[id], null)
+	_open(1)
+	_tell("Copiato sulle fasi dopo.")
+
+
+# ---------------------------------------------------------------- carte
+
+func _cards() -> void:
+	var col := _box(body, Rect2(60, 120, 1800, Style.px(800, 780)))
+	var scopes: Array = ["In tutte le fasi"] + range(Story.stages().size()).map(func(n): return "Solo: " + _phase_name(n))
+	_pick(col, "Quanto spesso esce ogni carta rispetto al normale (100%). A 0 non esce.", scopes, state.scope + 1, func(i):
+		state.scope = i - 1
+		_fill())
+	var find := LineEdit.new()
+	find.placeholder_text = "Cerca per nome, colore o rarità (es. rara, blu, judas)"
+	find.custom_minimum_size.y = Style.px(48, 78)
+	find.text = search
+	find.text_changed.connect(func(t):
+		search = t
+		_fill())
+	col.add_child(find)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	rows = VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", int(Style.px(5, 10)))
+	scroll.add_child(rows)
+	_fill()
+
+
+func _fill() -> void:
+	for c in rows.get_children():
+		c.hide()
+		c.queue_free()
+	var key := "all" if state.scope < 0 else str(state.scope)
+	var words := {}
+	for i in 101:
+		words[i] = "Mai" if i == 0 else "%d%%" % (i * 10)
+	var ids: Array = DB.cards().keys().filter(func(id): return not id.ends_with("VOID") and not id in Story.BANNED and _matches(id))
+	ids.sort_custom(func(a, b): return DB.cards()[a].nome < DB.cards()[b].nome)
+	for id in ids:
+		var c: Dictionary = DB.cards()[id]
+		var tuned: Dictionary = Story.tuning.get("cards", {})
+		# In una fase sola, "normale" e' cio' che vale per tutte le fasi.
+		var usual: int = Story.normal_chance(id) if key == "all" else tuned.get("all", {}).get(id, Story.normal_chance(id))
+		var st := Stepper.new()
+		st.setup(tuned.get(key, {}).get(id, usual) / 10, 0, 100, words)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		var name := Button.new()
+		name.text = c.nome
+		name.flat = true
+		name.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		name.clip_text = true
+		name.mouse_filter = Control.MOUSE_FILTER_PASS
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name.add_theme_color_override("font_color", Style.BY_COLOUR[c.colore].lightened(0.25))
+		name.pressed.connect(func(): Inspector.open(self, id))
+		var kind := Label.new()
+		kind.text = Story.rarity(id)
+		kind.custom_minimum_size.x = Style.px(170, 230)
+		var often := Label.new()
+		often.custom_minimum_size.x = Style.px(330, 420)
+		var paint := func():
+			often.text = _often(id)
+			var now: int = Story.tuning.get("cards", {}).get(key, {}).get(id, usual)
+			kind.add_theme_color_override("font_color", Color.WHITE if now == usual else Style.GOLD)
+			often.add_theme_color_override("font_color", Color(1, 1, 1, 0.7) if now == usual else Style.GOLD)
+		paint.call()
+		st.changed.connect(func(v):
+			_edit("cards", key, id, v * 10, usual)
+			paint.call())
+		for x in [name, kind, often, st]:
+			row.add_child(x)
+		rows.add_child(row)
+		steppers[id] = st
+
+
+func _matches(id: String) -> bool:
+	var c: Dictionary = DB.cards()[id]
+	var colour: String = {"BLUE": "blu", "RED": "rosso rossa", "GREEN": "verde", "WHITE": "bianco bianca"}[c.colore]
+	var all := ("%s %s %s" % [c.nome, colour, Story.rarity(id)]).to_lower()
+	return Array(search.to_lower().split(" ", false)).all(func(w): return all.contains(w))
+
+
+## Stima: quante bustine servono in media per vederla, nella fase scelta o in quelle estreme.
+func _often(id: String) -> String:
+	if state.scope >= 0:
+		return _every(_share(id, state.scope))
+	var a := _every(_share(id, 0))
+	var b := _every(_share(id, 20))
+	return a if a == b else "%s → %s" % [a.trim_prefix("1 bustina "), b.trim_prefix("1 bustina ")]
+
+
+func _share(id: String, n: int) -> float:
+	var r := Story.rarity(id)
+	var o := Story.odds(n)
+	var weights := Story.pool(r, n)
+	var total := 0.0
+	for w in weights.values():
+		total += w
+	var sum := 0.0
+	for k in Story.SURPRISE:
+		sum += o[k]
+	var common := mini(o.sure_common, Story.PACK_SIZE)
+	var uncommon := mini(o.sure_uncommon, Story.PACK_SIZE - common)
+	var slots: float = (Story.PACK_SIZE - common - uncommon) * (o[r] / sum if sum > 0.0 else float(r == "Comune"))
+	slots += common if r == "Comune" else (uncommon if r == "Non Comune" else 0)
+	return slots * weights[id] / total if total > 0.0 else 0.0

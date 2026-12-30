@@ -89,6 +89,11 @@ func _build(three: bool, on_three: Callable, online: bool) -> void:
 		for e in switches:
 			switches[e].button_pressed = on)
 	_button(row, rules_btn, func(): rules = load("res://ui/rules.gd").show_in(self)).text = "Come si gioca"
+	var home := get_parent()
+	if home.has_method("show_admin"):   # dal menu, non durante un duello
+		_button(row, Button.new(), func():
+			close()
+			home.show_admin()).text = "Amministratore"
 	_button(row, Button.new(), close).text = "Chiudi"
 	col.add_child(row)
 	_name_all()
