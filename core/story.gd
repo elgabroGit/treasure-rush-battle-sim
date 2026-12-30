@@ -3,6 +3,7 @@
 ##
 ## Fasi: "intro" -> "packs" (bustine iniziali) -> "draft" (scegli 10 carte) -> "ladder" (la scala)
 ##       -> "reward" (bustina dopo una vittoria) -> "ladder" ... -> "end"
+## Chi perde un duello passa a "over": la caccia ricomincia da capo, con bustine nuove.
 extends RefCounted
 
 const DB := preload("res://core/card_db.gd")
@@ -29,7 +30,9 @@ var deck: Array = []
 var packs: Array = []         # bustine iniziali, oppure quella appena vinta
 var opened := 0               # quante di "packs" sono gia' state aperte
 var step := 0                 # sfide vinte: e' anche l'indice della prossima
-var losses := 0
+var tries := 0                # quante cacce sono state cominciate
+var best := 0                 # record: sfide vinte in una sola caccia
+var duel := {}                # duello in corso: numero della partita e risposte date, per riprenderlo
 var rng := RandomNumberGenerator.new()
 
 
@@ -116,7 +119,8 @@ func begin() -> void:
 	packs = []
 	opened = 0
 	step = 0
-	losses = 0
+	duel = {}
+	tries += 1
 	var have := owned.duplicate()
 	for i in FIRST_PACKS:
 		var p := new_pack(have)
@@ -186,7 +190,7 @@ func problem(d: Array) -> String:
 
 
 func set_deck(d: Array) -> bool:
-	if problem(d) != "":
+	if problem(d) != "" or not duel.is_empty():   # a duello in corso il mazzo non si tocca
 		return false
 	deck = d.duplicate()
 	save()
@@ -219,6 +223,8 @@ func win() -> void:
 	if phase != "ladder" or step >= stages().size():
 		return
 	step += 1
+	best = maxi(best, step)
+	duel = {}
 	if step >= stages().size():
 		phase = "end"
 	else:
@@ -228,9 +234,35 @@ func win() -> void:
 	save()
 
 
+## Sconfitta: carte e sfide vinte si perdono, resta il record.
 func lose() -> void:
-	losses += 1
+	if phase != "ladder":
+		return
+	duel = {}
+	phase = "over"
 	save()
+
+
+## Patta: la sfida si rigioca.
+func draw() -> void:
+	duel = {}
+	save()
+
+
+## Comincia il duello, o riprende quello lasciato a meta'. Il numero della partita resta quello:
+## chiudere il gioco non serve a cambiare le carte pescate ne' a evitare una sconfitta.
+func fight() -> Dictionary:
+	if duel.is_empty():
+		duel = {"seed": rng.randi_range(0, 999999), "moves": []}
+	elif int(duel.get("game", 0)) != _game():   # carte o regole possono essere cambiate: si rigioca dall'inizio
+		duel.moves = []
+	duel.game = _game()
+	save()
+	return duel
+
+
+static func _game() -> int:
+	return int(JSON.parse_string(FileAccess.get_file_as_string("res://data/version.json")).code)
 
 
 # ---------------------------------------------------------------- salvataggio
@@ -245,7 +277,7 @@ func save() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "deck": deck, "packs": packs,
-		"opened": opened, "step": step, "losses": losses}))
+		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}))
 	f.close()
 	DirAccess.rename_absolute(tmp, file)
 
@@ -266,16 +298,19 @@ func restore() -> bool:
 	packs = d.packs
 	opened = int(d.opened)
 	step = int(d.step)
-	losses = int(d.losses)
+	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
+	best = maxi(step, int(d.get("best", 0)))
+	var pending: Variant = d.get("duel", {})
+	duel = pending if pending is Dictionary and phase == "ladder" and pending.get("seed") is float and pending.get("moves") is Array else {}
 	return true
 
 
 static func _valid(d: Variant) -> bool:
-	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step", "losses"]):
+	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step"]):
 		return false
-	if not d.phase in ["packs", "draft", "ladder", "reward", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
+	if not d.phase in ["packs", "draft", "ladder", "reward", "over", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
 		return false
-	for n in ["opened", "step", "losses"]:
+	for n in ["opened", "step"]:
 		if not d[n] is float or d[n] < 0:
 			return false
 	if d.step > stages().size() or (d.step == stages().size()) != (d.phase == "end"):

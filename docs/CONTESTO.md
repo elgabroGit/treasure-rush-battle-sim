@@ -10,7 +10,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Editor dei mazzi: al centro le carte del mazzo, elenco completo e lista dei mazzi in due pannelli a scomparsa, un clic sceglie e due aggiungono, carta in grande tenendo premuto. I mazzi di base non si modificano, quelli del giocatore stanno in `user://mazzi.json`. Codici da copiare e importare, statistiche. Massimo 3 copie per carta, **1 per le Bianche**.
 - Carte giocabili con clic o trascinamento, anche per il riordino del Delfino.
 - Attacchi su slot vuoto che crescono col Valore: fino a 10, 11-20, 21-98, 99 o più (effetto cosmico).
-- **Canzoni dell'utente** (18, fatte con Suno, in `assets/audio/songs/`): menu, editor, battaglia, quasi vittoria, quasi sconfitta, fine partita. Dalle Opzioni si ascoltano e si spengono una per una. Elenco e regole in `ui/playlist.gd`. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
+- **Canzoni dell'utente** (27, fatte con Suno, in `assets/audio/songs/`): menu, editor, battaglia, quasi vittoria, quasi sconfitta, fine partita, e 9 per la Storia. Dalle Opzioni si ascoltano e si spengono una per una. Elenco e regole in `ui/playlist.gd`. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
 - **Vista 3D** del tavolo, con un pulsante durante il duello (anche online). La scelta viene ricordata.
 - **Modalità esperto** dal menu: regole libere contro l'IA, "Controlla carte e motore" (dati delle carte e 200 partite casuali) e modalità debug: carte avversarie visibili, Token, segnalino e carte modificabili, spiegazione di ogni Valore, controlli a ogni mossa.
 - **Avvio**: al posto del logo di Godot, titolo grande con uno swoosh sul vuoto cosmico che da blu diventa viola. Nel menu quattro carte a caso, una per colore.
@@ -22,13 +22,13 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Telefono** (dalla 1.6): schermo pieno senza bande nere, carte più grandi, menu semplificato, lettura tenendo premuto, registro e menu del duello a scomparsa. Solo in orizzontale.
 - **Clicca e conferma** (Opzioni, acceso all'inizio, anche su PC): la mossa vale dopo "Conferma", prima si può annullare.
 - **15 mazzi di base** (dalla 1.9): i 4 iniziali più 11 a tema, senza Bianche né Rodolfo. Provati col simulatore: Draghi e Trucchi i più forti, Piccola Peste ed .EXE i più deboli.
-- **Storia** (dalla 2.0): 15 carte di partenza, 5 bustine da cui sceglierne 10, poi 21 sfide (15 avversari e 6 boss) con una bustina a ogni vittoria. Token da 10 a 30 per entrambi, passi da 3 a 10, passo che cresce sempre più in fretta. Perdere non costa nulla. Dettagli in `docs/wiki/Storia.md`. Le schermate usano le canzoni di menu ed editor finché non arrivano quelle nuove (elenco in `docs/AUDIO.md`).
+- **Storia** (dalla 2.0): 15 carte di partenza, 5 bustine da cui sceglierne 10, poi 21 sfide (15 avversari e 6 boss) con una bustina a ogni vittoria. Token da 10 a 30 per entrambi, passi da 3 a 10, passo che cresce sempre più in fretta. Dalla 2.1 **chi perde ricomincia da capo** con bustine e mazzo nuovi (scelta dell'utente); resta il record. Pausa anche a metà duello (`core/replay_agent.gd`). Contro i boss la loro musica resta per tutto il duello. Dettagli in `docs/wiki/Storia.md`.
 - **Lo sfondo racconta la partita** (dalla 1.9): oro, luce e pulviscolo se vinci, nero e rosso che pulsa se perdi, tanto più quanto il segnalino è vicino alla fine (`mood` in `shaders/nebula.gdshader`).
 - **Verso degli scontri** (dalla 1.8): frecce dorate tra gli slot per tutto il turno e, dopo i posizionamenti, una scia che numera gli slot 1-2-3.
 - **Chat** nelle partite online, non salvata, con il tasto per silenziare.
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.0), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).

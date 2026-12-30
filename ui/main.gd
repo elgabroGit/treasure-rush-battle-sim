@@ -441,12 +441,21 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 	s.decks = [story.deck, foe.deck]
 	s.rules = story.rules(story.step)
 	s.foe_name = foe.name
+	var game := story.fight()
 	s.story = true
+	s.seed_number = int(game.seed)
+	s.moves = game.moves
+	s.theme_song = "story_final" if story.step == 20 else ("story_boss" if story.is_boss(story.step) else ("story_battle_a" if story.step < 7 else "story_battle_b"))
+	s.steady = story.is_boss(story.step)
+	s.slips = foe.get("slips", 0.0)
+	s.moved.connect(story.save)
 	s.ended.connect(func(winner: int):  # si salva subito, anche se il gioco si chiude durante la festa
 		if winner == 0:
 			story.win()
+		elif winner == 1:
+			story.lose()
 		else:
-			story.lose())
+			story.draw())
 	s.quit_to_menu.connect(show_story)
 	s.rematch.connect(start_story_duel.bind(story))
 	_open_table(s)

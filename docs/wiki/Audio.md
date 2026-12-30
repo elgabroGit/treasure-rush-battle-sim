@@ -29,6 +29,9 @@ Chi chiama non sceglie una canzone, ma un **momento**: `Audio.music("battle")`. 
 | `battle` | Duello |
 | `winning`, `losing` | Manca poco alla fine |
 | `victory`, `gameover` | Fine partita, una volta sola |
+| `story_...` | Storia: presentazione, scala, bustine, sfide 1-7, sfide 8-15, boss, boss finale, finale |
+
+Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). Contro i boss della Storia (`steady`) quella musica resta per tutto il duello.
 
 ### Quale canzone
 
@@ -36,7 +39,7 @@ Chi chiama non sceglie una canzone, ma un **momento**: `Audio.music("battle")`. 
 
 ### Quando cresce la tensione
 
-`duel_group(marker, goal, now)` si calcola a inizio turno. Il tracciato intero è lungo due volte `goal`, da una vittoria all'altra. La musica cambia quando al traguardo manca meno del 35% del tracciato (`TENSION`), oppure un solo passo:
+`duel_group(marker, goal, now, base)` si calcola a inizio turno. Il tracciato intero è lungo due volte `goal`, da una vittoria all'altra. La musica cambia quando al traguardo manca meno del 35% del tracciato (`TENSION`), oppure un solo passo:
 
 | Passi per vincere | Scatta con un vantaggio di |
 |---|---|

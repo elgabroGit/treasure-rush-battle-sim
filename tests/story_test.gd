@@ -6,6 +6,7 @@ const Story := preload("res://core/story.gd")
 const DB := preload("res://core/card_db.gd")
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
+const Replay := preload("res://core/replay_agent.gd")
 var fails := 0
 var checks := 0
 
@@ -22,6 +23,7 @@ func _initialize() -> void:
 	_run_story()
 	_broken()
 	_opponents()
+	await _resume()
 	await _duels()
 	Story.erase()
 	print("OK" if fails == 0 else "ERRORI", ": %d controlli, %d falliti" % [checks, fails])
@@ -91,8 +93,10 @@ func _run_story() -> void:
 	var fake: Array = s.deck.slice(0, 24) + ["36_BLUE" if s.owned.get("36_BLUE", 0) == 0 else "26_BLUE"]
 	ok(s.owned.get(fake[24], 0) > 0 or not s.set_deck(fake), "solo carte possedute")
 	for n in 21:
-		s.lose()
-		ok(s.step == n and s.phase == "ladder", "perdere non fa tornare indietro")
+		s.fight()
+		ok(not s.set_deck(s.deck), "a duello in corso il mazzo non si tocca")
+		s.draw()
+		ok(s.step == n and s.phase == "ladder" and s.duel.is_empty(), "la patta si rigioca")
 		s.win()
 		s.win()   # la seconda non conta
 		again = Story.new()
@@ -104,10 +108,78 @@ func _run_story() -> void:
 	for k in s.owned.values():
 		total += k
 	ok(s.phase == "end" and total == 15 + 25 + 100, "finita con 140 carte, non %d" % total)
+	# Sconfitta: si ricomincia da capo con altre bustine, resta il record
+	s.begin()
+	var old := str(s.packs)
+	while s.open_pack():
+		pass
+	s.packs_done()
+	s.draft(s.draft_cards().slice(0, 10))
+	s.win()
+	s.open_pack()
+	s.packs_done()
+	s.lose()
+	again = Story.new()
+	ok(again.restore() and again.phase == "over" and again.step == 1 and again.best == 21, "sconfitta salvata")
+	s.begin()
+	ok(s.step == 0 and s.deck.size() == 15 and s.owned.size() == 15 and str(s.packs) != old and s.best == 21 and s.tries == 3, "si riparte da capo")
+
+
+## Risponde sempre allo stesso modo nella stessa situazione, senza toccare il caso della partita.
+class Steady extends RefCounted:
+	var asked := 0
+	func choose_voids(d, _p, most, _n) -> int:
+		return d.turn % (most + 1)
+	func choose_play(d, p) -> Variant:
+		asked += 1
+		var plays: Array = d.legal_plays(p)
+		if plays.is_empty() or d.sides[p].avail % 5 == 1:
+			return null
+		return plays[(d.turn * 7 + d.sides[p].avail * 3) % plays.size()]
+	func choose(d, _p, req) -> int:
+		return d.turn % req.options.size()
+	func arrange(d, _p, req) -> int:
+		return d.turn % req.orders.size()
+
+func _state(d: Duel) -> String:
+	var out := [d.turn, d.marker, d.winner]
+	for s in d.sides:
+		for pile in [s.hand, s.deck, s.discard, s.slots]:
+			out.append(pile.map(func(c): return "" if c == null else c.id))
+		out.append([s.avail, s.spent])
+	return str(out)
+
+## Un duello interrotto in un punto qualsiasi e ripreso dal salvataggio finisce identico.
+func _resume() -> void:
+	var tried := 0
+	for g in 12:
+		var n := g * 2 % 21
+		var decks := [Story.stages()[(n + 5) % 21].deck, Story.stages()[n].deck]
+		var play := func(moves: Array) -> Array:
+			var d := Duel.new(decks[0], decks[1], Story.rules(n), g)
+			var foe := AI.new()
+			foe.slips = 0.3
+			var me := Replay.new(Steady.new(), moves)
+			d.agents = [me, foe]
+			await d.run()
+			return [_state(d), me]
+		var whole: Array = await play.call([])
+		var all: Array = whole[1].moves
+		for cut in [1, all.size() / 3, all.size() / 2, all.size() - 1, all.size()]:
+			var part: Variant = JSON.parse_string(JSON.stringify(all.slice(0, cut)))
+			var again: Array = await play.call(part)
+			tried += 1
+			ok(again[0] == whole[0], "duello %d ripreso dopo %d risposte su %d" % [g, cut, all.size()])
+	ok(tried == 60, "duelli ripresi: %d" % tried)
+	# Risposte senza senso: si gioca davvero da quel punto, senza bloccarsi
+	var d := Duel.new(Story.stages()[0].deck, Story.stages()[1].deck, Story.rules(0), 3)
+	d.agents = [Replay.new(Steady.new(), [2, [99, 0], "x", null]), AI.new()]
+	await d.run()
+	ok(d.over(), "salvataggio strano: il duello finisce lo stesso")
 
 func _broken() -> void:
-	for text in ["", "{", "[]", "{\"phase\":\"ladder\"}", "{\"phase\":\"ladder\",\"owned\":{\"99_X\":1},\"deck\":[],\"packs\":[],\"opened\":0,\"step\":0,\"losses\":0}",
-			"{\"phase\":\"ladder\",\"owned\":{},\"deck\":[],\"packs\":[],\"opened\":0,\"step\":21,\"losses\":0}"]:
+	for text in ["", "{", "[]", "{\"phase\":\"ladder\"}", "{\"phase\":\"ladder\",\"owned\":{\"99_X\":1},\"deck\":[],\"packs\":[],\"opened\":0,\"step\":0}",
+			"{\"phase\":\"ladder\",\"owned\":{},\"deck\":[],\"packs\":[],\"opened\":0,\"step\":21}"]:
 		var f := FileAccess.open(Story.file, FileAccess.WRITE)
 		f.store_string(text)
 		f.close()

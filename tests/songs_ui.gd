@@ -57,7 +57,8 @@ func _run() -> void:
 		for s in P.GROUPS[g][2]:
 			total += 1
 			ok(P.stream(s) != null and P.stream(s).get_length() > 5.0, "canzone " + s)
-	ok(total == 18, "18 canzoni")
+	ok(total == 27, "27 canzoni")
+	ok(P.duel_group(0, 5, "story_boss", "story_boss") == "story_boss", "la Storia ha la sua musica")
 	var song := ""
 	var seen := {}
 	var clean := true
@@ -106,7 +107,7 @@ func _run() -> void:
 	ok(Rect2(0, 0, 1920, 1080).encloses(o.get_child(0).get_global_rect()), "le Opzioni stanno nello schermo: %s" % o.get_child(0).get_global_rect())
 	await click(o.songs_btn)
 	var page = o.songs
-	ok(page != null and page.listen.size() == 18, "si apre la pagina delle canzoni")
+	ok(page != null and page.listen.size() == 27, "si apre la pagina delle canzoni")
 	ok(Rect2(0, 0, 1920, 1080).encloses(page.get_child(0).get_global_rect()), "la pagina sta nello schermo: %s" % page.get_child(0).get_global_rect())
 	var before: String = a.now
 	await click(page.listen.Battle_2)

@@ -104,7 +104,6 @@ func _go() -> void:
 	await click("Storia")
 	await wait(0.4)
 	await shot("intro")
-	await click("Avanti")      # mostra tutto il testo
 	await click("Avanti")
 	await click("Salta")
 	ok(main.screen.story.phase == "packs", "bustine iniziali")
@@ -161,11 +160,51 @@ func _go() -> void:
 	var d = main.screen
 	ok(d.story and d.foe_name == Story.stages()[0].name and int(d.duel.rules.tokens) == 10, "duello della Storia")
 	await shot("duello")
+	# Pausa a meta' duello: si riprende dallo stesso punto, anche riaprendo il gioco
+	Settings.confirm = false
+	d.speed = 4.0
+	var n := 0
+	while s.duel.moves.size() < 4 and n < 200:
+		n += 1
+		await wait(0.1)
+		if d.placing:
+			var plays: Array = d.duel.legal_plays(0)
+			d.answered.emit(plays[0] if not plays.is_empty() else null)
+		elif d.modal.visible:
+			d.answered.emit(0)
+	ok(s.duel.moves.size() >= 4, "risposte salvate")
+	var moves := JSON.stringify(s.duel.moves)
+	if Style.touch():
+		await click("Menu")
+		await wait(0.5)
+	await click("Pausa")
+	await wait(0.4)
+	await shot("pausa")
+	ok(find("Il tuo mazzo").disabled, "mazzo bloccato durante la pausa")
+	await click("Riprendi")
+	await wait(1.5)
+	d = main.screen
+	ok(JSON.stringify(main.screen.moves.slice(0, 4)) == JSON.stringify(JSON.parse_string(moves).slice(0, 4)) and d.duel.turn >= 1 and d.duel.watcher == d, "duello ripreso")
+	await shot("ripreso")
+	d.duel.aborted = true
 	d._finish(1)
-	await until("Riprova")
+	await until("Continua")
 	await shot("sconfitta")
-	ok(s.losses == 1 and s.step == 0, "sconfitta contata")
-	await click("Riprova")
+	await click("Continua")
+	await wait(0.4)
+	s = main.screen.story
+	ok(s.phase == "over", "la sconfitta chiude la caccia")
+	await shot("fine_caccia")
+	await click("Nuova caccia")
+	s = main.screen.story
+	ok(s.phase == "packs" and s.deck.size() == 15 and s.tries == 2, "caccia nuova")
+	while not s.open_pack().is_empty():
+		pass
+	s.packs_done()
+	s.draft(s.draft_cards().slice(0, 10))
+	main.show_story()
+	await wait(0.4)
+	await click("Combatti")
 	await wait(0.6)
 	d = main.screen
 	d._finish(0)
@@ -195,6 +234,11 @@ func _go() -> void:
 	await click("Combatti")
 	await wait(1.0)
 	ok(int(main.screen.duel.rules.tokens) == 30, "30 Token all'ultima sfida")
+	var song: String = load("res://ui/audio.gd").me.now
+	main.screen.duel.marker = -9
+	main.screen._pick_mood("story_final")
+	ok(song == "Story_FinalBoss" and main.screen.mood == "story_final", "il boss finale tiene la sua musica: " + song)
+	main.screen.duel.marker = 0
 	await shot("duello_finale")
 	main.screen._finish(0)
 	await until("Continua")
@@ -207,7 +251,7 @@ func _go() -> void:
 	await click("Ricomincia la storia")
 	await click("Ricomincia")
 	await wait(0.3)
-	ok(main.screen.story.phase == "intro" and not Story.saved(), "da capo")
+	ok(main.screen.story.phase == "packs" and main.screen.story.best == 21, "da capo, col record")
 	main.screen.back()
 	await wait(0.3)
 	ok(find("Storia") != null, "Indietro torna al menu")

@@ -10,6 +10,7 @@ signal ended(winner)       # appena la partita finisce, prima di "Vittoria" o "S
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
 const Effects := preload("res://core/effects.gd")
+const Replay := preload("res://core/replay_agent.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Style := preload("res://ui/style.gd")
 const Fx := preload("res://ui/fx.gd")
@@ -118,7 +119,12 @@ var view_btn := Button.new()
 
 # Modalita' debug, solo contro l'IA
 var debug := false
-var story := false                 # sfida della Storia: a fine partita "Continua" o "Riprova"
+var story := false                 # sfida della Storia: "Pausa" al posto di "Abbandona", e a fine partita solo "Continua"
+var moves: Array = []              # Storia: risposte gia' date, per riprendere un duello lasciato a meta'
+var theme_song := "battle"         # musica normale di questo duello (vedi ui/playlist.gd)
+var steady := false                # boss della Storia: la loro musica non lascia il posto a "stai per vincere/perdere"
+var slips := 0.0                   # Storia: quanto si distrae l'avversario
+signal moved                       # Storia: c'e' una risposta nuova da salvare
 var seed_number := -1              # numero della partita: uguale numero, uguali mazzi mescolati
 var panel: DebugPanel = null
 var peek := false                  # carte avversarie visibili
@@ -130,7 +136,9 @@ var mood := "battle"             # momento musicale del duello (vedi ui/playlist
 
 func _ready() -> void:
 	_static_ui()
-	Audio.music("battle")
+	theme_song = Playlist.or_else(theme_song, "battle")
+	mood = theme_song
+	Audio.music(theme_song)
 	if net != null:
 		_start_online()
 		return
@@ -138,6 +146,11 @@ func _ready() -> void:
 		seed_number = randi() % 1000000
 	duel = Duel.new(decks[0], decks[1], rules, seed_number)
 	var foe := AI.new(easy)
+	foe.slips = slips
+	if story:
+		track.material.set_shader_parameter("goal", float(duel.rules.goal))
+		_run_story(foe)
+		return
 	foe.delay = func(): await _wait(0.45)
 	duel.agents = [self, foe]
 	duel.watcher = self
@@ -150,6 +163,37 @@ func _ready() -> void:
 		add_child(panel)
 	_refresh()
 	duel.run()
+
+
+## Il duello della Storia si salva a ogni risposta. Riprendendolo, le mosse gia' fatte si ripetono in un attimo
+## senza grafica, poi il motore torna ad avvisare lo schermo.
+func _run_story(foe: AI) -> void:
+	var me := Replay.new(self, moves)
+	me.noted = func(): moved.emit()
+	me.live = func():
+		duel.watcher = self
+		foe.delay = func(): await _wait(0.45)
+		shown_marker = duel.marker / float(duel.rules.goal)
+		track.material.set_shader_parameter("pos", shown_marker)
+		_set_mood(shown_marker)
+		if duel.turn > 0:
+			var step := duel.step_value()
+			step_label.text = "" if step == 1 else "PASSO x%d" % step
+			_pick_mood(mood)
+			Audio.music(mood)
+			_log("[b]— Duello ripreso dal turno %d —[/b]" % duel.turn)
+		_refresh()
+	duel.agents = [me, foe]
+	if moves.is_empty():
+		me.start()
+	await duel.run()
+	if not me.playing and not duel.aborted:   # le mosse salvate arrivavano gia' alla fine
+		me.live.call()
+		_finish(duel.winner)
+
+
+func _pick_mood(now: String) -> void:
+	mood = theme_song if steady else Playlist.duel_group(duel.marker, int(duel.rules.goal), now, theme_song)
 
 
 func _start_online() -> void:
@@ -311,7 +355,7 @@ func _static_ui() -> void:
 	_button(Button.new(), "Opzioni", Rect2(1740, 961, 160, 44), func(): Options.open(self, three, set_view, net != null))
 	if debug:
 		_button(Button.new(), "Debug", Rect2(1570, 907, 330, 44), func(): panel.visible = not panel.visible)
-	_button(Button.new(), "Abbandona", Rect2(1740, 1015, 160, 44), _give_up)
+	_button(Button.new(), "Pausa" if story else "Abbandona", Rect2(1740, 1015, 160, 44), _give_up)
 	log_box.position = Vector2(1570, 20)
 	log_box.size = Vector2(330, 926 - (54 if debug else 0))
 	log_box.bbcode_enabled = true
@@ -346,7 +390,7 @@ func _touch_ui() -> void:
 	_button(chat_btn, "Chat", Rect2(0, 110, 220, 88), _toggle_chat)
 	chat_btn.hide()
 	menu_box.add_theme_constant_override("separation", 14)
-	for b in get_children().filter(func(c): return c is Button and c.text in ["Velocità x1", "Opzioni", "Debug", "Abbandona"] or c == view_btn):
+	for b in get_children().filter(func(c): return c is Button and c.text in ["Velocità x1", "Opzioni", "Debug", "Abbandona", "Pausa"] or c == view_btn):
 		b.custom_minimum_size = Vector2(380, 104)
 		b.reparent(menu_box, false)
 		b.pressed.connect(func(): if b != speed_btn: _slide(menu_box, false))
@@ -565,6 +609,9 @@ func _button(b: Button, text: String, r: Rect2, action: Callable) -> void:
 
 func _give_up() -> void:
 	var closed: bool = net != null and not net.gone.is_empty()
+	if story and duel.winner == -2:   # e' gia' tutto salvato
+		quit_to_menu.emit()
+		return
 	if closed or duel.winner != -2 or await Inspector.confirm(self, "Vuoi abbandonare la partita?", "Abbandona", "Continua"):
 		quit_to_menu.emit()
 
@@ -988,7 +1035,7 @@ func on_event(type: String, e: Dictionary) -> void:
 			_log("[b]— Turno %d —[/b]  (scontri da %s)" % [e.turn, "sinistra" if _way() > 0 else "destra"])
 			_refresh()
 			Audio.play("turn_start")
-			mood = Playlist.duel_group(duel.marker, int(duel.rules.goal), "battle" if e.turn == 1 else mood)
+			_pick_mood(theme_song if e.turn == 1 else mood)
 			Audio.music(mood)
 			var step := duel.step_value()
 			var grows: bool = e.turn > 1 and int(duel.rules.escalate) > 0 and (e.turn - 1) % int(duel.rules.escalate) == 0
@@ -1318,8 +1365,8 @@ func _finish(winner: int, why := "") -> void:
 		await _modal(why, [{"label": "Menu"}])
 		quit_to_menu.emit()
 		return
-	if story and winner == 0:
-		await _modal("Duello vinto al turno %d" % duel.turn, [{"label": "Continua"}])
+	if story and winner >= 0:
+		await _modal("Duello %s al turno %d" % ["vinto" if winner == 0 else "perso", duel.turn], [{"label": "Continua"}])
 		quit_to_menu.emit()
 		return
 	var k := await _modal("%s al turno %d" % [text, duel.turn], [{"label": "Riprova" if story else "Rivincita"},

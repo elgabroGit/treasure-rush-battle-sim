@@ -23,6 +23,15 @@ const GROUPS := {
 		"Victory_1": ["Fanfara 1", 1, -0.7], "Victory_2": ["Fanfara 2", 2, -1.0]}],
 	"gameover": ["Sconfitta", "Alla fine, se perdi o pareggi", {
 		"GameOver_1": ["Game over 1", 1, -0.1], "GameOver_2": ["Game over 2", 2, -0.9]}],
+	"story_intro": ["Storia: presentazione", "Quando la caccia comincia", {"Story_Intro": ["La busta", 1, -1.6]}],
+	"story_map": ["Storia: la scala", "Tra una sfida e l'altra", {"Story_Map": ["La mappa", 1, -2.9]}],
+	"story_packs": ["Storia: bustine", "Bustine e scelta delle carte", {"Story_Packs": ["Le bustine", 1, 0.0]}],
+	"story_battle_a": ["Storia: sfide 1-7", "Durante il duello", {"Story_Battle_A": ["Sfida A", 1, -1.3]}],
+	"story_battle_b": ["Storia: sfide 8-15", "Durante il duello", {"Story_Battle_B": ["Sfida B", 1, -1.9]}],
+	"story_boss": ["Storia: boss", "Sfide 16-20, per tutto il duello", {
+		"Story_Boss": ["Boss 1", 1, -2.0], "Story_Boss2": ["Boss 2", 2, -2.0]}],
+	"story_final": ["Storia: boss finale", "Sfida 21, per tutto il duello", {"Story_FinalBoss": ["Olam'Akhel", 1, -2.2]}],
+	"story_ending": ["Storia: finale", "Quando trovi il tesoro", {"Story_Ending": ["Il tesoro", 1, -2.1]}],
 }
 
 
@@ -65,12 +74,18 @@ static func next(group: String, last: String) -> String:
 
 ## Che musica ci vuole nel duello. marker va da -goal (perdi) a goal (vinci): i passi che mancano si
 ## confrontano con tutto il tracciato. Sotto TENSION, o a un solo passo dalla fine, la musica cambia.
+## base e' la musica normale di questo duello (la Storia ha le sue).
 ## now e' il momento che si sta sentendo: resta quello finche' non scatta l'altro, anche se il segnalino torna indietro.
 const TENSION := 0.35
 
-static func duel_group(marker: int, goal: int, now := "battle") -> String:
+static func duel_group(marker: int, goal: int, now := "battle", base := "battle") -> String:
 	var left := goal - absi(marker)
 	if marker != 0 and (left == 1 or left < 2 * goal * TENSION):
 		now = "winning" if marker > 0 else "losing"
 	# Con le sue canzoni tutte spente resterebbe silenzio fino a fine partita: meglio la battaglia.
-	return "battle" if active(now).is_empty() else now
+	return base if active(now).is_empty() else now
+
+
+## Il momento "group", o "other" se le sue canzoni sono tutte spente.
+static func or_else(group: String, other: String) -> String:
+	return other if active(group).is_empty() else group

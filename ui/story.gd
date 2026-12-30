@@ -9,6 +9,7 @@ const Audio := preload("res://ui/audio.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Fx := preload("res://ui/fx.gd")
+const Playlist := preload("res://ui/playlist.gd")
 const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
 const ORDER := ["BLUE", "RED", "GREEN", "WHITE"]
 
@@ -39,7 +40,7 @@ func show_phase() -> void:
 		"intro":
 			_tale("La caccia comincia", story.data().intro, "Apri le bustine", func():
 				story.begin()
-				show_phase())
+				show_phase(), "story_intro")
 		"packs", "reward":
 			_show_pack()
 		"draft":
@@ -47,8 +48,10 @@ func show_phase() -> void:
 			_show_draft()
 		"ladder":
 			_show_ladder()
+		"over":
+			_show_over()
 		"end":
-			_tale("Il tesoro", story.data().ending, "Fine", _show_end)
+			_tale("Il tesoro", story.data().ending, "Fine", _show_end, "story_ending")
 
 
 ## Tasto Indietro di Android.
@@ -61,8 +64,8 @@ func back() -> void:
 
 # ---------------------------------------------------------------- pezzi comuni
 
-func _new_page(title: String, music := "menu") -> void:
-	Audio.music(music)
+func _new_page(title: String, music := "story_map") -> void:
+	Audio.music(Playlist.or_else(music, "menu"))
 	composing = false
 	if page != null:   # mai free(): puo' contenere il pulsante appena premuto
 		page.hide()
@@ -124,23 +127,19 @@ static func _before(a: String, b: String) -> bool:
 
 # ---------------------------------------------------------------- racconto
 
-func _tale(title: String, lines: Array, last: String, then: Callable, at := 0) -> void:
-	_new_page(title)
+func _tale(title: String, lines: Array, last: String, then: Callable, music: String, at := 0) -> void:
+	_new_page(title, music)
 	var l := _text(lines[at], int(Style.px(46, 54)), Rect2(260, 220, 1400, 560))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.visible_ratio = 0.0
-	var writing := l.create_tween()
-	writing.tween_property(l, "visible_ratio", 1.0, lines[at].length() * 0.018)
+	l.modulate.a = 0.0
+	l.create_tween().tween_property(l, "modulate:a", 1.0, 1.4).set_trans(Tween.TRANS_SINE)
 	var ends: bool = at == lines.size() - 1
 	_button(last if ends else "Avanti", Rect2(710, 850, 500, 110), func():
-		if l.visible_ratio < 1.0:   # il primo tocco mostra tutto il testo
-			l.visible_ratio = 1.0
-			writing.kill()
-		elif ends:
+		if ends:
 			then.call()
 		else:
-			_tale(title, lines, last, then, at + 1), true)
+			_tale(title, lines, last, then, music, at + 1), true)
 	if not ends:
 		_button("Salta", Rect2(1640, 980, 220, 72), then)
 	_button("Menu", Rect2(60, 980, 220, 72), main.show_menu)
@@ -150,7 +149,7 @@ func _tale(title: String, lines: Array, last: String, then: Callable, at := 0) -
 
 func _show_pack() -> void:
 	var first := story.phase == "packs"
-	_new_page("Bustina %d di %d" % [story.opened + 1, story.packs.size()] if first else "Il tuo premio", "deck")
+	_new_page("Bustina %d di %d" % [story.opened + 1, story.packs.size()] if first else "Il tuo premio", "story_packs")
 	var note := _text("Tocca la bustina per aprirla" if Style.touch() else "Clicca la bustina per aprirla", 32, Rect2(0, 900, 1920, 60), Style.GOLD)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not first:
@@ -181,42 +180,45 @@ func _open_pack(first: bool) -> void:
 	var had := story.owned.duplicate()
 	var ids := story.open_pack()
 	var here := page
-	fx.burst(Vector2(960, 580), Style.GOLD, 90, 700.0)
+	var table := Control.new()    # tutto cio' che trema
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	here.add_child(table)
+	fx.shaken = [table]
+	# La luce che esce dalla bustina ha il colore della carta piu' rara: chi guarda bene lo capisce prima
+	var top := 0
+	for id in ids:
+		top = maxi(top, BY_RARITY.keys().find(Story.rarity(id)))
+	var light: Color = BY_RARITY.values()[top]
+	var middle := Vector2(960, 580)
 	Audio.play("card_draw")
+	fx.impact(middle, light, 900.0 + top * 200.0)
+	fx.burst(middle, light, 70 + top * 40, 700.0)
+	fx.shockwave(middle, 0.015 + top * 0.01)
+	fx.shake = 3.0 + top * 4.0
 	var views: Array = []
 	for i in ids.size():
 		var v := _card(ids[i], 340)
 		v.show_back(Style.GOLD)
 		v.outline(Color.TRANSPARENT)
-		v.place(Vector2(960, 580), 0.6)
+		v.place(middle, 0.6)
 		v.go(Vector2(222 + i * 369, 550), 1.0, 0.45)
 		v.clicked.connect(func():
 			if v.face:
 				Inspector.zoom(self, ids[i], v))
-		here.add_child(v)
+		table.add_child(v)
 		views.append(v)
-	await get_tree().create_timer(0.55).timeout
+	await _pause(0.6)
 	for i in ids.size():
 		if not is_instance_valid(here) or here != page:
 			return
 		var r := Story.rarity(ids[i])
-		var c: Color = BY_RARITY[r]
-		var great := r in ["Rara", "Segreta"]
-		if great:   # un attimo di attesa in piu'
-			views[i].charge(1.08, 0.5)
-			fx.gather(views[i].center(), c, 40, 260.0, 0.5)
-			await get_tree().create_timer(0.55).timeout
-			if not is_instance_valid(here) or here != page:
-				return
-		views[i].flip_to(ids[i], 0.35)
-		views[i].outline(c, 5 if great else 3)
-		Audio.play("card_flip", "card_draw")
-		var l := _text(r + ("" if had.get(ids[i], 0) > 0 else "  ·  NUOVA"), 28, Rect2(52 + i * 369, 822, 340, 44), c)
+		await _reveal(views[i], ids[i], r, table)
+		if not is_instance_valid(here) or here != page:
+			return
+		var l := _text(r + ("" if had.get(ids[i], 0) > 0 else "  ·  NUOVA"), 28, Rect2(52 + i * 369, 822, 340, 44), BY_RARITY[r])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		had[ids[i]] = 1
-		if great:
-			fx.burst(views[i].center(), c, 120, 620.0)
-		await get_tree().create_timer(0.3).timeout
+		await _pause(0.3)
 	if not is_instance_valid(here) or here != page:
 		return
 	var more := story.opened < story.packs.size()
@@ -226,10 +228,96 @@ func _open_pack(first: bool) -> void:
 		show_phase(), true)
 
 
+func _pause(time: float) -> void:
+	await get_tree().create_timer(time).timeout
+
+
+## Scopre una carta. Piu' e' rara, piu' lo spettacolo e' grande.
+func _reveal(v: CardView, id: String, r: String, table: Control) -> void:
+	var c: Color = BY_RARITY[r]
+	var here := page
+	var at := v.goal_pos + v.size / 2.0
+	match r:
+		"Comune":
+			v.flip_to(id, 0.3)
+			v.outline(c, 3)
+			Audio.play("card_flip")
+			await _pause(0.14)
+			fx.impact(at, Color(c, 0.6), 420.0)
+		"Non Comune":
+			fx.gather(at, c, 30, 240.0, 0.3)
+			await _pause(0.3)
+			if here != page:
+				return
+			v.flip_to(id, 0.32)
+			v.outline(c, 4)
+			Audio.play("advantage", "card_flip")
+			await _pause(0.15)
+			v.flash(c, 0.5)
+			fx.impact(at, c, 720.0)
+			fx.burst(at, c, 50, 420.0)
+			fx.embers(at + Vector2(0, 200), Vector2(160, 10), c)
+		"Rara":
+			# Buio, energia che si raccoglie, poi una colonna d'oro dal cielo
+			v.z_index = 61
+			fx.dim(0.6, 0.3, 1.2)
+			Audio.play("attack_charge")
+			v.charge(1.12, 0.8)
+			fx.gather(at, c, 90, 320.0, 0.85)
+			await _pause(0.85)
+			if here != page:
+				return
+			fx.beam(at + Vector2(0, 260), Vector2(at.x, -80), 420.0, c, 0.7, 0.4)
+			v.flip_to(id, 0.4)
+			v.outline(c, 6)
+			Audio.play("attack_medium", "effect")
+			await _pause(0.18)
+			_aura(at, c, 0.0, table)
+			v.flash(c, 0.8)
+			fx.shake = 14.0
+			fx.shockwave(at, 0.04)
+			fx.impact(at, c, 1100.0)
+			fx.burst(at, c, 150, 760.0)
+			await _pause(0.8)
+			v.z_index = 0
+		"Segreta":
+			# Buco nero e supernova: la carta si gira nel mezzo dell'esplosione
+			Audio.play("attack_cosmic_charge")
+			v.charge(1.18, 1.7)
+			fx.gather(at, c, 130, 420.0, 1.6)
+			fx.cosmic(at, 3.2)
+			await _pause(1.76)
+			if here != page:
+				return
+			v.flip_to(id, 0.4)
+			v.outline(c, 7)
+			Audio.play("attack_cosmic")
+			fx.shake = 26.0
+			_aura(at, c, 1.0, table)
+			v.flash(Color.WHITE, 1.2)
+			for k in 3:
+				fx.burst(at, [Style.GOLD, Style.CYAN, Style.PINK][k], 90, 600.0 + k * 200.0)
+			await _pause(1.2)
+			if here != page:
+				return
+			fx.banner("Carta Segreta!", c, 1.0)
+			await _pause(1.0)
+
+
+## Luce che resta a girare dietro la carta.
+func _aura(at: Vector2, c: Color, rainbow: float, table: Control) -> void:
+	var a := Style.shader_rect("aura", Rect2(at - Vector2(480, 480), Vector2(960, 960)))
+	a.material.set_shader_parameter("tint", c)
+	a.material.set_shader_parameter("rainbow", rainbow)
+	table.add_child(a)
+	table.move_child(a, 0)
+	a.create_tween().tween_method(func(x: float): a.material.set_shader_parameter("power", x), 0.0, 0.9, 0.6)
+
+
 # ---------------------------------------------------------------- prima scelta
 
 func _show_draft() -> void:
-	_new_page("Scegli %d carte" % Story.DRAFT_PICKS, "deck")
+	_new_page("Scegli %d carte" % Story.DRAFT_PICKS, "story_packs")
 	var ids := story.draft_cards()
 	ids.sort_custom(_before)
 	var hint := _text("Si aggiungono alle tue 15 di partenza. Quelle che lasci restano nella collezione. Tieni premuta una carta per leggerla.",
@@ -334,29 +422,47 @@ func _show_ladder() -> void:
 	_text("%d Token a testa   ·   %d passi per vincere\nIl passo cresce %s" % [rules.tokens, rules.goal,
 		"a ogni turno" if grow == 1 else "ogni %d turni" % grow], int(Style.px(30, 34)), Rect2(550, 880, 750, 120), Style.GOLD)
 	var x := 1370.0
-	_button("Combatti", Rect2(x, 350, 490, 150), func(): main.start_story_duel(story), true).add_theme_font_size_override("font_size", 64)
+	var paused := not story.duel.is_empty()
+	_button("Riprendi" if paused else "Combatti", Rect2(x, 350, 490, 150), func(): main.start_story_duel(story), true).add_theme_font_size_override("font_size", 64)
 	_button("Il tuo mazzo", Rect2(x, 530, 490, 100), func():
 		trial = story.deck.duplicate()
-		_show_composer())
+		_show_composer()).disabled = paused
 	_button("Torna al menu", Rect2(x, 655, 490, 100), main.show_menu)
 	_button("Ricomincia la storia", Rect2(x, 780, 490, 100), _restart)
 	var total := 0
 	for k in story.owned.values():
 		total += k
-	_text("Le tue carte: %d\nSconfitte: %d" % [total, story.losses], int(Style.px(26, 30)), Rect2(x, 910, 490, 100), Color(1, 1, 1, 0.75))
+	_text("%s\nLe tue carte: %d\nCaccia n. %d   ·   Record: %d vinte" % ["Duello in pausa: mazzo bloccato" if paused else "Se perdi, ricominci da capo",
+		total, story.tries, story.best], int(Style.px(26, 30)), Rect2(x, 900, 490, 130), Color(1, 1, 1, 0.75))
 
 
 func _restart() -> void:
 	if await Inspector.confirm(self, "Vuoi ricominciare da capo?\nPerdi le carte trovate e le sfide vinte.", "Ricomincia", "Annulla"):
-		Story.erase()
-		story = Story.new()
-		show_phase()
+		_again()
+
+
+## Una caccia nuova: altre bustine, altro mazzo. Il record resta.
+func _again() -> void:
+	story.begin()
+	show_phase()
+
+
+func _show_over() -> void:
+	var foe: Dictionary = story.stages()[story.step]
+	_new_page("La caccia finisce qui")
+	var l := _text("%s ti ha fermato alla sfida %d di %d.\n\nLe carte tornano nella busta, ma la mappa la ricordi ancora.\nIl tuo record: %s." % [
+		foe.name, story.step + 1, story.stages().size(), "1 sfida vinta" if story.best == 1 else "%d sfide vinte" % story.best],
+		int(Style.px(44, 50)), Rect2(200, 200, 1520, 520))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_button("Nuova caccia", Rect2(460, 800, 480, 110), _again, true)
+	_button("Torna al menu", Rect2(980, 800, 480, 110), main.show_menu)
 
 
 # ---------------------------------------------------------------- mazzo
 
 func _show_composer() -> void:
-	_new_page("Il tuo mazzo", "deck")
+	_new_page("Il tuo mazzo")
 	composing = true
 	_text("Tocca una carta per spostarla, tienila premuta per leggerla." if Style.touch() else "Clicca una carta per spostarla, tieni premuto per leggerla.",
 		int(Style.px(24, 28)), Rect2(60, 108, 1800, 44), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -434,10 +540,10 @@ func _shelf(x: float, c: Color) -> HFlowContainer:
 # ---------------------------------------------------------------- finale
 
 func _show_end() -> void:
-	_new_page("Storia completata")
+	_new_page("Storia completata", "story_ending")
 	for i in 5:
 		fx.burst(Vector2(400 + i * 280, 420), [Style.GOLD, Style.CYAN, Style.VOID][i % 3], 90, 700.0)
-	var l := _text("Hai vinto tutti i %d duelli.\nSconfitte lungo la strada: %d" % [story.stages().size(), story.losses], 46, Rect2(260, 300, 1400, 300))
+	var l := _text("Hai vinto tutti i %d duelli.\nCi sei riuscito alla caccia n. %d." % [story.stages().size(), story.tries], 46, Rect2(260, 300, 1400, 300))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_button("Torna al menu", Rect2(460, 760, 480, 110), main.show_menu, true)

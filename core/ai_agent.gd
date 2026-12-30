@@ -4,6 +4,7 @@ extends RefCounted
 
 var random_play := false   # livello facile: mosse a caso
 var sacrifice := 0.15      # quanto vale perdere una carta per cambiare mano, se si verrebbe colpiti comunque
+var slips := 0.0           # quanto spesso si distrae e gioca una mossa a caso, da 0 a 1 (avversari della Storia)
 var delay := Callable()    # pausa opzionale prima di giocare, per l'interfaccia
 
 
@@ -24,6 +25,8 @@ func choose_play(d, p: int) -> Variant:
 	var plays: Array = d.legal_plays(p)
 	if random_play:
 		return plays[d.rng.randi() % plays.size()] if d.rng.randf() < 0.85 else null
+	if slips > 0.0 and not plays.is_empty() and d.rng.randf() < slips:
+		return plays[d.rng.randi() % plays.size()]
 	var best: Variant = null
 	var best_score := 0.0
 	for play in plays:

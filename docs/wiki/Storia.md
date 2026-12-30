@@ -10,16 +10,16 @@ flowchart LR
     B --> S["Scegli 10 carte<br/>15 + 10 = 25"]
     S --> L["Scala: sfida n"]
     L --> D["Duello"]
-    D -- "sconfitta: riprova" --> L
+    D -- "sconfitta: bustine nuove" --> B
     D -- "vittoria" --> P["Bustina premio"]
     P --> L
     D -- "vinta la 21" --> F["Finale"]
 ```
 
-La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `end`. `show_phase()` di `ui/story.gd` mostra la schermata giusta.
+La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `over`, `end`. `show_phase()` di `ui/story.gd` mostra la schermata giusta.
 
 - Il mazzo è sempre di **25 carte esatte**, scelte tra quelle possedute. `problem()` dice perché un mazzo non va bene.
-- Perdere non toglie nulla: si riprova quante volte si vuole.
+- **Chi perde ricomincia da capo**: carte e sfide vinte si perdono, le bustine sono nuove. Resta il record (`best`) e il numero di cacce (`tries`). Una patta si rigioca.
 - Le carte scartate nella prima scelta restano nella collezione.
 
 ## Le bustine
@@ -37,6 +37,10 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 - Rodolfo e le Carte Vuoto non si trovano.
 - **Il contenuto si decide e si salva prima di aprire la bustina.** Chiudere il gioco non serve a cambiarlo.
 
+### Effetti
+
+`_reveal()` di `ui/story.gd` cambia lo spettacolo secondo la rarità: un lampo per le Comuni, scintille azzurre per le Non Comuni, buio e colonna d'oro per le Rare, buco nero e supernova per le Segrete. Il colore della luce che esce dalla bustina anticipa la carta più rara. `aura.gdshader` è la luce che resta dietro la carta.
+
 ## La scala
 
 `rules(n)` prepara le regole del duello. Crescono tutte insieme:
@@ -52,9 +56,23 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 | 19-20 | 28-29 | 9 | 2 turni |
 | 21 | 30 | 10 | turno |
 
-I primi 15 avversari prendono i temi dai mazzi di base, quasi tutti ritoccati per reggere i Token in più. Gli ultimi 6 sono i boss, e solo gli ultimi tre hanno una o due Bianche.
+I primi 15 avversari usano i mazzi di base, con qualche carta cambiata. Gli ultimi 6 sono i boss, e solo gli ultimi tre hanno una o due Bianche.
 
-I mazzi sono stati scelti con un simulatore: un giocatore finto apre le bustine, compone il mazzo e affronta il computer. Un giocatore bravo vince circa 8 volte su 10 all'inizio, una su due a metà e una su tre alla fine.
+`slips` dice quanto spesso l'avversario si distrae e gioca una mossa a caso: dal 50% della prima sfida al 5% dei boss.
+
+I mazzi sono stati tarati con un simulatore: un giocatore finto apre le bustine, compone il mazzo e affronta il computer. Un giocatore bravo vince circa il 95% dei duelli all'inizio, l'85% verso la quindicesima sfida, l'80% contro i primi boss e il 65% contro l'ultimo. Tutti di fila gli riescono circa una volta su 25.
+
+## Pausa a metà duello
+
+In un duello della Storia "Abbandona" diventa "Pausa". Il duello si salva a ogni risposta, quindi si riprende anche se il gioco è stato chiuso di colpo.
+
+Non si salva la situazione del tavolo: si salvano il **numero della partita** e le **risposte del giocatore**. Tutto il caso del motore, IA compresa, viene dallo stesso generatore: ripetendo le risposte la partita torna identica. Se ne occupa `core/replay_agent.gd`, un agente che sta davanti a quello vero:
+
+1. ripete le risposte salvate, senza grafica;
+2. all'ultima collega lo schermo, così si rivede cosa ha provocato;
+3. poi passa le domande al giocatore e annota ogni risposta nuova.
+
+Riaprire il gioco quindi non cambia le carte pescate e non evita una sconfitta. Se nel frattempo è uscita una versione nuova, il duello riparte dall'inizio, perché le regole potrebbero essere cambiate.
 
 ## Salvataggio
 
@@ -62,4 +80,4 @@ I mazzi sono stati scelti con un simulatore: un giocatore finto apre le bustine,
 
 ## Cambiare la storia
 
-Testi, nomi, mazzi, passi (`goal`) e crescita (`grow`) sono in `data/story.json`: per ritoccarli non serve toccare il codice. `face` è la carta mostrata come ritratto. Poi lancia `tests/story_test.gd`, che controlla mazzi e regole di tutte le sfide.
+Testi, nomi, mazzi, passi (`goal`), crescita (`grow`) e distrazione (`slips`) sono in `data/story.json`: per ritoccarli non serve toccare il codice. `face` è la carta mostrata come ritratto. Poi lancia `tests/story_test.gd`, che controlla mazzi e regole di tutte le sfide.

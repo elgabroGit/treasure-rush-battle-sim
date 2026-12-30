@@ -33,7 +33,8 @@ func fill() -> void:
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pages.add_theme_constant_override("separation", 50)
 	scroll.add_child(pages)
-	for groups in [["battle", "winning", "losing"], ["menu", "deck", "victory", "gameover"]]:
+	for groups in [["battle", "winning", "losing", "story_battle_a", "story_battle_b", "story_boss", "story_final"],
+			["menu", "deck", "victory", "gameover", "story_intro", "story_map", "story_packs", "story_ending"]]:
 		var side := VBoxContainer.new()
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		side.add_theme_constant_override("separation", int(Style.px(8, 10)))

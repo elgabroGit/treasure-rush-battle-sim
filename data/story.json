@@ -19,7 +19,8 @@
    "goal": 3,
    "grow": 10,
    "boss": false,
-   "deck": ["01_GREEN", "01_GREEN", "02_GREEN", "03_GREEN", "05_GREEN", "05_GREEN", "07_GREEN", "07_GREEN", "09_GREEN", "12_GREEN", "12_GREEN", "14_GREEN", "15_GREEN", "16_GREEN", "18_GREEN", "21_GREEN", "21_GREEN", "23_GREEN", "24_GREEN", "25_GREEN", "25_GREEN", "27_GREEN", "28_GREEN", "33_GREEN", "34_GREEN"],
+   "slips": 0.5,
+   "deck": ["01_GREEN", "01_GREEN", "02_GREEN", "03_GREEN", "05_GREEN", "05_GREEN", "07_GREEN", "07_GREEN", "09_GREEN", "12_GREEN", "12_GREEN", "15_GREEN", "16_GREEN", "18_GREEN", "21_GREEN", "21_GREEN", "23_GREEN", "25_GREEN", "25_GREEN", "27_GREEN", "31_GREEN", "32_GREEN", "32_GREEN", "32_GREEN", "33_GREEN"],
    "face": "01_GREEN"
   },
   {
@@ -30,8 +31,9 @@
    "goal": 3,
    "grow": 10,
    "boss": false,
-   "deck": ["01_BLUE", "01_BLUE", "02_BLUE", "04_BLUE", "06_BLUE", "07_BLUE", "07_BLUE", "08_BLUE", "08_BLUE", "11_BLUE", "12_BLUE", "12_BLUE", "13_BLUE", "13_BLUE", "14_BLUE", "15_BLUE", "16_BLUE", "17_BLUE", "19_BLUE", "21_BLUE", "21_BLUE", "22_BLUE", "22_BLUE", "32_BLUE", "34_BLUE"],
-   "face": "21_BLUE"
+   "slips": 0.47,
+   "deck": ["01_BLUE", "01_BLUE", "04_BLUE", "06_BLUE", "07_BLUE", "07_BLUE", "08_BLUE", "08_BLUE", "11_BLUE", "12_BLUE", "12_BLUE", "13_BLUE", "13_BLUE", "14_BLUE", "15_BLUE", "16_BLUE", "17_BLUE", "19_BLUE", "21_BLUE", "21_BLUE", "22_BLUE", "22_BLUE", "31_BLUE", "31_BLUE", "34_BLUE"],
+   "face": "12_BLUE"
   },
   {
    "name": "Il Piccolo Flagello",
@@ -41,7 +43,8 @@
    "goal": 3,
    "grow": 10,
    "boss": false,
-   "deck": ["02_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "16_BLUE", "16_BLUE", "16_BLUE", "31_BLUE", "31_BLUE", "03_GREEN", "03_GREEN", "03_GREEN", "05_GREEN", "06_GREEN", "06_GREEN", "07_GREEN", "07_GREEN", "15_GREEN", "15_GREEN", "15_GREEN", "01_RED", "01_RED", "25_RED", "25_RED", "33_RED"],
+   "slips": 0.44,
+   "deck": ["07_BLUE", "07_BLUE", "07_BLUE", "16_BLUE", "16_BLUE", "16_BLUE", "31_BLUE", "31_BLUE", "03_GREEN", "03_GREEN", "03_GREEN", "06_GREEN", "06_GREEN", "07_GREEN", "07_GREEN", "15_GREEN", "15_GREEN", "15_GREEN", "32_GREEN", "32_GREEN", "32_GREEN", "01_RED", "01_RED", "25_RED", "25_RED"],
    "face": "06_GREEN"
   },
   {
@@ -52,7 +55,8 @@
    "goal": 4,
    "grow": 8,
    "boss": false,
-   "deck": ["01_RED", "03_RED", "04_RED", "05_RED", "05_RED", "06_RED", "08_RED", "12_RED", "12_RED", "13_RED", "13_RED", "14_RED", "15_RED", "17_RED", "18_RED", "19_RED", "20_RED", "21_RED", "22_RED", "22_RED", "23_RED", "23_RED", "24_RED", "25_RED", "27_RED"],
+   "slips": 0.41,
+   "deck": ["01_RED", "03_RED", "04_RED", "05_RED", "05_RED", "06_RED", "07_RED", "07_RED", "08_RED", "12_RED", "12_RED", "13_RED", "13_RED", "14_RED", "15_RED", "17_RED", "18_RED", "19_RED", "21_RED", "22_RED", "22_RED", "23_RED", "23_RED", "24_RED", "27_RED"],
    "face": "05_RED"
   },
   {
@@ -63,7 +67,8 @@
    "goal": 4,
    "grow": 8,
    "boss": false,
-   "deck": ["02_BLUE", "03_BLUE", "25_BLUE", "25_BLUE", "30_BLUE", "30_BLUE", "35_BLUE", "35_BLUE", "19_GREEN", "19_GREEN", "19_GREEN", "02_RED", "02_RED", "02_RED", "23_RED", "23_RED", "23_RED", "25_RED", "25_RED", "31_RED", "31_RED", "31_RED", "34_RED", "34_RED", "34_RED"],
+   "slips": 0.38,
+   "deck": ["21_BLUE", "21_BLUE", "25_BLUE", "25_BLUE", "19_GREEN", "19_GREEN", "19_GREEN", "02_RED", "02_RED", "02_RED", "07_RED", "07_RED", "07_RED", "09_RED", "23_RED", "23_RED", "23_RED", "25_RED", "25_RED", "31_RED", "31_RED", "31_RED", "34_RED", "34_RED", "34_RED"],
    "face": "34_RED"
   },
   {
@@ -74,7 +79,8 @@
    "goal": 4,
    "grow": 8,
    "boss": false,
-   "deck": ["03_BLUE", "10_BLUE", "10_BLUE", "02_GREEN", "02_GREEN", "11_GREEN", "13_GREEN", "13_GREEN", "13_GREEN", "14_GREEN", "14_GREEN", "14_GREEN", "07_RED", "07_RED", "07_RED", "14_RED", "14_RED", "14_RED", "28_RED", "28_RED", "28_RED", "33_RED", "33_RED", "35_RED", "35_RED"],
+   "slips": 0.35,
+   "deck": ["02_BLUE", "02_BLUE", "30_BLUE", "30_BLUE", "02_GREEN", "02_GREEN", "13_GREEN", "13_GREEN", "13_GREEN", "14_GREEN", "14_GREEN", "14_GREEN", "31_GREEN", "32_GREEN", "32_GREEN", "32_GREEN", "07_RED", "07_RED", "07_RED", "14_RED", "14_RED", "14_RED", "28_RED", "28_RED", "28_RED"],
    "face": "14_GREEN"
   },
   {
@@ -85,8 +91,9 @@
    "goal": 5,
    "grow": 6,
    "boss": false,
-   "deck": ["08_BLUE", "08_BLUE", "08_BLUE", "14_BLUE", "14_BLUE", "14_BLUE", "17_BLUE", "17_BLUE", "17_BLUE", "27_BLUE", "27_BLUE", "28_BLUE", "28_BLUE", "29_BLUE", "29_BLUE", "29_BLUE", "30_BLUE", "30_BLUE", "30_BLUE", "31_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "25_RED", "25_RED"],
-   "face": "30_BLUE"
+   "slips": 0.32,
+   "deck": ["01_BLUE", "02_BLUE", "06_BLUE", "08_BLUE", "08_BLUE", "08_BLUE", "14_BLUE", "14_BLUE", "14_BLUE", "17_BLUE", "17_BLUE", "17_BLUE", "19_BLUE", "28_BLUE", "28_BLUE", "29_BLUE", "29_BLUE", "29_BLUE", "31_BLUE", "31_BLUE", "32_BLUE", "01_GREEN", "16_RED", "25_RED", "25_RED"],
+   "face": "14_BLUE"
   },
   {
    "name": "Il Sognatore",
@@ -96,7 +103,8 @@
    "goal": 5,
    "grow": 6,
    "boss": false,
-   "deck": ["03_BLUE", "03_BLUE", "27_BLUE", "28_BLUE", "28_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "05_RED", "05_RED", "13_RED", "13_RED", "13_RED", "15_RED", "15_RED", "17_RED", "17_RED", "18_RED", "18_RED", "18_RED", "19_RED", "19_RED", "20_RED", "20_RED", "32_RED"],
+   "slips": 0.29,
+   "deck": ["14_BLUE", "17_BLUE", "28_BLUE", "28_BLUE", "27_GREEN", "04_RED", "05_RED", "05_RED", "06_RED", "07_RED", "07_RED", "13_RED", "13_RED", "13_RED", "15_RED", "15_RED", "17_RED", "17_RED", "18_RED", "18_RED", "18_RED", "19_RED", "19_RED", "20_RED", "20_RED"],
    "face": "20_RED"
   },
   {
@@ -107,8 +115,9 @@
    "goal": 5,
    "grow": 6,
    "boss": false,
-   "deck": ["08_BLUE", "13_BLUE", "19_BLUE", "21_BLUE", "30_BLUE", "32_BLUE", "32_BLUE", "32_BLUE", "35_BLUE", "01_GREEN", "12_GREEN", "21_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "25_GREEN", "34_GREEN", "13_RED", "21_RED", "25_RED", "25_RED", "26_RED", "26_RED", "27_RED", "34_RED"],
-   "face": "26_RED"
+   "slips": 0.26,
+   "deck": ["02_BLUE", "08_BLUE", "12_BLUE", "13_BLUE", "19_BLUE", "21_BLUE", "22_BLUE", "32_BLUE", "01_GREEN", "03_GREEN", "05_GREEN", "12_GREEN", "18_GREEN", "21_GREEN", "24_GREEN", "25_GREEN", "32_GREEN", "34_GREEN", "03_RED", "08_RED", "12_RED", "13_RED", "21_RED", "22_RED", "27_RED"],
+   "face": "21_GREEN"
   },
   {
    "name": "Pinzimonio l'Arrabbiato",
@@ -118,7 +127,8 @@
    "goal": 6,
    "grow": 5,
    "boss": false,
-   "deck": ["03_BLUE", "05_BLUE", "05_BLUE", "23_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "24_GREEN", "27_GREEN", "09_RED", "09_RED", "09_RED", "10_RED", "10_RED", "10_RED", "11_RED", "11_RED", "11_RED", "16_RED", "16_RED", "16_RED", "25_RED", "33_RED", "33_RED", "35_RED"],
+   "slips": 0.23,
+   "deck": ["30_BLUE", "30_BLUE", "08_GREEN", "09_GREEN", "07_RED", "07_RED", "07_RED", "09_RED", "09_RED", "09_RED", "10_RED", "10_RED", "10_RED", "11_RED", "11_RED", "11_RED", "16_RED", "16_RED", "16_RED", "17_RED", "24_RED", "25_RED", "25_RED", "33_RED", "33_RED"],
    "face": "10_RED"
   },
   {
@@ -129,8 +139,9 @@
    "goal": 6,
    "grow": 5,
    "boss": false,
-   "deck": ["03_BLUE", "03_BLUE", "05_BLUE", "05_BLUE", "09_BLUE", "09_BLUE", "10_BLUE", "15_BLUE", "15_BLUE", "15_BLUE", "23_BLUE", "23_BLUE", "30_BLUE", "30_BLUE", "16_GREEN", "23_GREEN", "23_GREEN", "23_GREEN", "32_GREEN", "20_RED", "25_RED", "25_RED", "29_RED", "29_RED", "29_RED"],
-   "face": "32_GREEN"
+   "slips": 0.2,
+   "deck": ["01_BLUE", "01_BLUE", "01_BLUE", "07_BLUE", "09_BLUE", "09_BLUE", "15_BLUE", "15_BLUE", "15_BLUE", "30_BLUE", "30_BLUE", "02_GREEN", "02_GREEN", "23_GREEN", "23_GREEN", "23_GREEN", "31_GREEN", "31_GREEN", "31_GREEN", "25_RED", "25_RED", "25_RED", "29_RED", "29_RED", "29_RED"],
+   "face": "29_RED"
   },
   {
    "name": "L'Ingannatore",
@@ -140,8 +151,9 @@
    "goal": 6,
    "grow": 5,
    "boss": false,
-   "deck": ["03_BLUE", "05_BLUE", "05_BLUE", "05_BLUE", "06_BLUE", "06_BLUE", "06_BLUE", "35_BLUE", "35_BLUE", "04_GREEN", "04_GREEN", "09_GREEN", "09_GREEN", "18_GREEN", "18_GREEN", "18_GREEN", "20_GREEN", "20_GREEN", "24_GREEN", "36_GREEN", "17_RED", "17_RED", "33_RED", "33_RED", "36_RED"],
-   "face": "05_BLUE"
+   "slips": 0.17,
+   "deck": ["05_BLUE", "05_BLUE", "06_BLUE", "06_BLUE", "06_BLUE", "04_GREEN", "04_GREEN", "09_GREEN", "09_GREEN", "17_GREEN", "18_GREEN", "18_GREEN", "18_GREEN", "20_GREEN", "20_GREEN", "25_GREEN", "25_GREEN", "31_GREEN", "31_GREEN", "31_GREEN", "32_GREEN", "32_GREEN", "15_RED", "17_RED", "17_RED"],
+   "face": "06_BLUE"
   },
   {
    "name": "La Regina del Branco",
@@ -151,7 +163,8 @@
    "goal": 7,
    "grow": 4,
    "boss": false,
-   "deck": ["01_BLUE", "01_BLUE", "02_BLUE", "02_BLUE", "02_BLUE", "03_BLUE", "03_BLUE", "05_BLUE", "05_BLUE", "11_BLUE", "11_BLUE", "13_BLUE", "13_BLUE", "13_BLUE", "20_BLUE", "20_BLUE", "23_BLUE", "23_BLUE", "24_GREEN", "24_GREEN", "29_GREEN", "19_RED", "19_RED", "25_RED", "25_RED"],
+   "slips": 0.14,
+   "deck": ["01_BLUE", "01_BLUE", "02_BLUE", "02_BLUE", "02_BLUE", "03_BLUE", "03_BLUE", "07_BLUE", "09_BLUE", "11_BLUE", "11_BLUE", "13_BLUE", "13_BLUE", "13_BLUE", "14_BLUE", "19_BLUE", "20_BLUE", "20_BLUE", "28_BLUE", "15_GREEN", "24_GREEN", "34_GREEN", "25_RED", "25_RED", "28_RED"],
    "face": "13_BLUE"
   },
   {
@@ -162,7 +175,8 @@
    "goal": 7,
    "grow": 4,
    "boss": false,
-   "deck": ["03_BLUE", "05_BLUE", "19_BLUE", "23_BLUE", "32_BLUE", "32_BLUE", "32_BLUE", "34_BLUE", "01_GREEN", "15_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "34_GREEN", "35_GREEN", "08_RED", "08_RED", "17_RED", "17_RED", "25_RED", "28_RED", "33_RED", "33_RED", "33_RED", "36_RED"],
+   "slips": 0.11,
+   "deck": ["32_BLUE", "32_BLUE", "32_BLUE", "34_BLUE", "01_GREEN", "05_GREEN", "07_GREEN", "13_GREEN", "15_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "31_GREEN", "31_GREEN", "34_GREEN", "34_GREEN", "04_RED", "08_RED", "08_RED", "22_RED", "22_RED", "28_RED", "33_RED", "33_RED", "33_RED"],
    "face": "32_BLUE"
   },
   {
@@ -173,7 +187,8 @@
    "goal": 7,
    "grow": 4,
    "boss": false,
-   "deck": ["05_BLUE", "05_BLUE", "18_BLUE", "18_BLUE", "20_BLUE", "20_BLUE", "20_BLUE", "27_BLUE", "27_BLUE", "30_BLUE", "33_BLUE", "34_BLUE", "35_BLUE", "24_GREEN", "29_GREEN", "36_GREEN", "36_GREEN", "17_RED", "19_RED", "25_RED", "26_RED", "26_RED", "32_RED", "33_RED", "36_RED"],
+   "slips": 0.08,
+   "deck": ["01_BLUE", "01_BLUE", "01_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "16_BLUE", "18_BLUE", "18_BLUE", "20_BLUE", "20_BLUE", "20_BLUE", "27_BLUE", "33_BLUE", "35_BLUE", "28_GREEN", "28_GREEN", "29_GREEN", "36_GREEN", "36_GREEN", "17_RED", "22_RED", "25_RED", "25_RED", "32_RED"],
    "face": "32_RED"
   },
   {
@@ -184,7 +199,8 @@
    "goal": 8,
    "grow": 3,
    "boss": true,
-   "deck": ["04_BLUE", "04_BLUE", "05_BLUE", "05_BLUE", "21_BLUE", "21_BLUE", "22_BLUE", "23_BLUE", "23_BLUE", "23_BLUE", "32_BLUE", "32_BLUE", "23_GREEN", "23_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "29_GREEN", "19_RED", "25_RED", "26_RED", "26_RED", "31_RED", "34_RED", "36_RED"],
+   "slips": 0.05,
+   "deck": ["01_BLUE", "01_BLUE", "01_BLUE", "04_BLUE", "04_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "16_BLUE", "16_BLUE", "16_BLUE", "21_BLUE", "21_BLUE", "22_BLUE", "23_BLUE", "23_BLUE", "23_BLUE", "23_GREEN", "23_GREEN", "24_GREEN", "24_GREEN", "29_GREEN", "31_RED", "34_RED", "36_RED"],
    "face": "23_BLUE"
   },
   {
@@ -195,7 +211,8 @@
    "goal": 8,
    "grow": 3,
    "boss": true,
-   "deck": ["04_BLUE", "05_BLUE", "05_BLUE", "06_BLUE", "22_BLUE", "22_BLUE", "26_BLUE", "26_BLUE", "26_BLUE", "32_BLUE", "32_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "06_GREEN", "24_GREEN", "24_GREEN", "36_GREEN", "36_GREEN", "03_RED", "19_RED", "19_RED", "33_RED", "36_RED", "36_RED"],
+   "slips": 0.05,
+   "deck": ["11_BLUE", "11_BLUE", "11_BLUE", "22_BLUE", "22_BLUE", "25_BLUE", "25_BLUE", "25_BLUE", "26_BLUE", "26_BLUE", "26_BLUE", "31_BLUE", "31_BLUE", "31_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "36_GREEN", "36_GREEN", "07_RED", "07_RED", "07_RED", "09_RED", "36_RED", "36_RED"],
    "face": "26_BLUE"
   },
   {
@@ -206,7 +223,8 @@
    "goal": 8,
    "grow": 3,
    "boss": true,
-   "deck": ["05_BLUE", "05_BLUE", "30_BLUE", "32_BLUE", "32_BLUE", "32_BLUE", "33_BLUE", "33_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "35_BLUE", "09_GREEN", "21_GREEN", "33_GREEN", "17_RED", "17_RED", "20_RED", "25_RED", "26_RED", "26_RED", "28_RED", "29_RED", "36_RED", "36_RED"],
+   "slips": 0.05,
+   "deck": ["32_BLUE", "32_BLUE", "33_BLUE", "33_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "35_BLUE", "07_RED", "07_RED", "07_RED", "08_RED", "08_RED", "08_RED", "09_RED", "09_RED", "09_RED", "24_RED", "24_RED", "24_RED", "27_RED", "27_RED", "27_RED", "36_RED", "36_RED"],
    "face": "33_BLUE"
   },
   {
@@ -217,7 +235,8 @@
    "goal": 9,
    "grow": 2,
    "boss": true,
-   "deck": ["02_BLUE", "05_BLUE", "05_BLUE", "17_BLUE", "17_BLUE", "23_BLUE", "23_BLUE", "33_BLUE", "33_BLUE", "36_BLUE", "36_BLUE", "36_BLUE", "06_GREEN", "22_GREEN", "24_GREEN", "24_GREEN", "18_RED", "19_RED", "20_RED", "20_RED", "26_RED", "26_RED", "34_RED", "36_RED", "02_WHITE"],
+   "slips": 0.05,
+   "deck": ["17_BLUE", "17_BLUE", "33_BLUE", "33_BLUE", "36_BLUE", "36_BLUE", "36_BLUE", "06_GREEN", "22_GREEN", "31_GREEN", "31_GREEN", "31_GREEN", "32_GREEN", "08_RED", "08_RED", "08_RED", "18_RED", "19_RED", "26_RED", "27_RED", "27_RED", "27_RED", "34_RED", "36_RED", "02_WHITE"],
    "face": "36_BLUE"
   },
   {
@@ -228,7 +247,8 @@
    "goal": 9,
    "grow": 2,
    "boss": true,
-   "deck": ["03_BLUE", "19_BLUE", "19_BLUE", "19_BLUE", "23_BLUE", "23_BLUE", "32_BLUE", "32_BLUE", "09_GREEN", "09_GREEN", "09_GREEN", "20_GREEN", "23_GREEN", "24_GREEN", "21_RED", "21_RED", "21_RED", "26_RED", "26_RED", "28_RED", "29_RED", "35_RED", "36_RED", "36_RED", "03_WHITE"],
+   "slips": 0.05,
+   "deck": ["03_BLUE", "19_BLUE", "19_BLUE", "19_BLUE", "07_GREEN", "09_GREEN", "09_GREEN", "09_GREEN", "11_GREEN", "11_GREEN", "11_GREEN", "20_GREEN", "23_GREEN", "32_GREEN", "32_GREEN", "32_GREEN", "21_RED", "21_RED", "21_RED", "26_RED", "28_RED", "35_RED", "36_RED", "36_RED", "03_WHITE"],
    "face": "03_WHITE"
   },
   {
@@ -239,7 +259,8 @@
    "goal": 10,
    "grow": 1,
    "boss": true,
-   "deck": ["05_BLUE", "05_BLUE", "18_BLUE", "21_BLUE", "23_BLUE", "26_BLUE", "27_BLUE", "27_BLUE", "33_BLUE", "36_BLUE", "06_GREEN", "14_GREEN", "17_GREEN", "17_GREEN", "28_GREEN", "29_GREEN", "19_RED", "19_RED", "32_RED", "33_RED", "35_RED", "36_RED", "36_RED", "01_WHITE", "02_WHITE"],
+   "slips": 0.05,
+   "deck": ["01_BLUE", "01_BLUE", "01_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "11_BLUE", "11_BLUE", "11_BLUE", "16_BLUE", "16_BLUE", "16_BLUE", "25_BLUE", "25_BLUE", "25_BLUE", "27_BLUE", "31_BLUE", "31_BLUE", "31_BLUE", "29_GREEN", "32_RED", "36_RED", "36_RED", "01_WHITE", "02_WHITE"],
    "face": "01_WHITE"
   }
  ]

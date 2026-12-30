@@ -21,6 +21,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `effects.gd` | Cosa fa ogni carta | [Effetti](Effetti.md) |
 | `ai_agent.gd` | Il computer che gioca | [Agenti](Agenti-e-IA.md) |
 | `card_db.gd` | Catalogo, mazzi, codici da condividere | [Carte e mazzi](Carte-e-mazzi.md) |
+| `replay_agent.gd` | Ripete le risposte salvate per riprendere un duello | [Storia](Storia.md) |
 | `story.gd` | Modalità Storia: bustine, collezione, scala, salvataggio | [Storia](Storia.md) |
 | `checker.gd` | Controlli e partite casuali | [Controlli](Controlli.md) |
 
