@@ -296,6 +296,7 @@ Il risultato: **chi aggiunge una carta con una scelta scrive anche il voto delle
 |---|---|
 | `card_view.gd` | Una carta: fronte, retro, movimento, trascinamento |
 | `fx.gd` | Scintille, raggi, onde d'urto, esplosioni |
+| `flow.gd` | In che verso combattono gli slot in questo turno |
 | `table3d.gd` | Vista 3D: tavolo e carte sono disegnati in 2D su due superfici, poi uno shader li mette in prospettiva. I clic fanno il percorso inverso |
 | `audio.gd`, `playlist.gd` | Suoni, dissolvenze, scelta delle canzoni in base al momento |
 | `settings.gd` | Volumi ed effetti grafici. Spegnere un effetto sostituisce il codice dello shader con quello `_lite` |

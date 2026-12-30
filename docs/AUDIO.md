@@ -30,6 +30,7 @@ Se la musica e' spenta, a fine partita suonano gli effetti `victory` e `defeat`.
 | `card_draw` | pesca | fruscio di carte | 0,3 s |
 | `card_place` | carta sul tavolo | colpo di carta con un po' di basso | 0,3 s |
 | `card_flip` | rivelazione | giro di carta con scia magica | 0,6 s |
+| `flow` | posizionamenti finiti, scia nel verso degli scontri | fruscio con tre note che salgono | 0,8 s |
 | `card_burn` | carta eliminata | fiammata, disintegrazione | 0,8 s |
 | `turn_start` | inizio turno | gong o whoosh profondo | 1 s |
 | `clash` | scontro | impatto pesante, metallo ed energia | 0,7 s |

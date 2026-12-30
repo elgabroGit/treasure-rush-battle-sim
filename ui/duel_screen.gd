@@ -12,6 +12,7 @@ const Effects := preload("res://core/effects.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Style := preload("res://ui/style.gd")
 const Fx := preload("res://ui/fx.gd")
+const Flow := preload("res://ui/flow.gd")
 const Audio := preload("res://ui/audio.gd")
 const Playlist := preload("res://ui/playlist.gd")
 const TokenBar := preload("res://ui/token_bar.gd")
@@ -64,6 +65,7 @@ var stage := Control.new()         # tutto cio' che trema
 var cards := Control.new()
 var piles := Control.new()
 var fx := Fx.new()
+var flow := Flow.new()             # frecce del verso degli scontri
 var track: ColorRect
 var slot_views := [[], []]
 var token_bars := []
@@ -261,6 +263,7 @@ func _static_ui() -> void:
 		bar.tint = Style.CYAN if p == 0 else Style.PINK
 		stage.add_child(bar)
 		token_bars.append(bar)
+	stage.add_child(flow)
 	for n in [piles, cards]:
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(n)
@@ -508,6 +511,7 @@ func _arrange_view() -> void:
 	for l in ends:
 		l.position.y = lay.track - 13
 	step_label.position = Vector2(MID + 425.0, lay.track + 14)
+	flow.place([MID - SLOT_GAP, MID, MID + SLOT_GAP], lay.row, lay.track)
 	for p in 2:
 		token_bars[p].position = Vector2(lay.bar.x, lay.row[p] + lay.bar.y)
 		token_bars[p].scale = Vector2.ONE * (1.3 if Style.touch() and not three else 1.0)
@@ -973,7 +977,7 @@ func on_event(type: String, e: Dictionary) -> void:
 		_check(type)
 	match type:
 		"turn":
-			_log("[b]— Turno %d —[/b]  (scontri da %s)" % [e.turn, "sinistra" if (e.turn % 2 == 1) != flip else "destra"])
+			_log("[b]— Turno %d —[/b]  (scontri da %s)" % [e.turn, "sinistra" if _way() > 0 else "destra"])
 			_refresh()
 			Audio.play("turn_start")
 			mood = Playlist.duel_group(duel.marker, int(duel.rules.goal), "battle" if e.turn == 1 else mood)
@@ -1017,6 +1021,8 @@ func on_event(type: String, e: Dictionary) -> void:
 			_log("%s: posizionamento finito." % _who(e.p))
 		"reveal":
 			hide_foe_tokens = false
+			if not duel.field().is_empty():
+				await _show_way()
 			_log("[b]Rivelazione[/b]")
 			fx.banner("Rivelazione", Style.VOID, 0.3)
 			await _wait(0.7)
@@ -1074,6 +1080,16 @@ func on_event(type: String, e: Dictionary) -> void:
 		"end":
 			_refresh()
 			_finish(e.winner)
+
+
+## Posizionamenti finiti: mostra in che ordine combatteranno gli slot.
+func _show_way() -> void:
+	flow.aim(_way())
+	flow.sweep(0.75 / speed)
+	Audio.play("flow", "", 0.0)
+	var side := SLOT_GAP + 150.0
+	fx.bolt(_at(Vector2(MID - _way() * side, lay.track)), _at(Vector2(MID + _way() * side, lay.track)), GOLD, 0.75 / speed)
+	await _wait(1.2)
 
 
 func _clash(e: Dictionary) -> void:
@@ -1327,6 +1343,7 @@ func _tint(card) -> Color:
 
 ## Allinea lo schermo allo stato del duello. Le carte restano gli stessi nodi e si spostano da sole.
 func _refresh() -> void:
+	flow.aim(_way())
 	var seen := {}
 	for p in 2:
 		for i in 3:
@@ -1350,6 +1367,11 @@ func _refresh() -> void:
 			_retire(card)
 	_update_piles()
 	_update_actions()
+
+
+## Verso degli scontri di questo turno per chi guarda: 1 da sinistra, -1 da destra. Vedi _combat_phase in core/duel.gd.
+func _way() -> int:
+	return 1 if (maxi(1, duel.turn) % 2 == 1) != flip else -1
 
 
 func _slot_pos(p: int, i: int) -> Vector2:

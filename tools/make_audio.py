@@ -88,6 +88,7 @@ SFX = {
  **{f'card_draw_{i}': lambda: (fx_card('draw'), -22) for i in (1, 2, 3)},
  **{f'card_place_{i}': lambda: (fx_card('place'), -19) for i in (1, 2, 3)},
  'card_flip': lambda: (space(mix(.9, (0, swish(.32, 900, 6000), 1), (.2, crack(.05, 900, 7000), .6), (.2, shimmer([74, 81, 86, 93], .045, .5, 6), .35)), .8, .25), -19),
+ 'flow': lambda: (space(mix(1.1, (0, swish(.8, 450, 3800, .7, .55), .9), *[(t, bell(f, .4, 7), .35) for t, f in ((.15, 587), (.375, 784), (.6, 1175))]), .7, .25, 200), -22),
  'card_burn': lambda: (space(mix(1.0, (0, swish(.95, 300, 2600, .9, .15), 1), (0, filt(noise(.9), 60, 260) * env(.9, .02, 4), 1.2),
      (.05, filt(np.where(rng.random(int(.8 * SR)) > .9985, 1.0, 0.0) * rng.uniform(.3, 1, int(.8 * SR)), 1200, 9000) * env(.8, .01, 3), 5)), .6, .15), -21),
  'token_spend': lambda: (space(mix(.5, *[(i * .045, bell(f, .3, 7), .5) for i, f in enumerate([2637, 2093, 1760])]), .5, .2, 600), -25),

@@ -58,6 +58,8 @@ Ogni turno:
                premi "Fine posizionamento".
 3. SCONTRO     Le carte si girano e combattono quelle di fronte.
                Vince il Valore più alto (il numero in basso a destra).
+               Il verso degli scontri cambia a ogni turno: lo indicano
+               le frecce dorate tra gli slot.
 
 Da ricordare:
 - Chi vince lo scontro resta in campo e sposta la sfera. In parità

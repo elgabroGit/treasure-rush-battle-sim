@@ -80,6 +80,7 @@ Sbirciare, cambiare Token e segnalino, aggiungere carte. Le modifiche sono perme
 | `style.gd` | Colori, caratteri, tema, riquadri, etichette |
 | `inspector.gd` | Carta a tutto schermo e domande sì/no |
 | `stepper.gd` | Un numero con - e +, che corre tenendo premuto |
+| `flow.gd` | Verso degli scontri: frecce tra gli slot e scia numerata dopo i posizionamenti. `_way()` di `duel_screen.gd` lo calcola dal turno, specchiato per chi online è il giocatore 1 |
 | `token_bar.gd` | I Token come gemme; oltre 10 diventa "18 × gemma" |
 
 ### PC e telefono
