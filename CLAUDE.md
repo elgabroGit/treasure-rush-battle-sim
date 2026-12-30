@@ -26,6 +26,7 @@ Prima di lavorare leggi quello che serve:
 - `ui/table3d.gd` e `shaders/table3d.gdshader`: la vista 3D. I nodi restano in coordinate "tavolo"; in `ui/duel_screen.gd` gli effetti a schermo passano da `_at()` e `_c()`.
 - `ui/intro.gd` (avvio al posto del logo di Godot; le formule di `shaders/intro.gdshader` vanno tenute uguali a `nebula`), `ui/options.gd` (finestra Opzioni) e `ui/settings.gd` (volumi ed effetti grafici in `user://impostazioni.cfg`). Un effetto spento usa lo shader `*_lite` con gli stessi parametri.
 - `ui/rules.gd`: pagina "Come si gioca" (menu e Opzioni). Se cambiano le regole vanno aggiornati anche i suoi testi, `docs/REGOLE.md` e `docs/LEGGIMI.txt`.
+- `ui/tutorial.gd`: partita guidata. Sta tra motore e tavolo (agente di entrambi e watcher). Se cambiano costo, Valore o effetto delle carte in `MY_PLAY` e `FOE_PLAYS`, vanno rivisti mosse e fumetti: `bash deploy/test.sh tutorial`.
 - `ui/playlist.gd`: le canzoni e quando suonano. `ui/audio.gd` le fa partire, `ui/songs.gd` è la pagina delle Opzioni per ascoltarle e spegnerle.
 - `ui/updater.gd`: cerca la versione nuova nelle Release di GitHub. Numero di versione e repository stanno in `data/version.json`.
 - `account/server.py`: registrazione, accesso, profili, mazzi e storico (Python senza dipendenze, SQLite). `net/account.gd` ci parla dal gioco, `ui/account.gd` è la schermata. Il server di gioco riceve un biglietto usa e getta e registra i risultati.

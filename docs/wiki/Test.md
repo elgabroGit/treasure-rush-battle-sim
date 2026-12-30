@@ -33,6 +33,7 @@ flowchart TB
 | `story_ui.gd` | Storia dalla presentazione al finale, con clic e tocchi |
 | `songs_ui.gd` | Rotazione delle canzoni, tensione, anteprime |
 | `intro_ui.gd` | Avvio completo e saltato |
+| `tutorial_ui.gd` | Tutto il tutorial con clic veri, provando anche a disobbedire |
 | `rules_ui.gd` | Pagina "Come si gioca", dal menu e in duello |
 | `confirm_ui.gd` | Conferma e annulla, pannelli del telefono, lettura, chat |
 | `flow_ui.gd` | Verso degli scontri (frecce e scia, in 2D, 3D e per chi è ospite online) e sfondo che cambia se vinci o perdi |

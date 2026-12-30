@@ -67,6 +67,20 @@ Al centro le carte del mazzo, a sinistra la carta scelta. Il resto è a scompars
 
 Le regole in breve, una carta spiegata e il pulsante per il video. I testi sono nell'elenco `TEXT`, in cima al file. Si apre dal menu e dalle Opzioni, quindi anche durante un duello.
 
+### `tutorial.gd`: la partita guidata
+
+Una partita vera, sul tavolo vero, in cui tutto è preparato: i mazzi escono sempre nello stesso ordine e l'avversario ha le mosse già scritte (`FOE_PLAYS`). Il motore non sa che è un tutorial, perché il file si mette in mezzo con i ruoli che già esistono:
+
+| Ruolo | Che cosa fa qui |
+|---|---|
+| Agente dell'avversario | Gioca le mosse scritte; dal turno 6 passa la mano all'IA facile |
+| Agente del giocatore | Mostra il fumetto, poi gira la domanda a `duel_screen.gd` e accetta solo la mossa della lezione |
+| Watcher | Lascia che lo schermo mostri l'evento, poi lo commenta |
+
+`_tell()` è un fumetto da leggere, `_play()`, `_options()` e `_finish_turn()` aspettano una mossa. Il nodo copre tutto lo schermo e `_has_point()` lascia passare i clic solo dove servono: così non si può sbagliare, ma menu e opzioni restano usabili. Il fumetto si sistema da solo accanto alla cosa indicata, in 2D, in 3D e sul telefono.
+
+Ogni turno insegna una cosa: scontro, Carte Vuoto e slot scoperti, colori, Token a zero, effetti e scarti. I conti sono fatti sulle carte usate: se una cambia costo o Valore, la lezione va rivista.
+
 ### `story.gd`: la Storia
 
 Bustine, scelta delle carte, scala delle sfide e finale. Ha una pagina sua: [Modalità Storia](Storia.md).

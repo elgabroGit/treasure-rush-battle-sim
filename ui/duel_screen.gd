@@ -126,6 +126,7 @@ var view_btn := Button.new()
 
 # Modalita' debug, solo contro l'IA
 var debug := false
+var guide = null                   # partita guidata: ui/tutorial.gd
 var story := false                 # sfida della Storia: "Pausa" al posto di "Abbandona", e a fine partita solo "Continua"
 var moves: Array = []              # Storia: risposte gia' date, per riprendere un duello lasciato a meta'
 var theme_song := "battle"         # musica normale di questo duello (vedi ui/playlist.gd)
@@ -168,6 +169,8 @@ func _ready() -> void:
 		panel.setup(self)
 		add_child(panel)
 	_refresh()
+	if guide != null:
+		guide.begin(self)
 	duel.run()
 
 
@@ -623,7 +626,7 @@ func _give_up() -> void:
 	if story and duel.winner == -2:   # e' gia' tutto salvato
 		quit_to_menu.emit()
 		return
-	if closed or duel.winner != -2 or await Inspector.confirm(self, "Vuoi abbandonare la partita?", "Abbandona", "Continua"):
+	if closed or duel.winner != -2 or await Inspector.confirm(self, "Vuoi abbandonare la partita?" if guide == null else "Vuoi uscire dal tutorial? Lo ritrovi nel menu.", "Abbandona" if guide == null else "Esci", "Continua"):
 		quit_to_menu.emit()
 
 
@@ -1417,6 +1420,13 @@ func _finish(winner: int, why := "") -> void:
 	if story and winner >= 0:
 		await _modal("Duello %s al turno %d" % ["vinto" if winner == 0 else "perso", duel.turn], [{"label": "Continua"}])
 		quit_to_menu.emit()
+		return
+	if guide != null:
+		var last: Array = guide.goodbye(winner)
+		if await _modal(last[0], [{"label": last[1]}, {"label": "Menu"}]) == 0:
+			rematch.emit()
+		else:
+			quit_to_menu.emit()
 		return
 	var k := await _modal("%s al turno %d" % [text, duel.turn], [{"label": "Riprova" if story else "Rivincita"},
 		{"label": "Torna alla storia" if story else "Menu"}])

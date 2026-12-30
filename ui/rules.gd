@@ -74,6 +74,11 @@ func fill() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_button(row, video_btn, func(): launch.call(VIDEO)).text = "Guarda il video delle regole (da 2:00 a 5:05)"
+	var home := get_parent()
+	if home.has_method("start_tutorial"):   # dal menu, non a duello in corso
+		_button(row, Button.new(), func():
+			close()
+			home.start_tutorial()).text = "Gioca il tutorial"
 	_button(row, Button.new(), close).text = "Indietro"
 	col.add_child(row)
 

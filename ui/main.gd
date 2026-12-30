@@ -13,6 +13,7 @@ const Online := preload("res://ui/online.gd")
 const Expert := preload("res://ui/expert.gd")
 const Options := preload("res://ui/options.gd")
 const Rules := preload("res://ui/rules.gd")
+const Tutorial := preload("res://ui/tutorial.gd")
 const StoryScreen := preload("res://ui/story.gd")
 const Settings := preload("res://ui/settings.gd")
 const Updater := preload("res://ui/updater.gd")
@@ -47,6 +48,7 @@ var news_btn: Button
 
 func _ready() -> void:
 	theme = Style.theme()
+	var fresh := not FileAccess.file_exists(profile) and not FileAccess.file_exists(Settings.file)   # mai aperto prima
 	Settings.load_all()
 	if Style.touch():
 		get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -79,7 +81,9 @@ func _ready() -> void:
 		intro.reveal.connect(func():
 			intro = null
 			screen.show()
-			Audio.music("menu"))
+			Audio.music("menu")
+			if fresh:
+				offer_tutorial())
 	updater.check()
 
 
@@ -316,6 +320,7 @@ func show_menu() -> void:
 	_button(pair, "Modalità esperto", show_expert)
 	_button(pair, "Editor mazzi", func(): _open_editor())
 	var last := _row(col)
+	_button(last, "Gioca il tutorial", start_tutorial)
 	_button(last, "Come si gioca", func(): Rules.show_in(self))
 	_button(last, "Opzioni", func(): Options.open(self, three, _set_three))
 	if not OS.has_feature("web"):  # nel browser si chiude la scheda
@@ -382,7 +387,7 @@ func _touch_menu(root: Control) -> void:
 	var more := [["Editor mazzi", func(): _open_editor()], ["Regole del duello", _show_duel_rules]]
 	if account.on():
 		more.append(["Il tuo account" if account.inside() else "Entra o registrati", show_account])
-	more.append_array([["Modalità esperto", show_expert], ["Come si gioca", func(): Rules.show_in(self)],
+	more.append_array([["Modalità esperto", show_expert], ["Gioca il tutorial", start_tutorial], ["Come si gioca", func(): Rules.show_in(self)],
 		["Opzioni", func(): Options.open(self, three, _set_three)]])
 	if not OS.has_feature("web"):
 		more.append(["Esci", func(): get_tree().quit()])
@@ -430,6 +435,29 @@ func start_duel(free := false) -> void:
 		s.seed_number = expert.number if expert.number > 0 else -1
 	s.quit_to_menu.connect(show_expert if free else show_menu)
 	s.rematch.connect(start_duel.bind(free))
+	_open_table(s)
+
+
+## Al primissimo avvio, una volta sola.
+func offer_tutorial() -> void:
+	save_setting("tutorial", "proposto", true)
+	if await Inspector.confirm(self, "È la prima volta che giochi?\nCinque minuti di partita guidata e sai tutto.", "Gioca il tutorial", "Non ora"):
+		start_tutorial()
+
+
+func start_tutorial() -> void:
+	var s := DuelScreen.new()
+	s.guide = Tutorial.new()
+	s.decks = [Tutorial.MINE, Tutorial.FOE]
+	s.rules = Tutorial.RULES
+	var end := {"winner": -1}
+	s.ended.connect(func(w: int): end.winner = w)
+	s.quit_to_menu.connect(show_menu)
+	s.rematch.connect(func():
+		if end.winner == 0:
+			show_story()
+		else:
+			start_tutorial())
 	_open_table(s)
 
 

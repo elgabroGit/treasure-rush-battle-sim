@@ -61,6 +61,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `card_picker.gd` | Scelta di una carta da aggiungere in debug | [Schermate](Schermate.md) |
 | `stepper.gd` | Numero con - e + | [Schermate](Schermate.md) |
 | `options.gd` | Finestra delle Opzioni | [Schermate](Schermate.md) |
+| `tutorial.gd` | Partita guidata con i fumetti | [Schermate](Schermate.md) |
 | `rules.gd` | Pagina "Come si gioca", con il video | [Schermate](Schermate.md) |
 | `settings.gd` | Volumi, effetti grafici e "Clicca e conferma" | [Shader](Shader.md) |
 | `audio.gd` | Suoni e dissolvenze | [Audio](Audio.md) |
