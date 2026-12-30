@@ -7,6 +7,7 @@ signal answered(what)
 signal view_changed(three)
 signal ended(winner)       # appena la partita finisce, prima di "Vittoria" o "Sconfitta"
 
+const WHERE := ["a sinistra", "al centro", "a destra"]
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
 const Effects := preload("res://core/effects.gd")
@@ -102,6 +103,9 @@ var arrange_pick := -1     # slot scelto per lo scambio
 var arrange_orders: Array = []
 var swap_pairs: Array = []  # scambi possibili da scegliere sul tavolo (Formicidae, Fisk, Canguro), vuoto = nessuna scelta in corso
 var swap_first = null       # prima carta scelta
+var spots: Array = []       # slot tra cui scegliere sul tavolo (Guardiano, Contabile): [lato, slot] per ogni opzione
+var spot := -1              # quello illuminato, indice in spots
+var modal_acts: Array = []  # cosa fa ogni opzione della finestra aperta: serve a sceglierla anche dal tavolo
 var swap_done := -1         # scambio mostrato in anteprima, indice in swap_pairs
 var hide_foe_tokens := false
 var speed := 1.0
@@ -727,6 +731,8 @@ func choose(_d, _p: int, req: Dictionary) -> int:
 	_show_zoom(req.card.id)
 	if req.has("pairs"):
 		return await _choose_swap(req)
+	if req.options.all(func(o): return o.label.begins_with("Slot ")):
+		return await _choose_slot(req)
 	return await _modal(req.title, req.options, 740.0, true)  # sotto il tavolo: i Valori restano visibili
 
 
@@ -753,6 +759,40 @@ func arrange(_d, _p: int, req: Dictionary) -> int:
 		if req.orders[n].slots == slots:
 			return n
 	return 0
+
+
+## Uno slot, da cliccare sul tavolo o dai pulsanti. Il motore li numera da sinistra a destra, ma sul tavolo
+## i numeri seguono il verso degli scontri: qui si dice sinistra, centro, destra.
+func _choose_slot(req: Dictionary) -> int:
+	spots = req.options.map(func(o): return [1 if "avversario" in o.label else 0, int(o.label[5]) - 1])
+	spot = -1
+	_refresh()
+	var k := await _modal("%s %s sul tavolo o scegli qui." % [req.title, "Toccalo" if Style.touch() else "Cliccalo"],
+		req.options.map(func(o): return {"label": _slot_name(o.label)}), 740.0, true)
+	spots = []
+	spot = -1
+	_refresh()
+	return k
+
+
+## "Slot 1 avversario (occupato)" -> "Avversario a sinistra (occupato)".
+static func _slot_name(label: String) -> String:
+	if not label.begins_with("Slot "):
+		return label
+	var side := "Avversario" if "avversario" in label else ("Tuo" if "tuo" in label else "Slot")
+	return "%s %s%s" % [side, WHERE[int(label[5]) - 1], " (occupato)" if "(occupato)" in label else ""]
+
+
+func _spot_click(p: int, i: int) -> void:
+	var n := spots.find([p, i])
+	if n >= 0 and n < modal_acts.size():
+		modal_acts[n].call()
+
+
+func _show_spot(n: int) -> void:
+	if not spots.is_empty() and spot != n:
+		spot = n
+		_refresh()
 
 
 ## Scambio sul tavolo (Formicidae, Fisk, Canguro): si cliccano due carte e si vede subito come verrebbe.
@@ -921,7 +961,9 @@ func _no_tokens(card) -> void:
 
 
 func _on_slot_pressed(p: int, i: int) -> void:
-	if arranging == p:
+	if not spots.is_empty():
+		_spot_click(p, i)
+	elif arranging == p:
 		_arrange_click(i)
 	elif placing and Settings.confirm:
 		_pick_slot(i)
@@ -955,6 +997,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 	top.add_child(head)
 	col.add_child(top)
 	var chosen := {"i": -1, "views": []}
+	modal_acts = []
 	var ok_btn := Button.new()
 	if sure:
 		ok_btn.text = "Conferma"
@@ -982,6 +1025,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 				return
 			chosen.i = i
 			ok_btn.disabled = false
+			_show_spot(i)
 			for n in chosen.views.size():
 				var w: Control = chosen.views[n]
 				if w is CardView:
@@ -990,6 +1034,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 					w.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), GOLD, 3, 10, 12))
 				else:
 					w.remove_theme_stylebox_override("normal")
+		modal_acts.append(act)
 		if o.has("card"):
 			var v := CardView.new(Style.px(140, 200))
 			v.show_face(o.card.id)
@@ -1005,6 +1050,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 			b.text = o.label
 			b.custom_minimum_size = Vector2(Style.px(110, 150), Style.px(52, 96))
 			b.pressed.connect(act)
+			b.mouse_entered.connect(func(): if chosen.i < 0: _show_spot(i))
 			flow.add_child(b)
 			chosen.views.append(b)
 	modal.add_child(col)
@@ -1066,7 +1112,7 @@ func on_event(type: String, e: Dictionary) -> void:
 				if not c.is_void:
 					Audio.play("token_spend")
 			else:
-				_log("%s: carta coperta nello slot %d." % [foe_name, e.slot + 1])
+				_log("%s: carta coperta nello slot %s." % [foe_name, WHERE[e.slot]])
 			await _wait(0.3)
 			fx.burst(_at(_slot_pos(e.p, e.slot)), Style.CYAN if e.p == 0 else Style.PINK, 24, 220.0)
 		"pass":
@@ -1104,7 +1150,7 @@ func on_event(type: String, e: Dictionary) -> void:
 			await _wait(0.7)
 		"choice":
 			if e.p == 0 or (e.card.face_up and e.card.id != "17_GREEN"):
-				_log("%s · %s: %s" % [_who(e.p), e.card.data.nome, e.label if e.p == 0 else _from_my_side(e.label)])
+				_log("%s · %s: %s" % [_who(e.p), e.card.data.nome, _slot_name(e.label if e.p == 0 else _from_my_side(e.label))])
 				_refresh()
 				await _wait(0.4)
 		"clash":
@@ -1477,11 +1523,13 @@ func _update_slot(p: int, i: int, card) -> void:
 	var b: Button = slot_views[p][i][0]
 	var m: ShaderMaterial = slot_views[p][i][1]
 	var target: bool = arranging == p and arrange_pick >= 0 and card == null and not is_blocked
-	usable = usable or target
+	var offer := card == null and [p, i] in spots
+	var lit := offer and spots.find([p, i]) == spot
+	usable = usable or target or offer
 	b.disabled = not (usable or first)
 	b.mouse_filter = Control.MOUSE_FILTER_STOP if usable or first else Control.MOUSE_FILTER_IGNORE
-	b.text = "BLOCCATO" if is_blocked else ("SPOSTA QUI" if target else ("GIOCA QUI" if usable else ("QUI" if first and pick == i else "")))
-	m.set_shader_parameter("active", 1.0 if usable or (first and pick == i) else 0.0)
+	b.text = "BLOCCATO" if is_blocked else ("SPOSTA QUI" if target else (("QUESTO" if lit else WHERE[i].to_upper()) if offer else ("GIOCA QUI" if usable else ("QUI" if first and pick == i else ""))))
+	m.set_shader_parameter("active", (1.0 if usable or (first and pick == i) else 0.0) if not offer or lit or spot < 0 else 0.0)
 	m.set_shader_parameter("blocked", 1.0 if is_blocked and card == null else 0.0)
 
 
@@ -1493,6 +1541,9 @@ func _update_field_card(p: int, i: int, card) -> void:
 	if card != dragged:
 		v.settle()
 		v.go(_slot_pos(p, i), SLOT_SCALE, 0.35 / speed)
+	if [p, i] in spots:
+		movable = true
+		chosen = spots.find([p, i]) == spot
 	v.outline(Color.TRANSPARENT if not movable else (GOLD if chosen else Color(1, 1, 1, 0.75)), 6 if chosen else 3)
 	if not card.face_up:
 		if p == 0 or peek:
@@ -1542,6 +1593,10 @@ func _update_hand_card(card, at: Vector2, big := 1.0) -> void:
 
 
 func _on_card_clicked(card) -> void:
+	if not spots.is_empty():
+		if duel.side_of(card) >= 0:
+			_spot_click(duel.side_of(card), duel.where(card)[1])
+		return
 	if not swap_pairs.is_empty():
 		if duel.side_of(card) >= 0:
 			_swap_click(card)

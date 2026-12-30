@@ -102,5 +102,27 @@ func _initialize() -> void:
 	await create_timer(0.4).timeout
 	await press(s, "Non cambiare nulla")
 	ok(foe == [null, c["12_RED"], c["14_BLUE"]] and not s.modal.visible, "nessun cambio")
+	# Guardiano della Soglia: lo slot si sceglie sul tavolo, vuoto o occupato, o dai pulsanti.
+	var UI = load("res://ui/settings.gd")
+	for x in [[1, 0, true], [1, 2, false], [0, 0, true]]:   # lato, slot, con la conferma
+		UI.confirm = x[2]
+		s.duel.next_blocked = []
+		s.duel.Effects._block(s.duel, 0, c["06_BLUE"])
+		await create_timer(0.4).timeout
+		ok(s.spots.size() == 6, "sei slot tra cui scegliere")
+		await click(s._slot_pos(x[0], x[1]))
+		if x[2]:
+			ok(s.spots[s.spot] == [x[0], x[1]], "slot illuminato")
+			await shot("guardiano%d%d" % [x[0], x[1]])
+			await press(s, "Conferma")
+		await create_timer(0.3).timeout
+		ok(s.duel.next_blocked == [[x[0], x[1]]] and s.spots.is_empty(), "bloccato %s: %s" % [x, s.duel.next_blocked])
+	s.duel.next_blocked = []
+	UI.confirm = false
+	s.duel.Effects._block(s.duel, 0, c["06_BLUE"])
+	await create_timer(0.4).timeout
+	await press(s, "Avversario a sinistra")
+	ok(s.duel.next_blocked == [[1, 0]], "dai pulsanti: %s" % [s.duel.next_blocked])
+	ok(s._slot_name(s._from_my_side("Slot 1 avversario (occupato)")) == "Tuo a destra (occupato)", "la scelta avversaria vista da qui")
 	print("OK" if bad == 0 else "FALLITO", " delfino")
 	quit(bad)

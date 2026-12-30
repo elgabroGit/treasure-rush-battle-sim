@@ -49,7 +49,7 @@ sequenceDiagram
 |---|---|
 | `choose_voids` | Pulsanti con le combinazioni possibili |
 | `choose_play` | Slot illuminati e "Fine posizionamento" |
-| `choose` | Un riquadro con le opzioni; se la domanda ha `pairs`, lo scambio sul tavolo |
+| `choose` | Un riquadro con le opzioni; se la domanda ha `pairs`, lo scambio sul tavolo; se le opzioni sono slot, si cliccano sul tavolo (`_choose_slot`) e si chiamano sinistra, centro, destra |
 | `arrange` | Le carte da riordinare direttamente sul tavolo |
 
 ### Scambi sul tavolo
