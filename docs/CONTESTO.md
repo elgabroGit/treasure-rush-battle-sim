@@ -41,7 +41,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Music Danger tolta. Gli effetti sonori sintetizzati restano.
 - Una sola copia per ogni carta Bianca.
 - Vyxion avanza il segnalino di 1, come sulla carta stampata (dalla 1.7.2; prima era 2 per errore nei dati).
-- Meelena può sostituire le altre carte, ma il suo scontro frontale deve sempre farlo lei (dalla 2.2.5): due Meelena non si coprono più a vicenda.
+- Meelena può sostituire le altre carte, ma il suo scontro frontale deve sempre farlo lei (dalla 2.2.5): due Meelena non si coprono più a vicenda. Se perde il suo scontro, il segnalino avanza per l'avversario (confermato dall'utente).
 - Niente potenziamenti da comprare (Shop).
 - Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino. Anche il Guardiano della Soglia sceglie lo slot sul tavolo (dalla 2.2.3).
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
