@@ -5,6 +5,7 @@ signal quit_to_menu
 signal rematch
 signal answered(what)
 signal view_changed(three)
+signal ended(winner)       # appena la partita finisce, prima di "Vittoria" o "Sconfitta"
 
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
@@ -117,6 +118,7 @@ var view_btn := Button.new()
 
 # Modalita' debug, solo contro l'IA
 var debug := false
+var story := false                 # sfida della Storia: a fine partita "Continua" o "Riprova"
 var seed_number := -1              # numero della partita: uguale numero, uguali mazzi mescolati
 var panel: DebugPanel = null
 var peek := false                  # carte avversarie visibili
@@ -1289,6 +1291,7 @@ func _marker(e: Dictionary) -> void:
 
 
 func _finish(winner: int, why := "") -> void:
+	ended.emit(winner)
 	var text := "Patta" if winner == -1 else ("Vittoria" if winner == 0 else "Sconfitta")
 	var c := GOLD if winner == 0 else (Color("ff3355") if winner == 1 else Style.VOID)
 	_log("[b]%s[/b]" % text)
@@ -1315,7 +1318,12 @@ func _finish(winner: int, why := "") -> void:
 		await _modal(why, [{"label": "Menu"}])
 		quit_to_menu.emit()
 		return
-	var k := await _modal("%s al turno %d" % [text, duel.turn], [{"label": "Rivincita"}, {"label": "Menu"}])
+	if story and winner == 0:
+		await _modal("Duello vinto al turno %d" % duel.turn, [{"label": "Continua"}])
+		quit_to_menu.emit()
+		return
+	var k := await _modal("%s al turno %d" % [text, duel.turn], [{"label": "Riprova" if story else "Rivincita"},
+		{"label": "Torna alla storia" if story else "Menu"}])
 	if k == 0 and net != null:
 		net.rematch()
 		prompt.text = "Aspetto che %s accetti..." % foe_name

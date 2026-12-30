@@ -7,6 +7,8 @@ Gioco di duelli a carte fatto con **Godot 4.8**: contro il computer e online, tr
 | **Gioca nel browser** | https://treasurerushgame.elgabroweb.it |
 | **Scarica per Windows o Android** | [ultima versione](https://github.com/elgabroGit/treasure-rush-battle-sim/releases/latest) |
 
+C'è anche una **modalità Storia**: apri le bustine, componi il mazzo e supera 21 sfide.
+
 Contro il computer si gioca senza account. Per l'online ne serve uno gratuito, uguale su tutti i dispositivi.
 
 Questo documento spiega **come è costruito**, perché possa servire da spunto per altri giochi di carte. Qui c'è la panoramica; ogni file, pattern e carta è descritto nel dettaglio nella [documentazione completa](docs/wiki/Home.md).
@@ -297,6 +299,7 @@ Il risultato: **chi aggiunge una carta con una scelta scrive anche il voto delle
 | `card_view.gd` | Una carta: fronte, retro, movimento, trascinamento |
 | `fx.gd` | Scintille, raggi, onde d'urto, esplosioni |
 | `flow.gd` | In che verso combattono gli slot in questo turno |
+| `story.gd` | Modalità Storia: bustine, scala di 21 sfide, finale. Le regole stanno in `core/story.gd`, testi e mazzi in `data/story.json` ([dettagli](docs/wiki/Storia.md)) |
 | `table3d.gd` | Vista 3D: tavolo e carte sono disegnati in 2D su due superfici, poi uno shader li mette in prospettiva. I clic fanno il percorso inverso |
 | `audio.gd`, `playlist.gd` | Suoni, dissolvenze, scelta delle canzoni in base al momento |
 | `settings.gd` | Volumi ed effetti grafici. Spegnere un effetto sostituisce il codice dello shader con quello `_lite` |

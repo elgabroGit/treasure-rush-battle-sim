@@ -30,6 +30,7 @@ Prima di lavorare leggi quello che serve:
 - `ui/updater.gd`: cerca la versione nuova nelle Release di GitHub. Numero di versione e repository stanno in `data/version.json`.
 - `account/server.py`: registrazione, accesso, profili, mazzi e storico (Python senza dipendenze, SQLite). `net/account.gd` ci parla dal gioco, `ui/account.gd` è la schermata. Il server di gioco riceve un biglietto usa e getta e registra i risultati.
 - `web/index.html`: pagina del gioco nel browser. Lì la musica passa da `ui/web_deck.gd` e le canzoni non stanno nel pacchetto.
+- `core/story.gd`, `ui/story.gd`, `data/story.json`: modalità Storia (regole e salvataggio, schermate, testi e mazzi). I test deviano `Story.file`.
 - `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 

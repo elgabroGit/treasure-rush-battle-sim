@@ -12,6 +12,8 @@ flowchart TB
     M --> A["Account"]
     M --> X["Modalità esperto"]
     M --> E["Editor mazzi"]
+    M --> ST["Storia"]
+    ST --> D
     X --> D
     O -- "serve l'accesso" --> A
     O -- "avversario trovato" --> D
@@ -64,6 +66,10 @@ Al centro le carte del mazzo, a sinistra la carta scelta. Il resto è a scompars
 ### `rules.gd`: come si gioca
 
 Le regole in breve, una carta spiegata e il pulsante per il video. I testi sono nell'elenco `TEXT`, in cima al file. Si apre dal menu e dalle Opzioni, quindi anche durante un duello.
+
+### `story.gd`: la Storia
+
+Bustine, scelta delle carte, scala delle sfide e finale. Ha una pagina sua: [Modalità Storia](Storia.md).
 
 ### `expert.gd`: la Modalità esperto
 

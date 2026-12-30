@@ -1,0 +1,145 @@
+## Modalita' Storia senza grafica: bustine, mazzo, scala, salvataggio e tutti i 21 avversari.
+## godot --headless --path . --script res://tests/story_test.gd
+extends SceneTree
+
+const Story := preload("res://core/story.gd")
+const DB := preload("res://core/card_db.gd")
+const Duel := preload("res://core/duel.gd")
+const AI := preload("res://core/ai_agent.gd")
+var fails := 0
+var checks := 0
+
+func ok(c: bool, what: String) -> void:
+	checks += 1
+	if not c:
+		fails += 1
+		print("FALLITO: ", what)
+
+func _initialize() -> void:
+	Story.file = "user://storia_test_regole.json"
+	Story.erase()
+	_packs()
+	_run_story()
+	_broken()
+	_opponents()
+	await _duels()
+	Story.erase()
+	print("OK" if fails == 0 else "ERRORI", ": %d controlli, %d falliti" % [checks, fails])
+	quit(1 if fails > 0 else 0)
+
+## 20.000 bustine: rarita' nelle proporzioni promesse, tutte le carte escono, nessuna vietata.
+func _packs() -> void:
+	var s := Story.new()
+	s.rng.seed = 7
+	var n := 20000
+	var by := {}
+	var each := {}
+	var wrong := 0
+	for i in n:
+		var p := s.new_pack({})
+		var set_ := {}
+		for id in p:
+			set_[id] = 1
+			by[Story.rarity(id)] = by.get(Story.rarity(id), 0) + 1
+			each[id] = each.get(id, 0) + 1
+		if p.size() != 5 or set_.size() != 5:
+			wrong += 1
+	ok(wrong == 0, "cinque carte diverse in ogni bustina")
+	for r in [["Comune", 3.0], ["Non Comune", 1.72], ["Rara", 0.25], ["Segreta", 0.03]]:
+		ok(absf(by[r[0]] / float(n) - r[1]) < 0.012, "%s: %.3f a bustina invece di %.2f" % [r[0], by[r[0]] / float(n), r[1]])
+	var all := DB.cards().keys().filter(func(id): return DB.cards()[id].colore != "VOID" and id != "30_RED")
+	ok(each.size() == all.size() and all.all(func(id): return each.has(id)), "escono tutte le carte, tranne Rodolfo e i Vuoto")
+	# A parita' di rarita' le carte escono con la stessa frequenza
+	for r in ["Non Comune", "Rara", "Segreta"]:
+		var ids: Array = Story.pool(r).keys()
+		var mean: float = by[r] / float(ids.size())
+		ok(ids.all(func(id): return absf(each[id] - mean) < 5.0 * sqrt(mean)), "%s: nessuna carta favorita" % r)
+	# Con la collezione quasi piena non si superano mai le copie permesse
+	var have := {}
+	var packs := 0
+	while packs < 400:
+		var p := s.new_pack(have)
+		packs += 1
+		for id in p:
+			have[id] = have.get(id, 0) + 1
+	ok(have.keys().all(func(id): return have[id] <= DB.max_copies(id)), "mai oltre le copie permesse")
+	ok(all.all(func(id): return have.get(id, 0) == DB.max_copies(id)), "prima o poi si trovano tutte")
+
+func _run_story() -> void:
+	var decks := {}
+	for i in 40:
+		var s := Story.new()
+		s.begin()
+		decks[str(s.packs)] = 1
+	ok(decks.size() == 40, "ogni storia ha bustine diverse")
+	var s := Story.new()
+	s.begin()
+	ok(s.deck.size() == 15 and s.packs.size() == 5 and not s.draft([]), "si parte da 15 carte e 5 bustine")
+	var again := Story.new()
+	ok(again.restore() and str(again.packs) == str(s.packs), "chiudere il gioco non cambia le bustine")
+	s.packs_done()
+	ok(s.phase == "packs", "prima si aprono tutte")
+	for i in 5:
+		ok(s.open_pack().size() == 5, "bustina aperta")
+	ok(s.open_pack().is_empty(), "non ce n'e' una sesta")
+	s.packs_done()
+	var c := s.draft_cards()
+	ok(c.size() == 25 and not s.draft(c.slice(0, 9)) and not s.draft(c.slice(0, 11)), "se ne scelgono 10 esatte")
+	ok(s.draft(c.slice(0, 10)) and s.deck.size() == 25 and s.phase == "ladder", "mazzo da 25")
+	ok(not s.set_deck(s.deck + [c[12]]), "mai piu' di 25")
+	ok(not s.set_deck(s.deck.slice(0, 24)), "mai meno di 25")
+	var fake: Array = s.deck.slice(0, 24) + ["36_BLUE" if s.owned.get("36_BLUE", 0) == 0 else "26_BLUE"]
+	ok(s.owned.get(fake[24], 0) > 0 or not s.set_deck(fake), "solo carte possedute")
+	for n in 21:
+		s.lose()
+		ok(s.step == n and s.phase == "ladder", "perdere non fa tornare indietro")
+		s.win()
+		s.win()   # la seconda non conta
+		again = Story.new()
+		ok(again.restore() and again.step == n + 1 and str(again.packs) == str(s.packs), "vittoria salvata")
+		if n < 20:
+			ok(s.phase == "reward" and s.open_pack().size() == 5, "bustina premio")
+			s.packs_done()
+	var total := 0
+	for k in s.owned.values():
+		total += k
+	ok(s.phase == "end" and total == 15 + 25 + 100, "finita con 140 carte, non %d" % total)
+
+func _broken() -> void:
+	for text in ["", "{", "[]", "{\"phase\":\"ladder\"}", "{\"phase\":\"ladder\",\"owned\":{\"99_X\":1},\"deck\":[],\"packs\":[],\"opened\":0,\"step\":0,\"losses\":0}",
+			"{\"phase\":\"ladder\",\"owned\":{},\"deck\":[],\"packs\":[],\"opened\":0,\"step\":21,\"losses\":0}"]:
+		var f := FileAccess.open(Story.file, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+		var s := Story.new()
+		ok(not s.restore() and s.phase == "intro" and not Story.saved(), "file rovinato: " + text.left(30))
+	DirAccess.remove_absolute(Story.file + ".rovinato")
+
+func _opponents() -> void:
+	ok(Story.stages().size() == 21 and Story.stages().filter(func(x): return x.boss).size() == 6, "15 avversari e 6 boss")
+	ok(Story.rules(0).tokens == 10 and Story.rules(20).tokens == 30, "da 10 a 30 Token")
+	for n in 21:
+		var x: Dictionary = Story.stages()[n]
+		var whites: int = x.deck.filter(func(id): return id.ends_with("WHITE")).size()
+		ok(x.deck.size() == 25 and DB.over_limit(x.deck) == "" and not "30_RED" in x.deck, "mazzo della sfida %d" % (n + 1))
+		ok(whites == 0 or (n >= 18 and whites <= 2), "poche Bianche, solo alla fine: sfida %d" % (n + 1))
+		ok(x.name != "" and x.place != "" and x.before != "" and (x.after != "" or n == 20), "testi della sfida %d" % (n + 1))
+		if n > 0:
+			var a := Story.rules(n - 1)
+			var b := Story.rules(n)
+			ok(b.tokens == a.tokens + 1 and b.goal >= a.goal and b.escalate <= a.escalate and b.escalate > 0, "la sfida %d non e' piu' corta della precedente" % (n + 1))
+
+## Ogni avversario, con le regole vere della sua sfida, contro l'avversario prima di lui.
+func _duels() -> void:
+	var turns: Array = []
+	for n in 21:
+		var sum := 0
+		for g in 4:
+			var d := Duel.new(Story.stages()[maxi(n - 1, 0)].deck, Story.stages()[n].deck, Story.rules(n), n * 10 + g)
+			d.agents = [AI.new(), AI.new()]
+			while not d.over() and d.turn < 200:
+				await d.play_turn()
+			ok(d.over(), "duello della sfida %d finito" % (n + 1))
+			sum += d.turn
+		turns.append(snappedf(sum / 4.0, 0.1))
+	print("Turni medi per sfida: ", turns)

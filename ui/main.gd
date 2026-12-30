@@ -13,6 +13,7 @@ const Online := preload("res://ui/online.gd")
 const Expert := preload("res://ui/expert.gd")
 const Options := preload("res://ui/options.gd")
 const Rules := preload("res://ui/rules.gd")
+const StoryScreen := preload("res://ui/story.gd")
 const Settings := preload("res://ui/settings.gd")
 const Updater := preload("res://ui/updater.gd")
 const Intro := preload("res://ui/intro.gd")
@@ -313,7 +314,19 @@ func show_menu() -> void:
 	_button(last, "Opzioni", func(): Options.open(self, three, _set_three))
 	if not OS.has_feature("web"):  # nel browser si chiude la scheda
 		_button(last, "Esci", func(): get_tree().quit())
+	var tale := _golden(_button(root, "Storia", show_story))
+	tale.position = Vector2(250, 905)
+	tale.size = Vector2(560, 104)
 	_build_news(root)
+
+
+## I pulsanti piu' importanti del menu.
+func _golden(b: Button) -> Button:
+	b.add_theme_font_size_override("font_size", 60)
+	b.add_theme_color_override("font_color", Color("ffe9b0"))
+	b.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 3, 10, 12))
+	b.add_theme_stylebox_override("hover", Style.box(Color(0.42, 0.3, 0.1, 0.98), Color("ffe9b0"), 3, 10, 26))
+	return b
 
 
 func _row(col: Control) -> HBoxContainer:
@@ -343,10 +356,8 @@ func _touch_menu(root: Control) -> void:
 	opts.mine = mini(opts.mine, decks.size() - 1)
 	opts.foe = mini(opts.foe, decks.size() - 1)
 	var top := _row(col)
-	for b in [_button(top, "Inizia duello", start_duel), _button(top, "Gioca online", show_online)]:
-		b.custom_minimum_size.y = 190
-		b.add_theme_font_size_override("font_size", 60)
-		b.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 3, 10, 12))
+	for b in [_button(top, "Storia", show_story), _button(top, "Inizia duello", start_duel), _button(top, "Gioca online", show_online)]:
+		_golden(b).custom_minimum_size.y = 190
 	var picks := _row(col)
 	for o in [["Il tuo mazzo", "mine", decks], ["Mazzo avversario", "foe", decks], ["Avversario", "easy", ["Normale", "Facile"]]]:
 		var side := VBoxContainer.new()
@@ -413,6 +424,31 @@ func start_duel(free := false) -> void:
 		s.seed_number = expert.number if expert.number > 0 else -1
 	s.quit_to_menu.connect(show_expert if free else show_menu)
 	s.rematch.connect(start_duel.bind(free))
+	_open_table(s)
+
+
+## Modalita' Storia: la scala delle sfide sta in ui/story.gd, qui si apre solo il tavolo.
+func show_story() -> void:
+	var s := StoryScreen.new()
+	_swap(s)
+	in_lobby = true   # il tasto Indietro chiama back()
+	s.setup(self)
+
+
+func start_story_duel(story: StoryScreen.Story) -> void:
+	var foe: Dictionary = story.stages()[story.step]
+	var s := DuelScreen.new()
+	s.decks = [story.deck, foe.deck]
+	s.rules = story.rules(story.step)
+	s.foe_name = foe.name
+	s.story = true
+	s.ended.connect(func(winner: int):  # si salva subito, anche se il gioco si chiude durante la festa
+		if winner == 0:
+			story.win()
+		else:
+			story.lose())
+	s.quit_to_menu.connect(show_story)
+	s.rematch.connect(start_story_duel.bind(story))
 	_open_table(s)
 
 

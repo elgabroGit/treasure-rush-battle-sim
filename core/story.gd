@@ -1,0 +1,297 @@
+## Modalita' Storia, senza grafica: bustine, collezione, mazzo, scala delle sfide e salvataggio.
+## Le schermate stanno in ui/story.gd, testi e mazzi degli avversari in data/story.json.
+##
+## Fasi: "intro" -> "packs" (bustine iniziali) -> "draft" (scegli 10 carte) -> "ladder" (la scala)
+##       -> "reward" (bustina dopo una vittoria) -> "ladder" ... -> "end"
+extends RefCounted
+
+const DB := preload("res://core/card_db.gd")
+
+const DECK_SIZE := 25
+const FIRST_PACKS := 5
+const PACK_SIZE := 5
+const DRAFT_PICKS := 10
+const BANNED := ["30_RED"]            # Rodolfo non si trova nella Storia
+const FIRST_TOKENS := 10              # poi uno in piu' a ogni sfida: 30 alla ventunesima
+
+## Ogni bustina: tre Comuni, una Non Comune e una carta a sorpresa.
+const SLOTS := ["Comune", "Comune", "Comune", "Non Comune", "?"]
+const SURPRISE := {"Non Comune": 72, "Rara": 25, "Segreta": 3}   # su 100
+const WEIGHT := {"Comune (2)": 2}      # queste carte esistono in doppia copia: escono il doppio delle altre Comuni
+
+static var file := "user://storia.json"
+static var _data := {}
+static var _pools := {}
+
+var phase := "intro"
+var owned := {}               # id -> quante copie
+var deck: Array = []
+var packs: Array = []         # bustine iniziali, oppure quella appena vinta
+var opened := 0               # quante di "packs" sono gia' state aperte
+var step := 0                 # sfide vinte: e' anche l'indice della prossima
+var losses := 0
+var rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	rng.randomize()
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+	return _data
+
+
+static func stages() -> Array:
+	return data().stages
+
+
+# ---------------------------------------------------------------- bustine
+
+## Rarita' come contano nelle bustine: le due "Comune" stanno insieme.
+static func rarity(id: String) -> String:
+	var r: String = DB.cards()[id].rarita
+	return "Comune" if r.begins_with("Comune") else r
+
+
+## Rarita' -> {id: peso}. Niente Carte Vuoto e niente carte escluse.
+static func pool(r: String) -> Dictionary:
+	if _pools.is_empty():
+		for id in DB.cards():
+			if DB.cards()[id].colore == "VOID" or id in BANNED:
+				continue
+			var k := rarity(id)
+			if not _pools.has(k):
+				_pools[k] = {}
+			_pools[k][id] = WEIGHT.get(DB.cards()[id].rarita, 1)
+	return _pools[r]
+
+
+## Una chiave a caso, con probabilita' proporzionale al suo peso.
+func _draw(weights: Dictionary) -> String:
+	var total := 0
+	for k in weights:
+		total += int(weights[k])
+	var n := rng.randi_range(1, total)
+	for k in weights:
+		n -= int(weights[k])
+		if n <= 0:
+			return k
+	return ""
+
+
+## Cinque carte diverse. Non escono carte di cui si hanno gia' tutte le copie giocabili: sarebbero sprecate.
+## "have" sono le carte gia' possedute, comprese quelle di altre bustine ancora chiuse.
+func new_pack(have: Dictionary) -> Array:
+	var out: Array = []
+	for slot in SLOTS:
+		var r: String = _draw(SURPRISE) if slot == "?" else slot
+		var can := {}
+		for k in [r, "Rara", "Non Comune", "Comune"]:   # se una rarita' e' finita si passa a un'altra
+			for id in pool(k):
+				if not id in out and have.get(id, 0) < DB.max_copies(id):
+					can[id] = pool(k)[id]
+			if not can.is_empty():
+				break
+		if can.is_empty():
+			break
+		out.append(_draw(can))
+	return out
+
+
+func _count(list: Array, into: Dictionary) -> Dictionary:
+	for id in list:
+		into[id] = into.get(id, 0) + 1
+	return into
+
+
+# ---------------------------------------------------------------- inizio
+
+## Mazzo di partenza e cinque bustine. Sono decise e salvate subito: chiudere il gioco non le cambia.
+func begin() -> void:
+	owned = {}
+	deck = data().start.duplicate()
+	_count(deck, owned)
+	packs = []
+	opened = 0
+	step = 0
+	losses = 0
+	var have := owned.duplicate()
+	for i in FIRST_PACKS:
+		var p := new_pack(have)
+		_count(p, have)
+		packs.append(p)
+	phase = "packs"
+	save()
+
+
+## Apre la prossima bustina: le carte entrano nella collezione.
+func open_pack() -> Array:
+	if opened >= packs.size():
+		return []
+	var p: Array = packs[opened]
+	opened += 1
+	_count(p, owned)
+	save()
+	return p
+
+
+## Finite le bustine si passa alla scelta delle carte, o si torna alla scala.
+func packs_done() -> void:
+	if opened < packs.size():
+		return
+	if phase == "packs":
+		phase = "draft"
+	elif phase == "reward":
+		phase = "ladder"
+		packs = []
+		opened = 0
+	save()
+
+
+## Le carte trovate nelle bustine iniziali, tra cui sceglierne DRAFT_PICKS.
+func draft_cards() -> Array:
+	var all: Array = []
+	for p in packs:
+		all.append_array(p)
+	return all
+
+
+func draft(picks: Array) -> bool:
+	if phase != "draft" or picks.size() != DRAFT_PICKS:
+		return false
+	var now: Array = data().start + picks
+	if problem(now) != "":
+		return false
+	deck = now
+	packs = []
+	opened = 0
+	phase = "ladder"
+	save()
+	return true
+
+
+# ---------------------------------------------------------------- mazzo
+
+## Perche' questo mazzo non va bene, vuoto se e' in regola.
+func problem(d: Array) -> String:
+	if d.size() != DECK_SIZE:
+		return "Il mazzo deve avere %d carte: ne ha %d." % [DECK_SIZE, d.size()]
+	for id in d:
+		if d.count(id) > owned.get(id, 0):
+			return "Non hai abbastanza copie di %s." % DB.cards()[id].nome
+	var many := DB.over_limit(d)
+	return "" if many == "" else "Il mazzo ha più di %s." % many
+
+
+func set_deck(d: Array) -> bool:
+	if problem(d) != "":
+		return false
+	deck = d.duplicate()
+	save()
+	return true
+
+
+## Copie possedute che non sono nel mazzo "d".
+func spare(id: String, d: Array) -> int:
+	return owned.get(id, 0) - d.count(id)
+
+
+# ---------------------------------------------------------------- scala
+
+static func tokens(n: int) -> int:
+	return FIRST_TOKENS + n
+
+
+## Regole della sfida n (da 0): piu' si sale, piu' Token, piu' passi per vincere, e il passo cresce piu' in fretta.
+static func rules(n: int) -> Dictionary:
+	var s: Dictionary = stages()[n]
+	return {"tokens": tokens(n), "goal": int(s.goal), "escalate": int(s.grow)}
+
+
+static func is_boss(n: int) -> bool:
+	return stages()[n].get("boss", false)
+
+
+## Sfida vinta: la bustina premio e' gia' decisa e salvata, anche se il gioco si chiude adesso.
+func win() -> void:
+	if phase != "ladder" or step >= stages().size():
+		return
+	step += 1
+	if step >= stages().size():
+		phase = "end"
+	else:
+		packs = [new_pack(owned)]
+		opened = 0
+		phase = "reward"
+	save()
+
+
+func lose() -> void:
+	losses += 1
+	save()
+
+
+# ---------------------------------------------------------------- salvataggio
+
+static func saved() -> bool:
+	return FileAccess.file_exists(file)
+
+
+func save() -> void:
+	var tmp := file + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "deck": deck, "packs": packs,
+		"opened": opened, "step": step, "losses": losses}))
+	f.close()
+	DirAccess.rename_absolute(tmp, file)
+
+
+## Riprende la storia salvata. Un file rovinato viene messo da parte e si ricomincia.
+func restore() -> bool:
+	if not saved():
+		return false
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
+	if not _valid(d):
+		DirAccess.rename_absolute(file, file + ".rovinato")
+		return false
+	phase = d.phase
+	owned = {}
+	for id in d.owned:
+		owned[id] = int(d.owned[id])
+	deck = d.deck
+	packs = d.packs
+	opened = int(d.opened)
+	step = int(d.step)
+	losses = int(d.losses)
+	return true
+
+
+static func _valid(d: Variant) -> bool:
+	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step", "losses"]):
+		return false
+	if not d.phase in ["packs", "draft", "ladder", "reward", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
+		return false
+	for n in ["opened", "step", "losses"]:
+		if not d[n] is float or d[n] < 0:
+			return false
+	if d.step > stages().size() or (d.step == stages().size()) != (d.phase == "end"):
+		return false
+	var lists: Array = [d.owned.keys(), d.deck]
+	for p in d.packs:
+		if not p is Array:
+			return false
+		lists.append(p)
+	for l in lists:
+		for id in l:
+			if not id is String or not DB.cards().has(id):
+				return false
+	return d.owned.values().all(func(n): return n is float and n > 0)
+
+
+static func erase() -> void:
+	if saved():
+		DirAccess.remove_absolute(file)

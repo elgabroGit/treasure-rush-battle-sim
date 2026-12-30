@@ -65,4 +65,17 @@ Se la musica e' spenta, a fine partita suonano gli effetti `victory` e `defeat`.
 | `card_select` | selezioni una carta | scatto morbido | silenzio |
 | `ui_error` | Token insufficienti | buzz breve | silenzio |
 
+## Canzoni per la Storia (da fare)
+Finché mancano si sentono quelle già presenti. Quando arrivano vanno aggiunte a `ui/playlist.gd`.
+| Nome | Dove | Atmosfera |
+|---|---|---|
+| `Story_Intro` | presentazione | misteriosa, narrativa, senza fretta |
+| `Story_Map` | scala delle sfide | avventura, viaggio, si ascolta a lungo |
+| `Story_Packs` | bustine e scelta delle carte | leggera, attesa e meraviglia |
+| `Story_Battle_A` | sfide 1-7 | battaglia vivace, non troppo tesa |
+| `Story_Battle_B` | sfide 8-15 | battaglia più cupa e veloce |
+| `Story_Boss` | sfide 16-20 | epica, minacciosa |
+| `Story_FinalBoss` | sfida 21 | la più grandiosa, coro e tensione |
+| `Story_Ending` | finale | liberatoria, un po' nostalgica |
+
 Consigli: togli il silenzio iniziale, tieni gli effetti a un volume simile tra loro e controlla la licenza.

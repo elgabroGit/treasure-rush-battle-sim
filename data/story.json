@@ -1,0 +1,246 @@
+{
+ "start": ["01_BLUE", "11_BLUE", "08_BLUE", "12_BLUE", "21_BLUE", "27_RED", "08_RED", "22_RED", "12_RED", "28_RED", "05_GREEN", "12_GREEN", "13_GREEN", "21_GREEN", "25_GREEN"],
+ "intro": [
+  "Si racconta che sotto un vecchio forte, in riva al mare, sia nascosto un tesoro. Chi lo cerca non lo trova con la pala: lo trova con le carte.",
+  "Una sera ricevi una busta senza mittente. Dentro ci sono mezza mappa, quindici carte consumate e un biglietto: \"Ventuno duelli. Un solo vincitore.\"",
+  "Per partire ti servono altre dieci carte. Apri cinque bustine, scegli bene e componi un mazzo da venticinque. Poi sali, un duello alla volta."
+ ],
+ "ending": [
+  "Olam'Akhel posa le carte sul tavolo. Il segnalino si ferma, e per la prima volta il forte è silenzioso.",
+  "Lo scrigno non è chiuso a chiave. Dentro non ci sono monete: c'è una busta senza mittente, con mezza mappa e quindici carte consumate.",
+  "Adesso sai chi le spedisce. E sai anche a chi toccherà la prossima."
+ ],
+ "stages": [
+  {
+   "name": "Il Guardaboschi",
+   "place": "Il sentiero nel bosco",
+   "before": "La mappa comincia tra gli alberi fuori dalle mura. Un guardaboschi ti sbarra il passo: \"Chi entra qui deve saper duellare.\"",
+   "after": "Il guardaboschi si toglie il cappello. \"Il forte è lassù. Non fidarti di chi sorride.\"",
+   "goal": 3,
+   "grow": 10,
+   "boss": false,
+   "deck": ["01_GREEN", "01_GREEN", "02_GREEN", "03_GREEN", "05_GREEN", "05_GREEN", "07_GREEN", "07_GREEN", "09_GREEN", "12_GREEN", "12_GREEN", "14_GREEN", "15_GREEN", "16_GREEN", "18_GREEN", "21_GREEN", "21_GREEN", "23_GREEN", "24_GREEN", "25_GREEN", "25_GREEN", "27_GREEN", "28_GREEN", "33_GREEN", "34_GREEN"],
+   "face": "01_GREEN"
+  },
+  {
+   "name": "Il Capitano della Tempesta",
+   "place": "La scogliera",
+   "before": "Un marinaio fradicio esce dalla pioggia. Cerca lo stesso tesoro, e la sua ciurma non ama la concorrenza.",
+   "after": "La tempesta si calma. In fondo alla scogliera si apre un passaggio verso le mura.",
+   "goal": 3,
+   "grow": 10,
+   "boss": false,
+   "deck": ["01_BLUE", "01_BLUE", "02_BLUE", "04_BLUE", "06_BLUE", "07_BLUE", "07_BLUE", "08_BLUE", "08_BLUE", "11_BLUE", "12_BLUE", "12_BLUE", "13_BLUE", "13_BLUE", "14_BLUE", "15_BLUE", "16_BLUE", "17_BLUE", "19_BLUE", "21_BLUE", "21_BLUE", "22_BLUE", "22_BLUE", "32_BLUE", "34_BLUE"],
+   "face": "21_BLUE"
+  },
+  {
+   "name": "Il Piccolo Flagello",
+   "place": "Il cortile esterno",
+   "before": "Sembra un bambino dispettoso. Ha già fatto scappare tre cacciatori di tesori prima di te.",
+   "after": "\"Uffa! La prossima volta vinco io!\" Scappa, e gli cade di tasca una chiave arrugginita.",
+   "goal": 3,
+   "grow": 10,
+   "boss": false,
+   "deck": ["02_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "16_BLUE", "16_BLUE", "16_BLUE", "31_BLUE", "31_BLUE", "03_GREEN", "03_GREEN", "03_GREEN", "05_GREEN", "06_GREEN", "06_GREEN", "07_GREEN", "07_GREEN", "15_GREEN", "15_GREEN", "15_GREEN", "01_RED", "01_RED", "25_RED", "25_RED", "33_RED"],
+   "face": "06_GREEN"
+  },
+  {
+   "name": "La Custode del Vuoto",
+   "place": "Il pozzo asciutto",
+   "before": "La chiave apre una grata. Sotto non c'è acqua: c'è un buio che respira, e qualcuno che lo sorveglia.",
+   "after": "Il buio si ritira di un passo. Da qui in poi i duelli si fanno più lunghi, e il segnalino corre più in fretta.",
+   "goal": 4,
+   "grow": 8,
+   "boss": false,
+   "deck": ["01_RED", "03_RED", "04_RED", "05_RED", "05_RED", "06_RED", "08_RED", "12_RED", "12_RED", "13_RED", "13_RED", "14_RED", "15_RED", "17_RED", "18_RED", "19_RED", "20_RED", "21_RED", "22_RED", "22_RED", "23_RED", "23_RED", "24_RED", "25_RED", "27_RED"],
+   "face": "05_RED"
+  },
+  {
+   "name": "Programma .EXE",
+   "place": "La sala delle macchine",
+   "before": "Uno schermo si accende da solo. \"UTENTE NON AUTORIZZATO. AVVIO PROCEDURA DI DUELLO.\"",
+   "after": "\"ERRORE. ERRORE. Accesso consentito.\" Una porta di ferro scorre di lato.",
+   "goal": 4,
+   "grow": 8,
+   "boss": false,
+   "deck": ["02_BLUE", "03_BLUE", "25_BLUE", "25_BLUE", "30_BLUE", "30_BLUE", "35_BLUE", "35_BLUE", "19_GREEN", "19_GREEN", "19_GREEN", "02_RED", "02_RED", "02_RED", "23_RED", "23_RED", "23_RED", "25_RED", "25_RED", "31_RED", "31_RED", "31_RED", "34_RED", "34_RED", "34_RED"],
+   "face": "34_RED"
+  },
+  {
+   "name": "Il Re dei Goblin",
+   "place": "La dispensa",
+   "before": "Dietro la porta c'è una festa. I goblin hanno svuotato le cantine del forte e non intendono dividere niente.",
+   "after": "La festa continua anche senza corona. Un goblin ti indica le scale: \"Sotto è bagnato. Molto bagnato.\"",
+   "goal": 4,
+   "grow": 8,
+   "boss": false,
+   "deck": ["03_BLUE", "10_BLUE", "10_BLUE", "02_GREEN", "02_GREEN", "11_GREEN", "13_GREEN", "13_GREEN", "13_GREEN", "14_GREEN", "14_GREEN", "14_GREEN", "07_RED", "07_RED", "07_RED", "14_RED", "14_RED", "14_RED", "28_RED", "28_RED", "28_RED", "33_RED", "33_RED", "35_RED", "35_RED"],
+   "face": "14_GREEN"
+  },
+  {
+   "name": "L'Ammiraglia di Atelassyan",
+   "place": "La cisterna allagata",
+   "before": "L'acqua ti arriva alle ginocchia. Qualcosa di enorme nuota in cerchio, e una voce ti dà il benvenuto ad Atelassyan.",
+   "after": "La marea scende e scopre una scala. Sui gradini qualcuno si è addormentato.",
+   "goal": 5,
+   "grow": 6,
+   "boss": false,
+   "deck": ["08_BLUE", "08_BLUE", "08_BLUE", "14_BLUE", "14_BLUE", "14_BLUE", "17_BLUE", "17_BLUE", "17_BLUE", "27_BLUE", "27_BLUE", "28_BLUE", "28_BLUE", "29_BLUE", "29_BLUE", "29_BLUE", "30_BLUE", "30_BLUE", "30_BLUE", "31_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "25_RED", "25_RED"],
+   "face": "30_BLUE"
+  },
+  {
+   "name": "Il Sognatore",
+   "place": "La stanza che dorme",
+   "before": "Appena ti siedi, il tavolo cambia forma. Forse questo duello lo stai solo sognando. Perderlo farebbe male lo stesso.",
+   "after": "Ti svegli con una carta in mano. Era un sogno? La carta è vera.",
+   "goal": 5,
+   "grow": 6,
+   "boss": false,
+   "deck": ["03_BLUE", "03_BLUE", "27_BLUE", "28_BLUE", "28_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "05_RED", "05_RED", "13_RED", "13_RED", "13_RED", "15_RED", "15_RED", "17_RED", "17_RED", "18_RED", "18_RED", "18_RED", "19_RED", "19_RED", "20_RED", "20_RED", "32_RED"],
+   "face": "20_RED"
+  },
+  {
+   "name": "La Banda dei Cacciatori",
+   "place": "L'accampamento",
+   "before": "Altri cacciatori di tesori, arrivati prima di te. Uno di ogni colore, e nessuno disposto a tornare a casa.",
+   "after": "La banda ti cede la sua mappa: è la metà che mancava alla tua.",
+   "goal": 5,
+   "grow": 6,
+   "boss": false,
+   "deck": ["08_BLUE", "13_BLUE", "19_BLUE", "21_BLUE", "30_BLUE", "32_BLUE", "32_BLUE", "32_BLUE", "35_BLUE", "01_GREEN", "12_GREEN", "21_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "25_GREEN", "34_GREEN", "13_RED", "21_RED", "25_RED", "25_RED", "26_RED", "26_RED", "27_RED", "34_RED"],
+   "face": "26_RED"
+  },
+  {
+   "name": "Pinzimonio l'Arrabbiato",
+   "place": "L'orto murato",
+   "before": "Dentro le mura c'è un orto. Il suo padrone ha perso la pazienza molti anni fa e non l'ha più ritrovata.",
+   "after": "Pinzimonio ti lancia una carota. È il suo modo di dire che puoi passare.",
+   "goal": 6,
+   "grow": 5,
+   "boss": false,
+   "deck": ["03_BLUE", "05_BLUE", "05_BLUE", "23_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "24_GREEN", "27_GREEN", "09_RED", "09_RED", "09_RED", "10_RED", "10_RED", "10_RED", "11_RED", "11_RED", "11_RED", "16_RED", "16_RED", "16_RED", "25_RED", "33_RED", "33_RED", "35_RED"],
+   "face": "10_RED"
+  },
+  {
+   "name": "Il Becchino",
+   "place": "Il cimitero dei soldati",
+   "before": "Le lapidi non hanno nomi, solo Valori. Il becchino scava senza guardarti: \"Ne preparo una anche per te?\"",
+   "after": "\"Peccato. Era una bella buca.\" Ti lascia una lanterna per la strada.",
+   "goal": 6,
+   "grow": 5,
+   "boss": false,
+   "deck": ["03_BLUE", "03_BLUE", "05_BLUE", "05_BLUE", "09_BLUE", "09_BLUE", "10_BLUE", "15_BLUE", "15_BLUE", "15_BLUE", "23_BLUE", "23_BLUE", "30_BLUE", "30_BLUE", "16_GREEN", "23_GREEN", "23_GREEN", "23_GREEN", "32_GREEN", "20_RED", "25_RED", "25_RED", "29_RED", "29_RED", "29_RED"],
+   "face": "32_GREEN"
+  },
+  {
+   "name": "L'Ingannatore",
+   "place": "Il corridoio degli specchi",
+   "before": "Tre porte, tre te stesso, tre mani di carte. Nulla resta dove l'hai messo.",
+   "after": "Gli specchi vanno in frantumi. Dietro l'ultimo ululano i lupi.",
+   "goal": 6,
+   "grow": 5,
+   "boss": false,
+   "deck": ["03_BLUE", "05_BLUE", "05_BLUE", "05_BLUE", "06_BLUE", "06_BLUE", "06_BLUE", "35_BLUE", "35_BLUE", "04_GREEN", "04_GREEN", "09_GREEN", "09_GREEN", "18_GREEN", "18_GREEN", "18_GREEN", "20_GREEN", "20_GREEN", "24_GREEN", "36_GREEN", "17_RED", "17_RED", "33_RED", "33_RED", "36_RED"],
+   "face": "05_BLUE"
+  },
+  {
+   "name": "La Regina del Branco",
+   "place": "Il passo innevato",
+   "before": "Oltre le mura è sempre inverno. Il branco ti segue da ore. Adesso si è fermato davanti a te.",
+   "after": "I lupi si fanno da parte. In cima al passo brillano le insegne di Zuundarya.",
+   "goal": 7,
+   "grow": 4,
+   "boss": false,
+   "deck": ["01_BLUE", "01_BLUE", "02_BLUE", "02_BLUE", "02_BLUE", "03_BLUE", "03_BLUE", "05_BLUE", "05_BLUE", "11_BLUE", "11_BLUE", "13_BLUE", "13_BLUE", "13_BLUE", "20_BLUE", "20_BLUE", "23_BLUE", "23_BLUE", "24_GREEN", "24_GREEN", "29_GREEN", "19_RED", "19_RED", "25_RED", "25_RED"],
+   "face": "13_BLUE"
+  },
+  {
+   "name": "Il Campione di Zuundarya",
+   "place": "Le porte di Zuundarya",
+   "before": "Gli eroi di Zuundarya proteggono il tesoro da secoli. Il loro campione estrae la spada e ti saluta con rispetto.",
+   "after": "\"Hai il cuore giusto. Ma i draghi non guardano il cuore.\"",
+   "goal": 7,
+   "grow": 4,
+   "boss": false,
+   "deck": ["03_BLUE", "05_BLUE", "19_BLUE", "23_BLUE", "32_BLUE", "32_BLUE", "32_BLUE", "34_BLUE", "01_GREEN", "15_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "34_GREEN", "35_GREEN", "08_RED", "08_RED", "17_RED", "17_RED", "25_RED", "28_RED", "33_RED", "33_RED", "33_RED", "36_RED"],
+   "face": "32_BLUE"
+  },
+  {
+   "name": "La Madre dei Draghi",
+   "place": "Il nido",
+   "before": "L'aria scotta. Sopra un mucchio di monete fuse, qualcosa apre un occhio grande come una porta.",
+   "after": "Il nido è vuoto, e il tesoro non è qui. Sotto le monete c'è un sigillo con sei nomi. Il primo è già stato graffiato via.",
+   "goal": 7,
+   "grow": 4,
+   "boss": false,
+   "deck": ["05_BLUE", "05_BLUE", "18_BLUE", "18_BLUE", "20_BLUE", "20_BLUE", "20_BLUE", "27_BLUE", "27_BLUE", "30_BLUE", "33_BLUE", "34_BLUE", "35_BLUE", "24_GREEN", "29_GREEN", "36_GREEN", "36_GREEN", "17_RED", "19_RED", "25_RED", "26_RED", "26_RED", "32_RED", "33_RED", "36_RED"],
+   "face": "32_RED"
+  },
+  {
+   "name": "Judas",
+   "place": "Primo sigillo: il traditore",
+   "before": "\"Siamo amici, no?\" Judas ti sorride e mescola. Ha venduto tutti quelli arrivati fin qui.",
+   "after": "\"Niente di personale\", dice Judas. Ti volta le spalle e il primo sigillo si spezza.",
+   "goal": 8,
+   "grow": 3,
+   "boss": true,
+   "deck": ["04_BLUE", "04_BLUE", "05_BLUE", "05_BLUE", "21_BLUE", "21_BLUE", "22_BLUE", "23_BLUE", "23_BLUE", "23_BLUE", "32_BLUE", "32_BLUE", "23_GREEN", "23_GREEN", "24_GREEN", "24_GREEN", "24_GREEN", "29_GREEN", "19_RED", "25_RED", "26_RED", "26_RED", "31_RED", "34_RED", "36_RED"],
+   "face": "23_BLUE"
+  },
+  {
+   "name": "Mr. President",
+   "place": "Secondo sigillo: il potere",
+   "before": "Guardie, bandiere, un discorso già scritto sulla tua sconfitta. Mr. President non ha mai perso un'elezione.",
+   "after": "Il discorso finisce nel cestino. Il secondo sigillo si spezza.",
+   "goal": 8,
+   "grow": 3,
+   "boss": true,
+   "deck": ["04_BLUE", "05_BLUE", "05_BLUE", "06_BLUE", "22_BLUE", "22_BLUE", "26_BLUE", "26_BLUE", "26_BLUE", "32_BLUE", "32_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "06_GREEN", "24_GREEN", "24_GREEN", "36_GREEN", "36_GREEN", "03_RED", "19_RED", "19_RED", "33_RED", "36_RED", "36_RED"],
+   "face": "26_BLUE"
+  },
+  {
+   "name": "Val'Kes'Tar",
+   "place": "Terzo sigillo: la torre",
+   "before": "Il cielo sopra la torre è pieno di crepe. Val'Kes'Tar e Wulfred ti aspettano fianco a fianco.",
+   "after": "La torre trema. Dalle crepe, per un attimo, qualcosa ti ha guardato. Il terzo sigillo si spezza.",
+   "goal": 8,
+   "grow": 3,
+   "boss": true,
+   "deck": ["05_BLUE", "05_BLUE", "30_BLUE", "32_BLUE", "32_BLUE", "32_BLUE", "33_BLUE", "33_BLUE", "33_BLUE", "35_BLUE", "35_BLUE", "35_BLUE", "09_GREEN", "21_GREEN", "33_GREEN", "17_RED", "17_RED", "20_RED", "25_RED", "26_RED", "26_RED", "28_RED", "29_RED", "36_RED", "36_RED"],
+   "face": "33_BLUE"
+  },
+  {
+   "name": "Vyxion",
+   "place": "Quarto sigillo: la corsa",
+   "before": "Vyxion non ha bisogno di batterti: gli basta arrivare prima di te. Il segnalino sta già tremando.",
+   "after": "Per la prima volta Vyxion resta indietro. Il quarto sigillo si spezza.",
+   "goal": 9,
+   "grow": 2,
+   "boss": true,
+   "deck": ["02_BLUE", "05_BLUE", "05_BLUE", "17_BLUE", "17_BLUE", "23_BLUE", "23_BLUE", "33_BLUE", "33_BLUE", "36_BLUE", "36_BLUE", "36_BLUE", "06_GREEN", "22_GREEN", "24_GREEN", "24_GREEN", "18_RED", "19_RED", "20_RED", "20_RED", "26_RED", "26_RED", "34_RED", "36_RED", "02_WHITE"],
+   "face": "36_BLUE"
+  },
+  {
+   "name": "Il Re Oltre la Soglia",
+   "place": "Quinto sigillo: la soglia",
+   "before": "Dietro la porta non c'è una stanza, c'è un trono. Il Re non si alza. Non si alza per nessuno.",
+   "after": "Il Re si alza. \"Allora sei tu.\" Il quinto sigillo si spezza, e la soglia si apre.",
+   "goal": 9,
+   "grow": 2,
+   "boss": true,
+   "deck": ["03_BLUE", "19_BLUE", "19_BLUE", "19_BLUE", "23_BLUE", "23_BLUE", "32_BLUE", "32_BLUE", "09_GREEN", "09_GREEN", "09_GREEN", "20_GREEN", "23_GREEN", "24_GREEN", "21_RED", "21_RED", "21_RED", "26_RED", "26_RED", "28_RED", "29_RED", "35_RED", "36_RED", "36_RED", "03_WHITE"],
+   "face": "03_WHITE"
+  },
+  {
+   "name": "Olam'Akhel",
+   "place": "Ultimo sigillo: il tesoro",
+   "before": "Il tesoro ha un custode, e il custode ha un nome che non si pronuncia. Se la carta Olam'Akhel batte una delle tue, hai perso all'istante. E a ogni turno il segnalino corre di più.",
+   "after": "",
+   "goal": 10,
+   "grow": 1,
+   "boss": true,
+   "deck": ["05_BLUE", "05_BLUE", "18_BLUE", "21_BLUE", "23_BLUE", "26_BLUE", "27_BLUE", "27_BLUE", "33_BLUE", "36_BLUE", "06_GREEN", "14_GREEN", "17_GREEN", "17_GREEN", "28_GREEN", "29_GREEN", "19_RED", "19_RED", "32_RED", "33_RED", "35_RED", "36_RED", "36_RED", "01_WHITE", "02_WHITE"],
+   "face": "01_WHITE"
+  }
+ ]
+}

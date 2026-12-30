@@ -19,6 +19,7 @@
 - [Shader](Shader.md)
 - [Audio e canzoni](Audio.md)
 - [Menu e schermate](Schermate.md)
+- [Modalità Storia](Storia.md)
 - [Aggiornamenti](Aggiornamenti.md)
 
 **L'online**

@@ -21,6 +21,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `effects.gd` | Cosa fa ogni carta | [Effetti](Effetti.md) |
 | `ai_agent.gd` | Il computer che gioca | [Agenti](Agenti-e-IA.md) |
 | `card_db.gd` | Catalogo, mazzi, codici da condividere | [Carte e mazzi](Carte-e-mazzi.md) |
+| `story.gd` | Modalità Storia: bustine, collezione, scala, salvataggio | [Storia](Storia.md) |
 | `checker.gd` | Controlli e partite casuali | [Controlli](Controlli.md) |
 
 ## `data/`: i dati
@@ -29,6 +30,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 |---|---|
 | `cards.json` | Tutte le carte |
 | `decks.json` | I 15 mazzi di base: 4 provvisori e 11 a tema |
+| `story.json` | Modalità Storia: testi, avversari e i loro mazzi |
 | `server.json` | Indirizzi del server di gioco e degli account |
 | `version.json` | Numero di versione e repository degli aggiornamenti |
 
@@ -50,6 +52,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `account.gd` | Accesso, profilo, storico, dati | [Account](Account.md) |
 | `deck_editor.gd` | Editor dei mazzi | [Schermate](Schermate.md) |
 | `deck_stats.gd` | Statistiche di un mazzo | [Schermate](Schermate.md) |
+| `story.gd` | Schermate della Storia | [Storia](Storia.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
 | `card_picker.gd` | Scelta di una carta da aggiungere in debug | [Schermate](Schermate.md) |
@@ -89,7 +92,7 @@ Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, 
 
 ## `tests/`
 
-Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`.
 
 ## `tools/`: script da lanciare a mano
 

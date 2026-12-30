@@ -29,6 +29,8 @@ flowchart TB
 | `attacks_ui.gd` | Fotografa i quattro livelli di attacco |
 | `deck_ui.gd` | Editor dei mazzi e codici |
 | `expert_ui.gd` | Opzioni, Modalità esperto, debug, vista 3D |
+| `story_test.gd` | Storia: 20.000 bustine contate, mazzo, salvataggio, duelli con tutti i 21 avversari |
+| `story_ui.gd` | Storia dalla presentazione al finale, con clic e tocchi |
 | `songs_ui.gd` | Rotazione delle canzoni, tensione, anteprime |
 | `intro_ui.gd` | Avvio completo e saltato |
 | `rules_ui.gd` | Pagina "Come si gioca", dal menu e in duello |
