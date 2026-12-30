@@ -84,6 +84,11 @@ Sul telefono tocca "Registro", in alto a sinistra, per vedere cosa è successo.
 Online puoi scrivere all'avversario con la chat.
 
 
+TUTTE LE CARTE
+Dal menu, "Tutte le carte" le mostra tutte: cerca per nome, effetto o colore.
+Un clic mostra la carta a sinistra, un altro la ingrandisce.
+
+
 I TUOI MAZZI
 Nell'Editor mazzi vedi al centro le carte del mazzo: + e - cambiano le copie.
 - "Aggiungi carte" apre l'elenco completo: un clic sceglie la carta, due clic la aggiungono.

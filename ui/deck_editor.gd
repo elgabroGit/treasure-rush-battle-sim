@@ -59,6 +59,7 @@ var preview_text := Label.new()
 var toast := Style.label("", int(Style.px(22, 30)), Style.GOLD)
 var menu_btn: Button
 var add_btn: Button
+var close_btn: Button
 var save_btn: Button
 var delete_btn: Button
 var minus_btn: Button
@@ -91,7 +92,7 @@ func _ready() -> void:
 	_load_faces()
 
 
-# ---------------------------------------------------------------- regole (ui/story_deck.gd ha le sue)
+# ---------------------------------------------------------------- regole (ui/story_deck.gd e ui/gallery.gd hanno le loro)
 
 ## Copie permesse di una carta. 0: non si puo' usare, nell'elenco e' oscurata.
 func limit(id: String) -> int:
@@ -124,6 +125,10 @@ func _before(a: String, b: String) -> bool:
 	var x = DB.cards()[a][key]
 	var y = DB.cards()[b][key]
 	return x < y if x != y else a < b
+
+
+func _hint() -> String:
+	return "Un tocco: scegli   Due tocchi: aggiungi   Tieni premuta: leggi" if Style.touch() else "Clic: scegli   Doppio clic: aggiungi   Clic destro: togli   Tieni premuto: ingrandisci"
 
 
 ## Perche' non si puo' aggiungere un'altra copia.
@@ -340,12 +345,13 @@ func _list() -> void:
 		var gap := Control.new()
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(gap)
-	_button(top, "Chiudi", func(): show_list(false)).custom_minimum_size = Vector2(Style.px(100, 140), h)
+	close_btn = _button(top, "Chiudi", func(): show_list(false))
+	close_btn.custom_minimum_size = Vector2(Style.px(100, 140), h)
 	grid.alignment = FlowContainer.ALIGNMENT_CENTER
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 8)
 	var shelf := _scroll(col, grid)
-	var how := Style.label("Clic: scegli   Doppio clic: aggiungi   Clic destro: togli   Tieni premuto: ingrandisci" if not Style.touch() else "Un tocco: scegli   Due tocchi: aggiungi   Tieni premuta: leggi", int(Style.px(15, 25)), Color(1, 1, 1, 0.7))
+	var how := Style.label(_hint(), int(Style.px(15, 25)), Color(1, 1, 1, 0.7))
 	how.clip_text = true
 	col.add_child(how)
 	for id in DB.cards():

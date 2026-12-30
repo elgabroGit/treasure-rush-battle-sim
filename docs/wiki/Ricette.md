@@ -2,6 +2,8 @@
 
 ## Aggiungere una carta
 
+Le carte in preparazione stanno in [expansions/](../../expansions/LEGGIMI.md), con le specifiche di dati, immagini e regole.
+
 1. In `data/cards.json` aggiungi la riga, con un codice nuovo.
 2. Metti l'immagine in `assets/cards/<codice>.webp`, poi `python tools/make_small_cards.py`.
 3. In `core/effects.gd` scrivi l'effetto nel momento giusto:

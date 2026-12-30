@@ -5,6 +5,11 @@ build/
 # Istruzioni e script per server e build: solo in locale
 deploy/
 
+# Carte nuove non ancora nel gioco: solo in locale, tranne le istruzioni
+expansions/*
+!expansions/LEGGIMI.md
+!expansions/.gdignore
+
 # Vecchie musiche di Yu-Gi-Oh! Forbidden Memories: solo in locale, non si usano piu
 assets/audio/music/
 

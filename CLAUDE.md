@@ -35,6 +35,8 @@ Prima di lavorare leggi quello che serve:
 - `net/story_sync.gd`: la Storia nell'account, un dispositivo alla volta. Il server degli account va pubblicato prima delle build.
 - `ui/admin.gd` e `net/tuning.gd`: pannello amministratore. `core/story.gd` applica le differenze dai valori originali (`Story.use`, `clean`). Le password non vanno mai scritte nel codice, nei test o nei documenti: solo l'impronta. I test deviano `Tuning.folder`.
 - `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).
+- `ui/deck_editor.gd` è anche la base di `ui/story_deck.gd` (Storia) e `ui/gallery.gd` (bacheca "Tutte le carte").
+- `expansions/`: carte nuove dell'utente non ancora nel gioco. Formato in `expansions/LEGGIMI.md`. Non pubblicarne il contenuto e non modificarlo: si copia in `data/` e `assets/` quando l'utente lo chiede.
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 
 ## Regole di lavoro

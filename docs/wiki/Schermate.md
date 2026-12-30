@@ -12,6 +12,7 @@ flowchart TB
     M --> A["Account"]
     M --> X["Modalità esperto"]
     M --> E["Editor mazzi"]
+    M --> G["Tutte le carte"]
     M --> ST["Storia"]
     ST --> D
     X --> D
@@ -58,6 +59,10 @@ Al centro le carte del mazzo, a sinistra la carta scelta. Il resto è a scompars
 - `_can_leave()` avvisa se ci sono modifiche da salvare.
 - Le immagini si caricano un po' per volta e a metà misura, per non bloccare lo schermo.
 - `deck_stats.gd` disegna medie, colori e distribuzione dei costi.
+
+### `gallery.gd`: tutte le carte
+
+La bacheca estende `deck_editor.gd`, come fa `story_deck.gd`: ne riusa elenco, ricerca e carta in grande, e nasconde tutto ciò che riguarda il mazzo. Ha in più la linguetta "Vuoto".
 
 ### `options.gd` e `settings.gd`: le opzioni
 

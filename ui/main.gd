@@ -8,6 +8,7 @@ const CardView := preload("res://ui/card_view.gd")
 const Fx := preload("res://ui/fx.gd")
 const DuelScreen := preload("res://ui/duel_screen.gd")
 const DeckEditor := preload("res://ui/deck_editor.gd")
+const Gallery := preload("res://ui/gallery.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Online := preload("res://ui/online.gd")
 const Expert := preload("res://ui/expert.gd")
@@ -327,6 +328,7 @@ func show_menu() -> void:
 	var pair := _row(col)
 	_button(pair, "Modalità esperto", show_expert)
 	_button(pair, "Editor mazzi", func(): _open_editor())
+	_button(pair, "Tutte le carte", show_gallery)
 	var last := _row(col)
 	_button(last, "Gioca il tutorial", start_tutorial)
 	_button(last, "Come si gioca", func(): Rules.show_in(self))
@@ -388,11 +390,11 @@ func _touch_menu(root: Control) -> void:
 		side.add_child(b)
 		picks.add_child(side)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 24)
 	col.add_child(grid)
-	var more := [["Editor mazzi", func(): _open_editor()], ["Regole del duello", _show_duel_rules]]
+	var more := [["Editor mazzi", func(): _open_editor()], ["Tutte le carte", show_gallery], ["Regole del duello", _show_duel_rules]]
 	if account.on():
 		more.append(["Il tuo account" if account.inside() else "Entra o registrati", show_account])
 	more.append_array([["Modalità esperto", show_expert], ["Gioca il tutorial", start_tutorial], ["Come si gioca", func(): Rules.show_in(self)],
@@ -402,7 +404,7 @@ func _touch_menu(root: Control) -> void:
 	for m in more:
 		var b := _button(grid, m[0], m[1])
 		b.custom_minimum_size.y = 124
-		b.add_theme_font_size_override("font_size", 38)
+		b.add_theme_font_size_override("font_size", 33)
 
 
 func _show_duel_rules() -> void:
@@ -611,6 +613,14 @@ func _start_online(info: Dictionary) -> void:
 	s.info = info
 	s.quit_to_menu.connect(show_menu)
 	_open_table(s)
+
+
+## Tutte le carte, solo da guardare.
+func show_gallery() -> void:
+	Audio.music("deck")
+	var g := Gallery.new()
+	g.closed.connect(func(_n): show_menu())
+	_swap(g)
 
 
 func _open_editor() -> void:

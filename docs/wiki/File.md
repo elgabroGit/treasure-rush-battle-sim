@@ -53,6 +53,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `account.gd` | Accesso, profilo, storico, dati | [Account](Account.md) |
 | `deck_editor.gd` | Editor dei mazzi | [Schermate](Schermate.md) |
 | `story_deck.gd` | Lo stesso editor per la Storia: solo le carte trovate, 25 carte | [Storia](Storia.md) |
+| `gallery.gd` | "Tutte le carte": lo stesso elenco, solo da guardare | [Schermate](Schermate.md) |
 | `deck_stats.gd` | Statistiche di un mazzo | [Schermate](Schermate.md) |
 | `story.gd` | Schermate della Storia | [Storia](Storia.md) |
 | `admin.gd` | Pannello amministratore | [Amministratore](Amministratore.md) |
@@ -99,7 +100,7 @@ Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, 
 
 ## `tests/`
 
-Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`, `admin_ui.gd`.
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`, `admin_ui.gd`, `gallery_ui.gd`.
 
 ## `tools/`: script da lanciare a mano
 

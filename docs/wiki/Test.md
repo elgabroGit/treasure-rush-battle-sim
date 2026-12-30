@@ -42,6 +42,7 @@ flowchart TB
 | `lobby_ui.gd` | Stanze, richieste, rifiuti |
 | `online_ui.gd` | Due finestre di gioco una contro l'altra |
 | `story_sync_ui.gd` | Storia nell'account: due dispositivi insieme, assenza di connessione |
+| `gallery_ui.gd` | Bacheca "Tutte le carte" |
 | `admin_ui.gd` | Pannello amministratore: accesso, modifiche, prova di una sfida, pubblicazione |
 | `account_ui.gd` | Registrazione, accesso, profilo, risultati salvati |
 | `account/test_server.py` | Password, codici, biglietti, privacy, limiti |
