@@ -34,6 +34,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Pannello amministratore** (dalla 2.6): prova di ogni sfida della Storia, valori di avversari, bustine e singole carte per ogni fase. Dal sito (`/admin/`) e dalle Opzioni. La password del gioco installato vale solo su quel dispositivo; pubblicare per tutti chiede quella scelta sulla VPS con `sudo treasure-admin`. `docs/wiki/Amministratore.md`.
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
+- **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Per aggiungere una carta al gioco: immagine in `assets/cards/`, il blocco `carta` del json in `data/cards.json` con chiave `id`, `python tools/make_small_cards.py`, l'effetto in `core/effects.gd`, poi `docs/REGOLE.md` e `Catalogo.md`. Alla fine, nell'editor lo stato della carta va messo su "Nel gioco".
 - Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.7), che giocano insieme.
 
 ## Decisioni dell'utente
