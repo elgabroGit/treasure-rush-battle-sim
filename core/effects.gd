@@ -258,7 +258,7 @@ static func on_reveal(d, p: int, c: Card) -> void:
 				if x != null:
 					d.leave_field(x, true)
 		"36_BLUE":  # Vyxion
-			await d.move_marker(p, 2)
+			await d.move_marker(p, 1)
 		"04_RED":  # Piparguta
 			for i in 3:
 				if not s.used_voids.is_empty() and s.voids.size() < 5:

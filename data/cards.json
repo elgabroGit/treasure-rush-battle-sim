@@ -358,7 +358,7 @@
   "colore": "BLUE",
   "costo": 17,
   "valore": 10,
-  "effetto": "Avanza il segnalino di vittoria automaticamente di due, prima del combattimento.",
+  "effetto": "Avanza il segnalino di vittoria automaticamente di uno, prima del combattimento.",
   "note": "",
   "keywords": [],
   "rarita": "Rara"

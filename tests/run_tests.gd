@@ -223,7 +223,7 @@ func _run() -> void:
 	put(d, 1, 0, "36_BLUE")
 	put(d, 0, 0, "01_VOID")
 	await battle(d)
-	ok(d.marker == -2, "Vyxion avanza di 2")
+	ok(d.marker == -1, "Vyxion avanza di 1")
 	d = duel({"goal": 9})
 	put(d, 0, 0, "26_BLUE")
 	b = put(d, 1, 0, "12_GREEN")

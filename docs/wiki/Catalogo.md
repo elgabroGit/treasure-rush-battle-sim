@@ -43,7 +43,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `33_BLUE` | Val'Kes'Tar l'Archilich | 13 | 17 | Il responsabile della fine di Zuundarya. Distrusse ogni traccia di magia Divina per raggiungere i suoi scopi. | `cost` |
 | `34_BLUE` | Vulgaarnaard Urla Draghi | 7 | 7 | Il Guerriero che poteva combattere draghi con il solo potere delle urla! (+10 Valore contro ogni carta con "Drago" nel nome) | `value` |
 | `35_BLUE` | Wulfred Flagello dei Lupi | 13 | 22 | Se Val'Kes'Tar è già in campo dal tuo lato, il costo di questa carta è ridotto a 6. | `cost` |
-| `36_BLUE` | Vyxion il Grande Arcimago Blu | 17 | 10 | Avanza il segnalino di vittoria automaticamente di due, prima del combattimento. | `on_reveal` |
+| `36_BLUE` | Vyxion il Grande Arcimago Blu | 17 | 10 | Avanza il segnalino di vittoria automaticamente di uno, prima del combattimento. | `on_reveal` |
 
 ## Rosse (36)
 

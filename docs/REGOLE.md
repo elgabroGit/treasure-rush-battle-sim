@@ -50,4 +50,3 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 | Fabbricante di Maschere | costo 2 | 5 |
 | Gleech .EXE | costo 4, Valore 2 | costo 3, Valore 4 |
 | Zerakiel | costo 0 | 8 |
-| Vyxion | segnalino +1 | +2 |
