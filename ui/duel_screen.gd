@@ -61,6 +61,7 @@ var net_line := Style.label("", 20, Color("ff9f6b"))
 var clock_label := Style.label("", 26, GOLD)
 
 var sky: ColorRect
+var motes: CPUParticles2D        # pulviscolo dorato quando stai vincendo
 var stage := Control.new()         # tutto cio' che trema
 var cards := Control.new()
 var piles := Control.new()
@@ -214,6 +215,7 @@ func _net_loop() -> void:
 
 
 func _process(dt: float) -> void:
+	motes.visible = Settings.on("particelle")   # si puo' spegnere a duello in corso
 	if clock < 0.0:
 		return
 	clock -= dt
@@ -238,6 +240,8 @@ func _net_gone() -> void:
 func _static_ui() -> void:
 	sky = Style.bleed(Style.shader_rect("nebula", Style.full()))
 	add_child(sky)
+	motes = Fx.motes(GOLD)
+	sky.add_child(motes)
 	stage.size = Vector2(1920, 1080)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(stage)
@@ -366,6 +370,8 @@ func _touch_ui() -> void:
 
 ## Mette al loro posto le cose attaccate ai bordi. Sul telefono lo schermo puo' cambiare misura.
 func fit() -> void:
+	motes.position = Style.full().size / 2.0
+	motes.emission_rect_extents = motes.position
 	if not Style.touch():
 		if chat != null:  # registro sopra, chat sotto
 			log_box.size.y = 520
@@ -1259,6 +1265,13 @@ func _cosmic_hit(v: CardView, dir: Vector2, c: Color) -> void:
 	await _wait(0.8 * speed / pace)
 
 
+## Lo sfondo racconta la partita: da -1 (stai per perdere: rosso e buio) a 1 (stai per vincere: oro e luce).
+func _set_mood(x: float) -> void:
+	sky.material.set_shader_parameter("mood", clampf(x, -1.0, 1.0))
+	motes.modulate.a = smoothstep(0.0, 0.6, x)
+	motes.emitting = x > 0.05
+
+
 func _marker(e: Dictionary) -> void:
 	_log("[color=#ffc64d]Segnalino +%d per %s[/color]" % [e.steps, "te" if e.p == 0 else foe_name])
 	Audio.play("marker_good" if e.p == 0 else "marker_bad", "marker_good")
@@ -1268,7 +1281,7 @@ func _marker(e: Dictionary) -> void:
 	var tw := create_tween().set_parallel()
 	tw.tween_method(func(x: float): m.set_shader_parameter("pos", x), shown_marker, to, 0.45 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_method(func(x: float): m.set_shader_parameter("charge", x), 1.0, 0.0, 0.8 / speed)
-	tw.tween_method(func(x: float): sky.material.set_shader_parameter("mood", x), shown_marker, to, 0.8 / speed)
+	tw.tween_method(_set_mood, shown_marker, to, 1.4 / speed)
 	shown_marker = to
 	await _wait(0.4)
 	fx.burst(_at(Vector2(MID + to * 400.0, lay.track)), Style.CYAN if e.p == 0 else Style.PINK, 40, 260.0)

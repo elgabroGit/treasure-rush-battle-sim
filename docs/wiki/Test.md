@@ -33,7 +33,7 @@ flowchart TB
 | `intro_ui.gd` | Avvio completo e saltato |
 | `rules_ui.gd` | Pagina "Come si gioca", dal menu e in duello |
 | `confirm_ui.gd` | Conferma e annulla, pannelli del telefono, lettura, chat |
-| `flow_ui.gd` | Verso degli scontri: frecce e scia, in 2D, 3D e per chi è ospite online |
+| `flow_ui.gd` | Verso degli scontri (frecce e scia, in 2D, 3D e per chi è ospite online) e sfondo che cambia se vinci o perdi |
 | `window.gd` | Non è una prova: dà alla finestra la misura giusta |
 | `update_ui.gd` | Aggiornamento, con un finto GitHub sul PC |
 | `lobby_ui.gd` | Stanze, richieste, rifiuti |

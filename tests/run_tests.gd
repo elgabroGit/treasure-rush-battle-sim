@@ -207,6 +207,10 @@ func _run() -> void:
 	put(d, 1, 0, "19_BLUE")
 	await battle(d)
 	ok(d.sides[0].avail == 12 and d.sides[1].avail == 8 and a in d.sides[0].removed, "Guntrox ruba e sparisce")
+	# Mazzi di base: giocabili anche online, senza carte sparite
+	for n in DB.builtin_decks():
+		var deck: Array = DB.builtin_decks()[n]
+		ok(deck.size() >= 25 and deck.size() <= 60 and DB.over_limit(deck) == "" and deck.all(func(id): return DB.cards().has(id)), "mazzo di base: " + n)
 	# Piparguta: [Vuoto nella pila, usate] prima e dopo
 	for k in [[5, 0, 5, 0], [3, 2, 5, 0], [1, 4, 4, 1], [0, 5, 3, 2], [2, 1, 3, 0]]:
 		d = duel({"goal": 9})

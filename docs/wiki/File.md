@@ -28,7 +28,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | File | Compito |
 |---|---|
 | `cards.json` | Tutte le carte |
-| `decks.json` | Mazzi di base, per ora provvisori |
+| `decks.json` | I 15 mazzi di base: 4 provvisori e 11 a tema |
 | `server.json` | Indirizzi del server di gioco e degli account |
 | `version.json` | Numero di versione e repository degli aggiornamenti |
 
@@ -97,7 +97,7 @@ Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test
 |---|---|
 | `make_audio.py` | Sintetizza gli effetti sonori |
 | `make_small_cards.py` | Crea le immagini a metà misura |
-| `make_decks.mjs` | Crea i mazzi di base provvisori |
+| `make_decks.mjs` | Ha creato i primi 4 mazzi. Riscrive `decks.json`: non rilanciarlo, cancella gli 11 a tema |
 | `make_wiki_cards.py` | Crea la pagina [Catalogo](Catalogo.md) leggendo dati ed effetti |
 | `import_cards.mjs` | Vecchia importazione dei dati delle carte, non più usata |
 

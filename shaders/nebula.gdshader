@@ -1,4 +1,5 @@
-// Sfondo: nebulosa animata con stelle. "mood" vira al rosso se stai perdendo, al ciano se vinci.
+// Sfondo: nebulosa animata con stelle. "mood": rosso cupo che pulsa se stai perdendo, oro e luce se vinci.
+// Con mood = 0 e' identico al fondo di "intro".
 shader_type canvas_item;
 uniform float mood : hint_range(-1.0, 1.0) = 0.0;
 uniform float aspect = 1.7778;
@@ -25,12 +26,19 @@ void fragment() {
 	float warp = fbm(p * 2.2 + vec2(t, -t));
 	float n = fbm(p * 3.0 + warp * 1.6 + vec2(-t * 1.5, t));
 	float m = fbm(p * 1.6 - warp + 5.0);
-	vec3 col = vec3(0.022, 0.02, 0.065);
-	vec3 violet = mix(vec3(0.30, 0.10, 0.62), mood > 0.0 ? vec3(0.05, 0.34, 0.60) : vec3(0.60, 0.05, 0.22), abs(mood) * 0.7);
+	float k = smoothstep(0.0, 0.6, abs(mood));
+	float win = mood > 0.0 ? k : 0.0;
+	float lose = k - win;
+	float beat = pow(0.5 + 0.5 * sin(TIME * 2.4), 2.0);   // un battito lento, ogni 2,6 secondi
+	vec3 col = mix(vec3(0.022, 0.02, 0.065), vec3(0.016, 0.003, 0.007), lose);
+	vec3 violet = mix(mix(vec3(0.30, 0.10, 0.62), vec3(1.05, 0.66, 0.17), win), vec3(0.75, 0.015, 0.04), lose);
 	col += violet * pow(n, 2.2) * 1.15;
-	col += vec3(0.03, 0.26, 0.48) * pow(m, 2.8) * 1.2;
-	col += vec3(0.85, 0.35, 0.75) * pow(max(n * m * 2.0 - 0.45, 0.0), 2.0);
+	col += mix(mix(vec3(0.03, 0.26, 0.48), vec3(1.15, 0.98, 0.66), win), vec3(0.16, 0.0, 0.015), lose) * pow(m, 2.8) * 1.2;
+	col += mix(mix(vec3(0.85, 0.35, 0.75), vec3(1.0, 0.9, 0.66), win), vec3(0.8, 0.08, 0.03), lose) * pow(max(n * m * 2.0 - 0.45, 0.0), 2.0);
 	col += vec3(0.8, 0.88, 1.0) * (stars(p + t * 0.15, 28.0, 0.12) * 0.8 + stars(p + t * 0.3, 14.0, 0.08));
+	col += vec3(1.0, 0.85, 0.5) * (stars(p - t * 0.4, 21.0, 0.16 * win) + stars(p + t * 0.6, 11.0, 0.12 * win));
 	col *= 1.0 - smoothstep(0.35, 1.15, length(p)) * 0.8;
+	col *= 1.0 - lose * (0.5 - 0.4 * beat);
+	col += vec3(0.62, 0.0, 0.03) * lose * (0.2 + 0.8 * beat) * smoothstep(0.35, 1.05, length(p)) * n * n;
 	COLOR = vec4(col, 1.0);
 }

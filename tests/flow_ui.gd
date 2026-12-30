@@ -1,4 +1,4 @@
-## Verso degli scontri: frecce, scia dopo i posizionamenti, vista 3D e punto di vista di chi e' ospite online.
+## Sfondo che cambia se vinci o perdi. Verso degli scontri: frecce, scia dopo i posizionamenti, vista 3D e punto di vista di chi e' ospite online.
 ## godot --path . --audio-driver Dummy --script res://tests/flow_ui.gd -- [--touch] [cartella schermate]
 extends SceneTree
 
@@ -77,5 +77,29 @@ func _initialize() -> void:
 			await process_frame
 		ok(over.yes and s.flow._sweep < 0.0, "scia non finita: " + what)
 		ok(s.log_box.get_parsed_text().length() > text, "rivelazione non arrivata: " + what)
+	# Sfondo: segnalino vero, in entrambi i sensi, poi di nuovo in parita'.
+	s.flip = false
+	s.duel.turn = 1
+	s.set_view(false)
+	var goal := int(s.duel.rules.goal)
+	for m in [1, goal - 1, 0, -1, 1 - goal]:
+		s.duel.marker = m
+		s._marker({"p": 0 if m >= 0 else 1, "steps": 1})
+		await create_timer(4.0 if m == goal - 1 else 1.7).timeout
+		var mood: float = s.sky.material.get_shader_parameter("mood")
+		ok(is_equal_approx(mood, float(m) / goal), "sfondo con segnalino %d: %s" % [m, mood])
+		ok(s.motes.emitting == (m > 0), "pulviscolo con segnalino %d" % m)
+		await shot("sfondo_%d" % m)
+		if m == 1 - goal and dir != "":
+			await create_timer(1.3).timeout
+			await shot("sfondo_battito")
+	var Settings = load("res://ui/settings.gd")
+	Settings.set_effect("sfondo", false)
+	Settings.set_effect("particelle", false)
+	await create_timer(0.3).timeout
+	ok(not s.motes.visible, "pulviscolo acceso con le particelle spente")
+	await shot("sfondo_leggero_perdi")
+	s._set_mood(0.67)
+	await shot("sfondo_leggero_vinci")
 	print("verso: %s" % ("OK" if fails == 0 else "%d falliti" % fails))
 	quit(1 if fails else 0)

@@ -60,6 +60,29 @@ static func particles(c: Color, amount: int, life: float) -> CPUParticles2D:
 	return p
 
 
+## Granelli di luce che salgono piano su tutto lo sfondo. Pochi e lenti: non devono distrarre.
+static func motes(c: Color) -> CPUParticles2D:
+	var p := particles(c.lerp(Color.WHITE, 0.25), 46, 7.0)
+	p.emitting = false
+	p.position = Style.full().size / 2.0   # sta dentro lo sfondo, che copre tutto lo schermo
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = p.position
+	p.direction = Vector2.UP
+	p.spread = 40.0
+	p.gravity = Vector2(0, -5)
+	p.initial_velocity_min = 8.0
+	p.initial_velocity_max = 34.0
+	p.scale_amount_min = 0.16
+	p.scale_amount_max = 0.6
+	var g := Gradient.new()   # compaiono e svaniscono piano
+	g.set_color(0, Color(c, 0.0))
+	g.add_point(0.3, Color(1.0, 0.95, 0.8, 1.0))
+	g.add_point(0.7, Color(c, 0.8))
+	g.set_color(g.get_point_count() - 1, Color(c, 0.0))
+	p.color_ramp = g
+	return p
+
+
 func burst(at: Vector2, c: Color, amount := 60, power := 420.0) -> void:
 	if not Settings.on("particelle"):
 		return

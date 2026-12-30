@@ -104,6 +104,7 @@ func _set_marker(n: int) -> void:
 	screen.duel.marker = n
 	screen.shown_marker = float(n) / float(screen.duel.rules.goal)
 	screen.track.material.set_shader_parameter("pos", screen.shown_marker)
+	screen._set_mood(screen.shown_marker)
 	_changed("segnalino a %d" % n)
 
 
