@@ -157,7 +157,7 @@ func _page_login() -> void:
 	main._button(body, "Entra", _login)
 	main._button(body, "Crea un account", show_page.bind("register"))
 	main._button(body, "Ho dimenticato la password", show_page.bind("forgot"))
-	_note("L'account serve solo per giocare online e vale su Windows, Android e browser. Contro il computer si gioca anche senza.")
+	_note("L'account serve per giocare online e per ritrovare la tua Storia su Windows, Android e browser. Contro il computer si gioca anche senza: la Storia resta su questo dispositivo.")
 
 
 func _login() -> void:
@@ -171,7 +171,7 @@ func _page_register() -> void:
 	_field("password", "Password", "almeno 8 caratteri", 200, true)
 	_field("again", "Ripeti la password", "", 200, true)
 	main._button(body, "Crea l'account", _register)
-	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, i mazzi che salvi e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
+	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, i mazzi che salvi, la tua Storia e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
 
 
 func _register() -> void:
@@ -332,7 +332,7 @@ func _page_safety() -> void:
 	_note("Salvali nell'account e ritrovali su un altro telefono, PC o browser. Quelli che hai già qui non vengono cancellati. Ora nell'account: %d." % acc.me.get("decks", 0))
 	_pair("Salva i mazzi nell'account", save_decks, "Prendi i mazzi dall'account", load_decks)
 	_head("I tuoi dati")
-	_note("Un file con profilo, mazzi e tutte le partite.")
+	_note("Un file con profilo, mazzi, Storia e tutte le partite.")
 	_pair("Scarica i miei dati", _export, "Esci da questo dispositivo", func():
 		await acc.leave()
 		show_page("login"))
@@ -413,7 +413,7 @@ func _delete() -> void:
 	if old == "":
 		status.text = "Scrivi prima la password attuale."
 		return
-	if not await Inspector.confirm(self, "Eliminare per sempre account, profilo e mazzi salvati?\nNon si può annullare.", "Elimina", "Annulla"):
+	if not await Inspector.confirm(self, "Eliminare per sempre account, profilo, mazzi e Storia salvati?\nNon si può annullare.", "Elimina", "Annulla"):
 		return
 	if not (await _ask("delete", {"old": old})).is_empty():
 		acc._keep("")

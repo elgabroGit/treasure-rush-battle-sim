@@ -16,6 +16,8 @@ SESSION_S = 90 * DAY
 CODE_S = 1800                    # durata dei codici mandati per email
 TICKET_S = 60
 MAX_BODY = 300_000
+MAX_STORY = 100_000
+STORY_LIVE_S = 120               # senza notizie da un dispositivo per questo tempo, la sua Storia e' considerata chiusa
 PUBLIC = ['bio', 'place', 'favorite', 'stats', 'matches']   # cosa si puo' mostrare agli altri
 SCHEMA = """
 create table if not exists users(id integer primary key, username text unique collate nocase not null,
@@ -29,6 +31,9 @@ create table if not exists codes(user integer not null references users on delet
 create table if not exists matches(id integer primary key, at integer not null, p0 integer references users on delete set null,
   p1 integer references users on delete set null, winner integer not null, turns integer not null, secs integer not null,
   reason text not null, rules text not null);
+create table if not exists stories(user integer primary key references users on delete cascade, data text not null default '',
+  rev integer not null default 0, writer text not null default '', owner text not null default '', device text not null default '',
+  label text not null default '', seen integer not null default 0, forced integer not null default 0);
 create index if not exists m0 on matches(p0, at); create index if not exists m1 on matches(p1, at);
 """
 
@@ -260,6 +265,39 @@ class App:
                 and all(isinstance(x, str) and len(x) <= 20 for x in v) for k, v in decks.items()): raise Bad('Mazzi non validi.')
         c.execute('update users set decks=? where id=?', (json.dumps(decks, ensure_ascii=False), u['id'])); return {'text': f'Mazzi salvati: {len(decks)}.'}
 
+    # ---- Storia: un salvataggio per giocatore, e un solo dispositivo alla volta puo' scriverlo.
+    # Chi la apre riceve una chiave; aprirla altrove ne crea un'altra, e quella di prima non vale piu'.
+    def api_story_open(self, c, d, u):
+        dev, label, now = text(d, 'device', 40), text(d, 'label', 40), int(time.time())
+        c.execute('insert or ignore into stories(user) values(?)', (u['id'],))
+        r = c.execute('select * from stories where user=?', (u['id'],)).fetchone()
+        live = bool(r['owner']) and r['seen'] > now - STORY_LIVE_S
+        if live and r['device'] != dev and d.get('take') is not True: return {'busy': True, 'label': r['label']}
+        key = secrets.token_urlsafe(16)
+        c.execute('update stories set owner=?, device=?, label=?, seen=?, forced=? where user=?', (digest(key), dev, label, now, int(live), u['id']))
+        return {'lease': key, 'rev': r['rev'], 'data': json.loads(r['data']) if r['data'] else None, 'mine': r['writer'] == dev}
+
+    def story_lost(self, c, uid):
+        """forced: chi ha preso il posto ha visto l'avviso, quindi vale il suo salvataggio."""
+        r = c.execute('select label, forced, owner from stories where user=?', (uid,)).fetchone()
+        return {'lost': True, 'label': r['label'] if r and r['owner'] else '', 'forced': bool(r and r['forced'])}
+
+    def api_story_save(self, c, d, u):
+        self.limit.hit(f"story{u['id']}", 900, 600); data = d.get('data')
+        if not isinstance(data, dict): raise Bad('Storia non valida.')
+        raw = json.dumps(data, ensure_ascii=False)
+        if len(raw) > MAX_STORY: raise Bad('Storia non valida.')
+        n = c.execute('update stories set data=?, rev=rev+1, writer=device, seen=? where user=? and owner=?', (raw, int(time.time()), u['id'], digest(text(d, 'lease', 60)))).rowcount
+        if not n: return self.story_lost(c, u['id'])
+        return {'rev': c.execute('select rev from stories where user=?', (u['id'],)).fetchone()['rev']}
+
+    def api_story_ping(self, c, d, u):
+        n = c.execute('update stories set seen=? where user=? and owner=?', (int(time.time()), u['id'], digest(text(d, 'lease', 60)))).rowcount
+        return {} if n else self.story_lost(c, u['id'])
+
+    def api_story_close(self, c, d, u):
+        c.execute("update stories set owner='' where user=? and owner=?", (u['id'], digest(text(d, 'lease', 60)))); return {}
+
     def api_matches(self, c, d, u): return {'matches': self.matches(c, u['id'], 50)}
 
     def api_profile(self, c, d, u):
@@ -274,7 +312,7 @@ class App:
 
     def api_export(self, c, d, u):
         return {'dump': {'formato': 'treasure-rush-account-1', 'esportato': int(time.time()), 'profilo': self.me(c, u['id']),
-            'mazzi': json.loads(u['decks']), 'partite': self.matches(c, u['id'], -1),
+            'mazzi': json.loads(u['decks']), 'storia': next((json.loads(r['data']) for r in c.execute("select data from stories where user=? and data<>''", (u['id'],))), None), 'partite': self.matches(c, u['id'], -1),
             'accessi': [dict(r) for r in c.execute('select created, seen from sessions where user=?', (u['id'],))]}}
 
     def api_delete(self, c, d, u):

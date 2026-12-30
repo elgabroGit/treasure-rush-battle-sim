@@ -29,10 +29,98 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
+	if main.sync.on():
+		if main.sync.active():
+			_begin()
+		else:
+			_connect_account()
+	elif main.sync.offline:   # l'accesso e' scaduto mentre si giocava senza connessione
+		_ask_login()
+	else:
+		main.sync.guest()
+		_begin()
+
+
+func _begin() -> void:
 	if story.restore():
 		if story.opened >= story.packs.size():
 			story.packs_done()   # il gioco si era chiuso dopo l'ultima bustina
 	show_phase()
+
+
+# ---------------------------------------------------------------- Storia nell'account
+
+## Prende la Storia dell'account. "take": anche se e' aperta altrove, perche' il giocatore ha letto l'avviso.
+func _connect_account(take := false) -> void:
+	_notice("Storia", "Cerco la tua storia nell'account...", [["Torna al menu", main.show_menu]])
+	var r: Dictionary = await main.sync.open(take)
+	if not is_inside_tree():   # nel frattempo e' tornato al menu
+		main.sync.close()
+		return
+	if r.has("login"):
+		_ask_login()
+	elif r.has("newer"):
+		_notice("Aggiorna il gioco", "La tua storia è stata salvata da una versione più nuova di Treasure Rush.\nAggiorna il gioco su questo dispositivo per continuarla.", [["Torna al menu", main.show_menu]])
+	elif r.has("offline"):
+		if main.sync.offline and r.copy:
+			_begin()
+			return
+		var ways: Array = [["Riprova", _connect_account], ["Torna al menu", main.show_menu]]
+		if r.copy:
+			ways.insert(1, ["Gioca senza connessione", func():
+				main.sync.offline = true
+				_begin()])
+		_notice("Account irraggiungibile", "%s\n\n%s" % [r.offline, "Puoi continuare con la copia di questo dispositivo: i progressi andranno nell'account appena torna la connessione." if r.copy else "La tua storia è salvata nell'account: per aprirla qui la prima volta serve la connessione."], ways)
+	elif r.has("busy"):
+		_notice("Storia già aperta", "Stai già giocando la Storia su %s.\n\nSe continui qui, lì si interrompe. Riparti dall'ultimo salvataggio." % _where(r.busy),
+			[["Continua qui", _connect_account.bind(true)], ["Torna al menu", main.show_menu]])
+	elif r.has("guest"):
+		_notice("Una storia senza account", "Su questo dispositivo c'è una storia cominciata senza account: %s.\n\nVuoi portarla nell'account di %s?" % [_describe(r.guest), main.account.known],
+			[["Portala nell'account", func():
+				main.sync.adopt(r.guest)
+				_begin()], ["Comincia da capo", _begin], ["Torna al menu", main.show_menu]])
+	elif r.has("conflict"):
+		_notice("Due storie diverse", "Hai giocato qui senza connessione, e intanto anche su un altro dispositivo.\n\nNell'account: %s.\nQui: %s.\n\nQuale vuoi tenere? L'altra si perde." % [_describe(r.conflict[0]), _describe(r.conflict[1])],
+			[["Quella dell'account", func():
+				main.sync.keep(r.conflict[0], r.rev)
+				_begin()], ["Quella di qui", func():
+				main.sync.push(r.conflict[1])
+				_begin()], ["Torna al menu", main.show_menu]])
+	else:
+		_begin()
+
+
+func _ask_login() -> void:
+	main.sync.offline = false
+	_notice("Accesso scaduto", "Entra di nuovo nel tuo account per ritrovare la tua storia.",
+		[["Entra", func(): main.show_account(main.show_story)], ["Torna al menu", main.show_menu]])
+
+
+func show_lost(label: String) -> void:
+	_notice("Storia aperta altrove", "Hai aperto la Storia su %s, quindi qui si è interrotta.\n\nI progressi sono nel tuo account." % _where(label),
+		[["Continua qui", _connect_account.bind(true)], ["Torna al menu", main.show_menu]])
+
+
+static func _where(label: String) -> String:
+	return label if label != "" else "un altro dispositivo"
+
+
+static func _describe(d: Dictionary) -> String:
+	if d.phase in ["intro", "packs", "draft"]:
+		return "caccia n. %d, appena cominciata" % maxi(1, int(d.get("tries", 1)))
+	if d.phase == "end":
+		return "caccia n. %d, completata" % int(d.get("tries", 1))
+	return "caccia n. %d, sfida %d%s" % [int(d.get("tries", 1)), int(d.step) + 1, " (persa)" if d.phase == "over" else ""]
+
+
+## Un messaggio con i pulsanti, uno sotto l'altro. Il primo e' quello consigliato.
+func _notice(title: String, text: String, ways: Array) -> void:
+	_new_page(title)
+	var l := _text(text, int(Style.px(38, 44)), Rect2(260, 170, 1400, 470))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for i in ways.size():
+		_button(ways[i][0], Rect2(660, 680 + i * 122, 600, 106), ways[i][1], i == 0 and ways.size() > 1)
 
 
 func show_phase() -> void:
@@ -444,8 +532,9 @@ func _show_ladder() -> void:
 	var total := 0
 	for k in story.owned.values():
 		total += k
-	_text("%s\nLe tue carte: %d\nCaccia n. %d   ·   Record: %d vinte" % ["Duello in pausa: mazzo bloccato" if paused else "Se perdi, ricominci da capo",
-		total, story.tries, story.best], int(Style.px(26, 30)), Rect2(x, 900, 490, 130), Color(1, 1, 1, 0.75))
+	_text("%s\nLe tue carte: %d\nCaccia n. %d   ·   Record: %d vinte\n%s" % ["Duello in pausa: mazzo bloccato" if paused else "Se perdi, ricominci da capo",
+		total, story.tries, story.best, "Salvata nel tuo account" if main.sync.active() else ("Senza connessione: da mandare all'account" if main.sync.offline else "Salvata su questo dispositivo")],
+		int(Style.px(26, 28)), Rect2(x, 896, 520, 150), Color(1, 1, 1, 0.75))
 
 
 func _restart() -> void:

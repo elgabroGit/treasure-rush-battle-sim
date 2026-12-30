@@ -19,6 +19,7 @@ Ogni richiesta è un POST con dentro del JSON. L'indirizzo decide la funzione: `
 | Accesso | `me`, `logout`, `password`, `email`, `verify`, `resend` |
 | Profilo | `update`, `profile` |
 | Mazzi e partite | `decks`, `save_decks`, `matches` |
+| Storia | `story_open`, `story_save`, `story_ping`, `story_close` |
 | I tuoi dati | `export`, `delete` |
 | Per giocare | `ticket` |
 | Solo per il server di gioco | `/internal/ticket`, `/internal/match` |
@@ -30,6 +31,7 @@ erDiagram
     users ||--o{ sessions : "ha aperti"
     users ||--o{ codes : "aspetta"
     users ||--o{ matches : "ha giocato"
+    users ||--o| stories : "la sua Storia"
     users {
         text username
         text email
@@ -48,12 +50,46 @@ erDiagram
         int expires
         int tries
     }
+    stories {
+        text data "il salvataggio"
+        int rev "quante volte e' cambiato"
+        text owner "impronta del permesso di scrivere"
+        int seen
+    }
     matches {
         int winner
         int turns
         text reason
     }
 ```
+
+## La Storia, un dispositivo alla volta
+
+Il salvataggio è uno solo per giocatore. Per scriverlo serve un permesso (`lease`), che si riceve aprendo la Storia.
+
+```mermaid
+sequenceDiagram
+    participant P as PC
+    participant A as Account
+    participant T as Telefono
+    P->>A: story_open
+    A-->>P: permesso 1 e salvataggio
+    P->>A: story_save, a ogni mossa
+    T->>A: story_open
+    A-->>T: è già aperta su un PC
+    Note over T: avviso: "Continua qui?"
+    T->>A: story_open, con take
+    A-->>T: permesso 2 e ultimo salvataggio
+    P->>A: story_save, col permesso 1
+    A-->>P: hai perso il posto
+    Note over P: la Storia qui si interrompe
+```
+
+- Il permesso vecchio non vale più, quindi due dispositivi non possono mai scrivere insieme.
+- Chi gioca dice "sono ancora qui" ogni 40 secondi (`story_ping`). Dopo 2 minuti di silenzio il posto è libero, senza avviso.
+- Uscire dalla Storia libera subito il posto (`story_close`).
+
+Il lato del gioco è [net/story_sync.gd](../../net/story_sync.gd): vedi [Storia](Storia.md#dove-si-salva).
 
 ## Il biglietto
 

@@ -31,6 +31,7 @@ Prima di lavorare leggi quello che serve:
 - `account/server.py`: registrazione, accesso, profili, mazzi e storico (Python senza dipendenze, SQLite). `net/account.gd` ci parla dal gioco, `ui/account.gd` è la schermata. Il server di gioco riceve un biglietto usa e getta e registra i risultati.
 - `web/index.html`: pagina del gioco nel browser. Lì la musica passa da `ui/web_deck.gd` e le canzoni non stanno nel pacchetto.
 - `core/story.gd`, `ui/story.gd`, `data/story.json`: modalità Storia (regole e salvataggio, schermate, testi e mazzi). I test deviano `Story.file`. `core/replay_agent.gd` riprende un duello ripetendo le risposte: per questo nel motore e nell'IA ogni scelta a caso deve usare `d.rng`.
+- `net/story_sync.gd`: la Storia nell'account, un dispositivo alla volta. Il server degli account va pubblicato prima delle build.
 - `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 
@@ -43,7 +44,7 @@ Prima di lavorare leggi quello che serve:
 - Mai `free()` su pulsanti o carte mentre gestiscono un clic: usa `hide()` e `queue_free()`. Ha già causato un crash.
 - Le lambda di GDScript copiano le variabili locali: per modificarle da dentro usa un Dictionary.
 - I test aprono finestre vere: se l'utente cambia finestra possono perdere un clic. Usa `--audio-driver Dummy`.
-- I test non devono scrivere nei file dell'utente: `DB.user_file`, `profile` di `ui/main.gd` e `file` di `ui/settings.gd` si possono deviare. `file` di `net/account.gd` pure. `source = "no"` in `ui/updater.gd` spegne la ricerca di aggiornamenti.
+- I test non devono scrivere nei file dell'utente: `DB.user_file`, `profile` di `ui/main.gd` e `file` di `ui/settings.gd` si possono deviare. `file` di `net/account.gd`, `net/story_sync.gd` e `core/story.gd` pure (una prova che apre la Storia senza deviarli userebbe l'account vero). `source = "no"` in `ui/updater.gd` spegne la ricerca di aggiornamenti.
 - Le prove dell'interfaccia usano `tests/window.gd` per la misura della finestra; se provano il gioco senza conferma mettono `Settings.confirm = false`.
 - L'utente può avere l'editor di Godot aperto: non chiuderlo.
 - Non mostrare mai le password in `deploy/android/` e non mettere `ControlMaster` in `~/.ssh/config`.

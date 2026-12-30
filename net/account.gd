@@ -9,6 +9,7 @@ static var file := "user://account.cfg"   # i test usano un altro file
 var url := ""                  # vuoto: account non richiesti (prove con un server locale)
 var token := ""
 var me := {}
+var known := ""                 # nome utente dell'ultimo accesso, per riconoscersi anche senza connessione
 
 
 ## Con "--server=" (prove) gli account si usano solo se c'e' anche "--account=".
@@ -27,6 +28,7 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if url != "" and cfg.load(file) == OK:
 		token = str(cfg.get_value("account", "chiave", ""))
+		known = str(cfg.get_value("account", "nome", ""))
 
 
 func on() -> bool:
@@ -38,9 +40,9 @@ func inside() -> bool:
 
 
 ## Manda una richiesta. La risposta contiene "error", con il testo da mostrare, se qualcosa non va.
-func ask(what: String, data := {}) -> Dictionary:
+func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 	var http := HTTPRequest.new()
-	http.timeout = 20.0
+	http.timeout = patience
 	add_child(http)
 	var body: Dictionary = data.duplicate()
 	if token != "":
@@ -58,6 +60,9 @@ func ask(what: String, data := {}) -> Dictionary:
 		_keep(out.token)
 	if out.get("me") is Dictionary:
 		me = out.me
+		if known != me.username:
+			known = me.username
+			_store()
 		changed.emit()
 	return out
 
@@ -69,9 +74,14 @@ func leave() -> void:
 
 func _keep(key: String) -> void:
 	token = key
-	if key == "":
-		me = {}
-	var cfg := ConfigFile.new()
-	cfg.set_value("account", "chiave", key)
-	cfg.save(file)
+	me = {}
+	known = ""
+	_store()
 	changed.emit()
+
+
+func _store() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("account", "chiave", token)
+	cfg.set_value("account", "nome", known)
+	cfg.save(file)

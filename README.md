@@ -7,7 +7,7 @@ Gioco di duelli a carte fatto con **Godot 4.8**: contro il computer e online, tr
 | **Gioca nel browser** | https://treasurerushgame.elgabroweb.it |
 | **Scarica per Windows o Android** | [ultima versione](https://github.com/elgabroGit/treasure-rush-battle-sim/releases/latest) |
 
-C'è anche una **modalità Storia**: apri le bustine, componi il mazzo e supera 21 sfide.
+C'è anche una **modalità Storia**: apri le bustine, componi il mazzo e supera 21 sfide. Con un account i progressi ti seguono su ogni dispositivo.
 
 Contro il computer si gioca senza account. Per l'online ne serve uno gratuito, uguale su tutti i dispositivi.
 

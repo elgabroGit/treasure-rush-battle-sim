@@ -24,7 +24,9 @@ const DOUBLE := 20                    # le "Comune (2)" esistono in doppia copia
 const STRONG := 6                     # le carte piu' forti nelle simulazioni escono un po' meno
 const STRONG_CARDS := ["05_BLUE", "23_BLUE", "30_BLUE", "33_RED", "25_RED", "20_RED", "18_BLUE", "03_RED", "24_GREEN", "20_BLUE", "02_BLUE", "30_GREEN"]
 
-static var file := "user://storia.json"
+static var file := "user://storia.json"   # la Storia di chi gioca senza account
+static var who := ""                      # con l'account: di chi e' la copia tenuta su questo dispositivo
+static var on_save := Callable()          # riceve ogni salvataggio, per mandarlo all'account (net/story_sync.gd)
 static var _data := {}
 static var _pools := {}
 
@@ -302,28 +304,47 @@ static func _game() -> int:
 
 # ---------------------------------------------------------------- salvataggio
 
+static func path() -> String:
+	return file if who == "" else "%s_%s.json" % [file.trim_suffix(".json"), who.to_lower()]
+
+
 static func saved() -> bool:
-	return FileAccess.file_exists(file)
+	return FileAccess.file_exists(path())
+
+
+static func write(d: Dictionary) -> bool:
+	var tmp := path() + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(d))
+	f.close()
+	return DirAccess.rename_absolute(tmp, path()) == OK
+
+
+## Il contenuto di un salvataggio, vuoto se non c'e' o e' rovinato.
+static func read(from: String) -> Dictionary:
+	if not FileAccess.file_exists(from):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(from))
+	return d if _valid(d) else {}
 
 
 func save() -> void:
-	var tmp := file + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
-		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}))
-	f.close()
-	DirAccess.rename_absolute(tmp, file)
+	var d := {"version": 1, "phase": phase, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
+		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}
+	write(d)
+	if on_save.is_valid():
+		on_save.call(d)
 
 
 ## Riprende la storia salvata. Un file rovinato viene messo da parte e si ricomincia.
 func restore() -> bool:
 	if not saved():
 		return false
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
-	if not _valid(d):
-		DirAccess.rename_absolute(file, file + ".rovinato")
+	var d := read(path())
+	if d.is_empty():
+		DirAccess.rename_absolute(path(), path() + ".rovinato")
 		return false
 	phase = d.phase
 	owned = {}
@@ -372,4 +393,4 @@ static func _valid(d: Variant) -> bool:
 
 static func erase() -> void:
 	if saved():
-		DirAccess.remove_absolute(file)
+		DirAccess.remove_absolute(path())

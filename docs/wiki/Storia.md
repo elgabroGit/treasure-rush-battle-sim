@@ -1,6 +1,6 @@
 # Modalità Storia
 
-File: [core/story.gd](../../core/story.gd) (regole e salvataggio), [data/story.json](../../data/story.json) (testi e mazzi), [ui/story.gd](../../ui/story.gd) (schermate), [ui/story_deck.gd](../../ui/story_deck.gd) (editor del mazzo). Si gioca solo contro il computer, senza account.
+File: [core/story.gd](../../core/story.gd) (regole e salvataggio), [data/story.json](../../data/story.json) (testi e mazzi), [ui/story.gd](../../ui/story.gd) (schermate), [ui/story_deck.gd](../../ui/story_deck.gd) (editor del mazzo). Si gioca solo contro il computer, con o senza account.
 
 ## Come funziona
 
@@ -78,8 +78,29 @@ Riaprire il gioco quindi non cambia le carte pescate e non evita una sconfitta. 
 
 ## Salvataggio
 
-`user://storia.json`. Si scrive un file temporaneo e poi lo si rinomina, così un'interruzione non lascia un salvataggio a metà. Un file illeggibile viene messo da parte come `.rovinato` e si ricomincia. La vittoria si salva appena il duello finisce (segnale `ended` di `duel_screen.gd`), prima della schermata "Vittoria".
+Dove finisce il salvataggio, sul dispositivo o nell'account, è spiegato [in fondo](#dove-si-salva). Si scrive un file temporaneo e poi lo si rinomina, così un'interruzione non lascia un salvataggio a metà. Un file illeggibile viene messo da parte come `.rovinato` e si ricomincia. La vittoria si salva appena il duello finisce (segnale `ended` di `duel_screen.gd`), prima della schermata "Vittoria".
 
 ## Cambiare la storia
 
 Testi, nomi, mazzi, passi (`goal`), crescita (`grow`) e distrazione (`slips`) sono in `data/story.json`: per ritoccarli non serve toccare il codice. `face` è la carta mostrata come ritratto. Poi lancia `tests/story_test.gd`, che controlla mazzi e regole di tutte le sfide.
+
+## Dove si salva
+
+| Chi gioca | Dove |
+|---|---|
+| Senza account | `user://storia.json`, su questo dispositivo |
+| Con l'account | Nell'account. Sul dispositivo resta una copia, `user://storia_<nome>.json` |
+
+`Story.save()` scrive sempre il file e poi chiama `Story.on_save`. Il nucleo non sa altro: è [net/story_sync.gd](../../net/story_sync.gd) che manda il salvataggio all'account.
+
+Quando si apre la Storia con l'account, `open()` decide quale salvataggio vale:
+
+| Situazione | Cosa succede |
+|---|---|
+| Aperta su un altro dispositivo | Avviso: se il giocatore conferma, l'altro si interrompe |
+| L'account non ha una Storia, il dispositivo sì | Propone di portarla nell'account |
+| Si era giocato senza connessione, e nessun altro ha giocato | I progressi vanno nell'account |
+| Si era giocato senza connessione, e anche altrove | Sceglie il giocatore quale tenere |
+| Il server non risponde | Si può continuare con la copia, se c'è |
+
+La copia ricorda da quale salvataggio dell'account viene (`rev`) e se ha cose non ancora mandate (`dirty`).

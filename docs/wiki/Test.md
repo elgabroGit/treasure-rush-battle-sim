@@ -40,6 +40,7 @@ flowchart TB
 | `update_ui.gd` | Aggiornamento, con un finto GitHub sul PC |
 | `lobby_ui.gd` | Stanze, richieste, rifiuti |
 | `online_ui.gd` | Due finestre di gioco una contro l'altra |
+| `story_sync_ui.gd` | Storia nell'account: due dispositivi insieme, assenza di connessione |
 | `account_ui.gd` | Registrazione, accesso, profilo, risultati salvati |
 | `account/test_server.py` | Password, codici, biglietti, privacy, limiti |
 

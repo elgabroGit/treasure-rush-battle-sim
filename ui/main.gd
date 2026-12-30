@@ -19,6 +19,7 @@ const Updater := preload("res://ui/updater.gd")
 const Intro := preload("res://ui/intro.gd")
 const Net := preload("res://net/client.gd")
 const Account := preload("res://net/account.gd")
+const StorySync := preload("res://net/story_sync.gd")
 const AccountScreen := preload("res://ui/account.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
@@ -30,6 +31,7 @@ const TOKENS := P.TOKENS
 var screen: Control
 var net := Net.new()
 var account := Account.new()
+var sync := StorySync.new(account)   # la Storia nell'account
 var nick := ""
 var in_lobby := false
 var in_expert := false
@@ -59,6 +61,8 @@ func _ready() -> void:
 	net.started.connect(_start_online)
 	add_child(net)
 	add_child(account)
+	add_child(sync)
+	sync.lost.connect(_story_lost)
 	var cfg := ConfigFile.new()
 	if cfg.load(profile) == OK:
 		nick = str(cfg.get_value("online", "nome", ""))
@@ -224,6 +228,8 @@ func _notification(what: int) -> void:
 func _swap(to: Control) -> void:
 	in_lobby = false
 	in_expert = false
+	if not (to is StoryScreen or (to is DuelScreen and to.story)):
+		sync.close()   # uscito dalla Storia: si puo' aprire altrove
 	if screen != null:
 		screen.queue_free()
 	screen = to
@@ -433,6 +439,16 @@ func show_story() -> void:
 	_swap(s)
 	in_lobby = true   # il tasto Indietro chiama back()
 	s.setup(self)
+
+
+## La Storia e' stata aperta su un altro dispositivo mentre si giocava qui.
+func _story_lost(label: String) -> void:
+	if screen is StoryScreen or (screen is DuelScreen and screen.story):
+		var s := StoryScreen.new()
+		_swap(s)
+		in_lobby = true
+		s.main = self
+		s.show_lost(label)
 
 
 func start_story_duel(story: StoryScreen.Story) -> void:

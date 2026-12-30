@@ -22,6 +22,7 @@ func _initialize() -> void:
 	DB.user_file = "user://mazzi_test_storia.json"
 	Story.file = "user://storia_test_%s.json" % ("touch" if Style.touch() else "pc")
 	Settings.file = "user://impostazioni_test_storia.cfg"
+	load("res://net/account.gd").file = "user://account_test_storia.cfg"   # mai l'account vero: qui si gioca senza
 	_go()
 
 func wait(t: float) -> void:
