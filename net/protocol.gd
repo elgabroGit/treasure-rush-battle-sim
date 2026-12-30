@@ -5,7 +5,7 @@ extends RefCounted
 const Card := preload("res://core/card.gd")
 const DB := preload("res://core/card_db.gd")
 
-const PROTOCOL := 4          # da aumentare quando cambiano regole, effetti o messaggi
+const PROTOCOL := 5          # da aumentare quando cambiano regole, effetti o messaggi
 const MIN_DECK := 25
 const MAX_DECK := 60
 const GOALS := [2, 3, 4, 5]

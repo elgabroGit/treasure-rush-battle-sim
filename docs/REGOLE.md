@@ -38,6 +38,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Canocchiacentauro**: prima lo scontro di fronte, poi gli altri nemici ancora in piedi.
 - **Meelena**: se perde al posto di un'altra carta, nessuna delle due viene scartata. Il suo scontro frontale deve sempre farlo lei: un'altra Meelena non può sostituirla. Se lo perde vale come per ogni altra carta: viene scartata e il segnalino avanza per l'avversario.
 - **Piparguta**: riprende fino a 3 Carte Vuoto **già usate**, senza superare 5 nella pila. Quelle giocate nello stesso turno non contano: combattono dopo.
+- **Il Macellaio**: i Token aggiuntivi sono persi per tutta la partita e non tornano con il recupero. Il suo costo normale (4) si recupera come sempre.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.
 - **Olam'Akhel**: vince la partita (sulla vecchia stampa: il turno).
 - **Mr. President**: non colpisce nemmeno gli slot scoperti.
@@ -46,7 +47,6 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 | Carta | Stampata | Dati |
 |---|---|---|
 | Guntrox | Valore 8 | 6 |
-| Una Letterale Papera | costo 5 | 8 |
 | Pinzimonio Esasperato | Valore 8 | 5 |
 | Fabbricante di Maschere | costo 2 | 5 |
 | Gleech .EXE | costo 4, Valore 2 | costo 3, Valore 4 |

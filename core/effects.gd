@@ -60,8 +60,8 @@ static func on_pay(d, p: int, c: Card) -> void:
 	var avail: int = d.sides[p].avail
 	match c.id:
 		"25_RED":
-			var n := await _number(d, p, c, "Il Macellaio: Token aggiuntivi (+4 Valore l'uno)", mini(3, avail), 0.25)
-			d.pay(p, n)
+			var n := await _butcher(d, p, c, mini(3, avail))
+			d.sides[p].spent_this_turn += d.lose_tokens(p, n)   # persi, ma il turno non conta come "senza spendere"
 			c.bonus += n * 4
 		"06_GREEN":
 			var n := await _number(d, p, c, "Roditore: quanti Token spendi? (+1 Valore l'uno)", avail, 0.1)
@@ -73,6 +73,23 @@ static func on_pay(d, p: int, c: Card) -> void:
 			c.bonus += n
 		"30_RED":
 			d.lose_tokens(p, 3)
+
+
+## Il Macellaio: i Token spesi non tornano piu'. L'IA ne perde solo se cambiano uno scontro che puo' gia' vedere.
+static func _butcher(d, p: int, c: Card, most: int) -> int:
+	if most <= 0:
+		return 0
+	var foe: Card = d.sides[1 - p].slots[d.where(c)[1]]
+	var up: bool = c.face_up
+	var options: Array = []
+	c.face_up = true
+	for n in most + 1:
+		c.bonus += n * 4
+		var fight: int = signi(d.compare(c, foe)) if foe != null and foe.face_up else 0
+		c.bonus -= n * 4
+		options.append({"label": str(n), "score": fight - n * 0.3})
+	c.face_up = up
+	return await _ask(d, p, c, "Il Macellaio: Token da perdere PER SEMPRE (+4 Valore l'uno)", options)
 
 
 # ---------------------------------------------------------------- effetti continui

@@ -156,7 +156,7 @@ func choose(d, p: int, req: Dictionary) -> int:
 	if p == 1:
 		return foe.choose(d, p, req)
 	if d.turn == 5 and req.card.id == "25_RED":
-		_options("Questa carta ha un [b]effetto[/b]: ogni Token in più le dà +4 Valore. L'Eroe, Blu contro il tuo Rosso, vale 7: con 0 sarebbe parità e sparirebbero tutte e due. Spendine [b]almeno 1[/b].", range(1, req.options.size()))
+		_options("Questa carta ha un [b]effetto[/b]: ogni Token in più le dà +4 Valore, ma quel Token [b]lo perdi per tutta la partita[/b]. L'Eroe, Blu contro il tuo Rosso, vale 7: con 0 sarebbe parità e sparirebbero tutte e due. Spendine [b]almeno 1[/b]: qui uno basta.", range(1, req.options.size()))
 	var k: int = await s.choose(d, p, req)
 	_hush()
 	return k

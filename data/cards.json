@@ -616,7 +616,7 @@
   "colore": "RED",
   "costo": 4,
   "valore": 7,
-  "effetto": "Puoi spendere da 1 a 3 Token aggiuntivi. Per ogni Token speso in questo modo questa carta ottiene +4 Valore.",
+  "effetto": "Puoi spendere da 1 a 3 Token aggiuntivi. Li perdi per sempre. Per ogni Token speso in questo modo questa carta ottiene +4 Valore.",
   "note": "Solo per questo turno, non puoi giocare l'effetto dopo il turno in cui è stata evocata.",
   "keywords": [
    "Effimera"

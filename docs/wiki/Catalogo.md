@@ -73,7 +73,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `22_RED` | Flame l'Ornitorinco | 3 | 6 | Un ornitorinco... FLAME L'ORNITORINCO!? | - |
 | `23_RED` | Cybeast .EXE | 4 | 6 | Il primo della sua specie. Nato da un deploy andato male, direttamente in produzione. Sempre provare prima in staging. | - |
 | `24_RED` | Gogogatto | 2 | 3 | Abbiamo fatto un gatto, ma ha bisogno di olio, potenziometri, induttori, bobine, diodi zener, relè, memorie EEPROM, un buzzer e un piccolo giroscopio! | - |
-| `25_RED` | Il Macellaio | 4 | 7 | **Effimera.** Puoi spendere da 1 a 3 Token aggiuntivi. Per ogni Token speso in questo modo questa carta ottiene +4 Valore. | `on_pay` |
+| `25_RED` | Il Macellaio | 4 | 7 | **Effimera.** Puoi spendere da 1 a 3 Token aggiuntivi. Li perdi per sempre. Per ogni Token speso in questo modo questa carta ottiene +4 Valore. | `on_pay` |
 | `26_RED` | Kida Tanaka | 8 | 3 | Vinci il combattimento solo se l'avversario ha un Valore maggiore del tuo. | `adjust_result` |
 | `27_RED` | Monaco delle Sabbie | 2 | 4 | Le tradizioni hanno portato questo monaco a combattere e rimanere saldo ai suoi principi. Resiste nel deserto per 20 giorni senza cibo né acqua. | - |
 | `28_RED` | Mecha d'Assalto Desertico Goblin | 5 | 6 | Disegnato e progettato dai Goblin, per i Goblin! | - |

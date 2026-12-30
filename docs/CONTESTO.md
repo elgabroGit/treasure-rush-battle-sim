@@ -33,7 +33,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Pannello amministratore** (dalla 2.6): prova di ogni sfida della Storia, valori di avversari, bustine e singole carte per ogni fase. Dal sito (`/admin/`) e dalle Opzioni. La password del gioco installato vale solo su quel dispositivo; pubblicare per tutti chiede quella scelta sulla VPS con `sudo treasure-admin`. `docs/wiki/Amministratore.md`.
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.6), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.6.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -44,6 +44,8 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Music Danger tolta. Gli effetti sonori sintetizzati restano.
 - Una sola copia per ogni carta Bianca.
 - Vyxion avanza il segnalino di 1, come sulla carta stampata (dalla 1.7.2; prima era 2 per errore nei dati).
+- Il Macellaio perde per sempre i Token aggiuntivi che spende (dalla 2.6.1): alto rischio, alto guadagno. Il costo base si recupera.
+- Una Letterale Papera costa 8: era sbagliata l'immagine, che diceva 5 (corretta nella 2.6.1).
 - Meelena può sostituire le altre carte, ma il suo scontro frontale deve sempre farlo lei (dalla 2.2.5): due Meelena non si coprono più a vicenda. Se perde il suo scontro, il segnalino avanza per l'avversario (confermato dall'utente).
 - Niente potenziamenti da comprare (Shop).
 - Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino. Anche il Guardiano della Soglia sceglie lo slot sul tavolo (dalla 2.2.3).

@@ -2,6 +2,7 @@
 ## godot --headless --path . --script res://tests/run_tests.gd -- fuzz 0 400   partite casuali, semi 0..399
 extends SceneTree
 
+const Effects := preload("res://core/effects.gd")
 const Duel := preload("res://core/duel.gd")
 const Card := preload("res://core/card.gd")
 const DB := preload("res://core/card_db.gd")
@@ -45,6 +46,30 @@ func battle(d: Duel) -> void:
 		await d._combat_phase()
 	if not d.over():
 		d._cleanup()
+
+## Il Macellaio: i Token extra sono persi per sempre, il costo base no. L'IA non li butta via.
+func _butcher() -> void:
+	for want in [[null, false, 0], ["08_BLUE", true, -1], ["01_RED", false, 0]]:
+		var d := duel()
+		if want[0] != null:
+			put(d, 1, 0, want[0], want[1])
+		var c := put(d, 0, 0, "25_RED")
+		d.pay(0, 4)
+		await Effects.on_pay(d, 0, c)
+		var n: int = c.bonus / 4
+		ok((n == 0) if want[2] == 0 else n <= 3, "Macellaio dell'IA davanti a %s: %d Token" % [want[0], n])
+		ok(d.sides[0].avail == 6 - n and d.sides[0].spent == 4, "Macellaio: gli extra non finiscono tra gli spesi")
+		d.recover(0)
+		ok(d.sides[0].avail == 10 - n, "Macellaio: dopo il recupero mancano gli extra")
+	# Contro un avversario visibile basta il minimo per vincere; se non basta mai, niente
+	var wanted := {6: 0, 7: 1, 10: 1, 11: 2, 14: 2, 18: 3, 40: 0}
+	for foe_value in wanted:
+		var d := duel()
+		put(d, 1, 0, "01_RED", true).fixed_value = foe_value
+		var c := put(d, 0, 0, "25_RED")
+		await Effects.on_pay(d, 0, c)
+		ok(c.bonus == wanted[foe_value] * 4 and not c.face_up, "Macellaio contro %d: %d Token" % [foe_value, c.bonus / 4])
+
 
 ## Regole della Modalita' esperto, spiegazione dei Valori, controllore e scelta di Formicidae online.
 func _run_tools() -> void:
@@ -104,6 +129,7 @@ func _run_tools() -> void:
 
 func _run() -> void:
 	await _run_tools()
+	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori
 	var a := put(d, 0, 0, "08_BLUE", true)
