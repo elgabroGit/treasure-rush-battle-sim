@@ -67,6 +67,7 @@ var track: ColorRect
 var slot_views := [[], []]
 var token_bars := []
 var modal := PanelContainer.new()
+var modal_y := 730.0      # dove sta la finestra delle scelte, se ci entra
 var prompt := Style.label("", 22, GOLD)
 var step_label := Style.label("", 20, Style.PINK)
 var pass_btn := Button.new()
@@ -352,7 +353,7 @@ func _touch_ui() -> void:
 	pass_btn.add_theme_font_size_override("font_size", 25)
 	for l in ends + [step_label]:
 		l.add_theme_font_size_override("font_size", 22)
-	modal.resized.connect(func(): modal.position.y = minf(modal.position.y, 1070.0 - modal.size.y))  # tante scelte: sale
+	modal.minimum_size_changed.connect(_fit_modal, CONNECT_DEFERRED)
 	for p in [log_box, menu_box, chat_btn]:
 		p.z_index = 90
 	log_box.hide()
@@ -862,6 +863,13 @@ func _on_slot_pressed(p: int, i: int) -> void:
 		answered.emit({"card": selected, "slot": i})
 
 
+## Appena creato, il titolo non conosce la sua larghezza e chiede un'altezza enorme: la finestra va
+## ristretta quando la misura si assesta, altrimenti esce dallo schermo e l'elenco non scorre.
+func _fit_modal() -> void:
+	modal.size = modal.custom_minimum_size
+	modal.position.y = minf(modal_y, 1070.0 - modal.size.y)  # tante scelte: sale
+
+
 ## "sure": con "Clicca e conferma" la scelta si illumina e vale solo dopo "Conferma".
 func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 	sure = sure and Settings.confirm and options.size() > 1
@@ -875,6 +883,8 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 	head.add_theme_color_override("font_color", GOLD)
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	head.size.x = 900.0  # larghezza provvisoria
+	head.resized.connect(_fit_modal, CONNECT_DEFERRED)
 	var top := HBoxContainer.new()
 	top.add_child(head)
 	col.add_child(top)
@@ -897,6 +907,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 	flow.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(flow)
 	col.add_child(scroll)
+	var drag := {"y": INF}  # altezza del mouse mentre trascina l'elenco
 	for i in options.size():
 		var o: Dictionary = options[i]
 		var act := func():
@@ -922,6 +933,14 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 			v.hovered.connect(_show_zoom.bind(o.card.id))
 			v.inspected.connect(func(): Inspector.open(self, o.card.id))
 			v.mouse_filter = Control.MOUSE_FILTER_PASS  # si scorre anche trascinando sulle carte
+			if not Style.touch():  # col dito ci pensa gia' ScrollContainer
+				v.draggable = true
+				v.drag_moved.connect(func(at: Vector2):
+					if drag.y == INF:
+						drag.y = v.press_at.y
+					scroll.scroll_vertical += int(drag.y - at.y)
+					drag.y = at.y)
+				v.drag_dropped.connect(func(_at): drag.y = INF)
 			flow.add_child(v)
 			chosen.views.append(v)
 		else:
@@ -935,9 +954,9 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 	# Con poche scelte testuali resta sopra la mano, che cosi' si vede.
 	var small: bool = options.size() <= 7 and not options.any(func(o): return o.has("card"))
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if small else ScrollContainer.SCROLL_MODE_AUTO
-	modal.custom_minimum_size.y = 0.0 if small else 340.0
-	modal.size = modal.custom_minimum_size
-	modal.position.y = (at_y if at_y > 0.0 else (652.0 if small else 730.0)) if not Style.touch() else 712.0
+	modal.custom_minimum_size.y = 0.0 if small else Style.px(340, 450)  # almeno una fila intera
+	modal_y = (at_y if at_y > 0.0 else (652.0 if small else 730.0)) if not Style.touch() else 712.0
+	_fit_modal()
 	modal.show()
 	modal.modulate.a = 0.0
 	create_tween().tween_property(modal, "modulate:a", 1.0, 0.15)

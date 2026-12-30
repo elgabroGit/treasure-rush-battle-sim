@@ -219,9 +219,61 @@ func _go() -> void:
 	if Style.touch():
 		await _panels(s, main)
 	await _chat(s)
+	# Durante la prima domanda di un duello nuovo: la risposta di prova vale anche per quella
+	main.start_duel()
+	await process_frame
+	s = main.screen
+	while not s.modal.visible:
+		await process_frame
+	await _long_list(s)
 	await _editor(main)
 	print("%s conferma: %d controlli, %d falliti" % ["OK" if fails == 0 else "ERRORI", checks, fails])
 	quit(1 if fails > 0 else 0)
+
+func wheel(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = at + from
+		e.global_position = e.position
+		e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		e.factor = 1.0
+		e.pressed = down
+		root.push_input(e, true)
+	await process_frame
+
+## Papera e Contabile: l'elenco e' lungo, deve stare nello schermo e scorrere fino all'ultima carta.
+func _long_list(s) -> void:
+	var opts: Array = []
+	for id in DB.cards().keys().slice(0, 24):
+		opts.append({"label": DB.cards()[id].nome, "card": Card.new(id, DB.cards()[id], 0), "score": 0.0})
+	var got := {"k": -1}
+	var ask := func(): got.k = await s._modal("Papera: evoca una carta dal mazzo", opts, 740.0, true)
+	ask.call()
+	await wait(0.4)
+	var list: ScrollContainer = s.modal.get_child(-1).find_children("*", "ScrollContainer", true, false)[0]
+	var bar := list.get_v_scroll_bar()
+	ok(s.modal.get_global_rect().end.y - from.y <= 1080.0, "elenco fuori dallo schermo: %s" % s.modal.get_global_rect())
+	ok(list.size.y >= list.get_child(0).get_child(0).size.y, "non si vede una carta intera: %s" % list.size)
+	ok(bar.max_value > bar.page + 100, "l'elenco non ha nulla da scorrere: %s di %s" % [bar.page, bar.max_value])
+	var at := middle(list)
+	if not Style.touch():
+		await move(at + Vector2(0, 4), at)
+		await wheel(at)
+		await wheel(at)
+		ok(list.scroll_vertical > 0, "la rotella non scorre l'elenco")
+		list.scroll_vertical = 0
+	button(at, true)
+	await move(at, at - Vector2(0, 100))
+	button(at - Vector2(0, 100), false)
+	await wait(0.3)
+	ok(list.scroll_vertical > 50, "trascinando l'elenco non scorre: %d" % list.scroll_vertical)
+	ok(s.modal.visible and s.modal.get_child(-1).find_children("*", "Button", true, false)[0].disabled, "trascinando ha scelto una carta")
+	await shot("elenco")
+	list.scroll_vertical = 99999
+	await wait(0.2)
+	await click(middle(list.get_child(0).get_child(23)))
+	await click(middle(s.modal.get_child(-1).find_children("*", "Button", true, false)[0]))
+	ok(got.k == 23, "l'ultima carta dell'elenco non si sceglie: %s" % got.k)
 
 func _panels(s, main) -> void:
 	var screen := Rect2(-Style.margin, Vector2(1920, 1080) + Style.margin * 2.0)
