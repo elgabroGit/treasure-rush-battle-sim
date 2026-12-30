@@ -107,6 +107,25 @@ func _listed(id: String) -> bool:
 	return DB.cards()[id].colore != "VOID"
 
 
+## Le linguette dell'elenco: [nome, valore di "colour"].
+func _tabs() -> Array:
+	return [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]
+
+
+func _in_tab(id: String) -> bool:
+	return colour == "" or DB.cards()[id].colore == colour
+
+
+## Ordine dell'elenco. Le carte che non si possono usare vanno in fondo.
+func _before(a: String, b: String) -> bool:
+	if (limit(a) > 0) != (limit(b) > 0):
+		return limit(a) > 0
+	var key: String = ["costo", "valore", "nome"][sorting.selected]
+	var x = DB.cards()[a][key]
+	var y = DB.cards()[b][key]
+	return x < y if x != y else a < b
+
+
 ## Perche' non si puo' aggiungere un'altra copia.
 func _full(id: String) -> String:
 	return "Massimo %s." % DB.limit_text(id)
@@ -298,7 +317,7 @@ func _list() -> void:
 	var col := _column(list)
 	var h := Style.px(44, 72)
 	var top := _line(col)
-	for c in [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]:
+	for c in _tabs():
 		var b := _button(top, c[0], func():
 			colour = c[1]
 			_apply_filter())
@@ -541,19 +560,13 @@ func _apply_filter() -> void:
 	for k in filter_btns:
 		filter_btns[k].set_pressed_no_signal(k == colour)
 	var ids := views.keys()
-	var key: String = ["costo", "valore", "nome"][sorting.selected]
-	ids.sort_custom(func(a, b):
-		if (limit(a) > 0) != (limit(b) > 0):   # quelle che non si possono usare vanno in fondo
-			return limit(a) > 0
-		var x = DB.cards()[a][key]
-		var y = DB.cards()[b][key]
-		return x < y if x != y else a < b)
+	ids.sort_custom(_before)
 	var words := search.text.strip_edges().to_lower()
 	for i in ids.size():
 		var c: Dictionary = DB.cards()[ids[i]]
 		var v: CardView = views[ids[i]]
 		grid.move_child(v, i)
-		v.visible = (colour == "" or c.colore == colour) and (words == "" or words in ("%s %s %s" % [c.nome, c.effetto, " ".join(c.keywords)]).to_lower())
+		v.visible = _in_tab(ids[i]) and (words == "" or words in ("%s %s %s" % [c.nome, c.effetto, " ".join(c.keywords)]).to_lower())
 
 
 func _add(id: String) -> void:

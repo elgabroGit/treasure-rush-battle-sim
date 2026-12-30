@@ -30,6 +30,7 @@ static var _pools := {}
 
 var phase := "intro"
 var owned := {}               # id -> quante copie
+var found: Array = []         # le stesse carte in ordine di ottenimento, le ultime in fondo
 var deck: Array = []
 var packs: Array = []         # bustine iniziali, oppure quella appena vinta
 var fresh: Array = []         # carte appena trovate: segnate come nuove fino alla prossima vittoria
@@ -121,6 +122,7 @@ func _count(list: Array, into: Dictionary) -> Dictionary:
 ## Butta la caccia di prima e torna alla presentazione. Restano il record e il conto delle cacce.
 func restart() -> void:
 	owned = {}
+	found = []
 	deck = []
 	packs = []
 	fresh = []
@@ -136,6 +138,7 @@ func begin() -> void:
 	owned = {}
 	deck = data().start.duplicate()
 	_count(deck, owned)
+	found = owned.keys()
 	packs = []
 	fresh = []
 	opened = 0
@@ -158,8 +161,16 @@ func open_pack() -> Array:
 	var p: Array = packs[opened]
 	opened += 1
 	_count(p, owned)
+	_note(p)
 	save()
 	return p
+
+
+## Segna le carte come le ultime ottenute, anche se era un'altra copia di una gia' trovata.
+func _note(list: Array) -> void:
+	for id in list:
+		found.erase(id)
+		found.append(id)
 
 
 ## Finite le bustine si passa alla scelta delle carte, o si torna alla scala.
@@ -300,7 +311,7 @@ func save() -> void:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "deck": deck, "packs": packs, "fresh": fresh,
+	f.store_string(JSON.stringify({"version": 1, "phase": phase, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
 		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}))
 	f.close()
 	DirAccess.rename_absolute(tmp, file)
@@ -321,6 +332,11 @@ func restore() -> bool:
 	deck = d.deck
 	packs = d.packs
 	fresh = d.get("fresh", [])   # prima della 2.2 non c'era
+	# Prima della 2.2.4 l'ordine non si salvava: carte iniziali, poi le altre, poi le ultime trovate.
+	found = []
+	var old: Array = data().start + owned.keys().filter(func(id): return not id in data().start) + fresh
+	_note(old.filter(func(id): return owned.has(id)))
+	_note(d.get("found", []).filter(func(id): return owned.has(id)))
 	opened = int(d.opened)
 	step = int(d.step)
 	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
@@ -340,9 +356,9 @@ static func _valid(d: Variant) -> bool:
 			return false
 	if d.step > stages().size() or (d.step == stages().size()) != (d.phase == "end"):
 		return false
-	if not d.get("fresh", []) is Array:
+	if not d.get("fresh", []) is Array or not d.get("found", []) is Array:
 		return false
-	var lists: Array = [d.owned.keys(), d.deck, d.get("fresh", [])]
+	var lists: Array = [d.owned.keys(), d.deck, d.get("fresh", []), d.get("found", [])]
 	for p in d.packs:
 		if not p is Array:
 			return false

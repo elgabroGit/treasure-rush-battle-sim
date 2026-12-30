@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_packs()
 	_run_story()
 	_broken()
+	_old_save()
 	_opponents()
 	await _resume()
 	await _duels()
@@ -196,6 +197,26 @@ func _broken() -> void:
 		var s := Story.new()
 		ok(not s.restore() and s.phase == "intro" and not Story.saved(), "file rovinato: " + text.left(30))
 	DirAccess.remove_absolute(Story.file + ".rovinato")
+
+## Un salvataggio di prima della 2.2.4 non ha l'ordine delle carte: si ricostruisce, con le nuove per ultime.
+func _old_save() -> void:
+	var s := Story.new()
+	s.begin()
+	while not s.open_pack().is_empty():
+		pass
+	s.packs_done()
+	s.draft(s.draft_cards().slice(0, 10))
+	s.win()
+	s.open_pack()
+	s.packs_done()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Story.file))
+	d.erase("found")
+	var f := FileAccess.open(Story.file, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	var t := Story.new()
+	ok(t.restore() and t.owned == s.owned and t.deck == s.deck and t.step == 1, "il salvataggio vecchio si riapre")
+	ok(t.found.size() == t.owned.size() and t.found.slice(-5) == s.fresh, "ordine ricostruito, le nuove per ultime")
 
 func _opponents() -> void:
 	ok(Story.stages().size() == 21 and Story.stages().filter(func(x): return x.boss).size() == 6, "15 avversari e 6 boss")

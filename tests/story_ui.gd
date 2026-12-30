@@ -182,6 +182,12 @@ func _go() -> void:
 	await click("Aggiungi carte")
 	await wait(0.6)
 	await shot("elenco")
+	# Si apre su NEW: solo carte trovate, le ultime in cima
+	var newest: Array = c.grid.get_children().filter(func(v): return v.visible).map(func(v): return c.views.find_key(v))
+	ok(c.filter_btns["NEW"].button_pressed and newest.size() == s.owned.size() and s.packs.is_empty(), "si apre su NEW")
+	var firsts: int = s.owned.keys().filter(func(id): return id in s.fresh).size()
+	ok(newest.slice(0, firsts).all(func(id): return id in s.fresh), "le nuove in cima")
+	await tap(c.filter_btns[""])
 	# Carte trovate prima, le altre in fondo e oscurate
 	var order: Array = c.grid.get_children().map(func(v): return c.views.find_key(v))
 	var found: Array = order.filter(func(id): return s.owned.has(id))
@@ -337,6 +343,8 @@ func _go() -> void:
 	await wait(0.6)
 	c = main.screen.composer
 	ok(c.views.keys().all(func(id): return c.views[id].body.has_node("New") == (id in s.fresh)), "NEW sulle cinque della bustina")
+	var top: Array = c.grid.get_children().slice(0, 5).map(func(v): return c.views.find_key(v))
+	ok(top.all(func(id): return id in s.fresh) and again2.found == s.found, "le ultime cinque in cima, anche riaprendo")
 	await shot("nuove")
 	# Ultima sfida e finale
 	while s.step < 20:

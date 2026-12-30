@@ -20,6 +20,25 @@ func _listed(id: String) -> bool:
 	return super(id) and not id in Story.BANNED
 
 
+## "NEW", aperta per prima: le carte trovate, dalle ultime alle prime.
+func _tabs() -> Array:
+	return [["NEW", "NEW"]] + super()
+
+
+func _in_tab(id: String) -> bool:
+	return limit(id) > 0 if colour == "NEW" else super(id)
+
+
+func _before(a: String, b: String) -> bool:
+	return story.found.find(a) > story.found.find(b) if colour == "NEW" else super(a, b)
+
+
+func _apply_filter() -> void:
+	sorting.disabled = colour == "NEW"   # qui l'ordine e' quello di ottenimento
+	super()
+	grid.get_parent().scroll_vertical = 0
+
+
 func _full(id: String) -> String:
 	if limit(id) == 0:
 		return "Non hai ancora trovato questa carta."
@@ -93,6 +112,7 @@ func _extras() -> Array:
 
 func _open(_n: String) -> void:
 	title.text = "Storia"
+	colour = "NEW"
 	used_look = Vector2(0.0, 0.8)   # molto scure sono solo quelle non trovate
 	deck = story.deck.duplicate()
 	dirty = false
