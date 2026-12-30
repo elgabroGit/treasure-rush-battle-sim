@@ -7,7 +7,7 @@ const Card := preload("res://core/card.gd")
 
 const VAELOR := "32_BLUE"
 const MOVERS := ["05_BLUE", "06_BLUE", "17_RED", "18_GREEN"]
-const ON_REVEAL := ["05_BLUE", "18_GREEN", "17_RED", "06_BLUE", "09_BLUE", "18_BLUE", "20_BLUE", "26_BLUE", "36_BLUE",
+const ON_REVEAL := ["05_BLUE", "18_GREEN", "17_RED", "06_BLUE", "09_BLUE", "18_BLUE", "20_BLUE", "26_BLUE", "36_BLUE", "37_BLUE",
 	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN"]
 const PERMS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
@@ -207,6 +207,8 @@ static func supremacy(d, c: Card, vs: Card) -> bool:
 		return false
 	if d.active(c) and id_of(c) == "27_GREEN" and vs.has_name("Terrore"):
 		return true
+	if d.blue_supremacy and d.colour(c) == "BLUE":
+		return true
 	for f in d.field(p):
 		if not d.active(f):
 			continue
@@ -281,6 +283,8 @@ static func on_reveal(d, p: int, c: Card) -> void:
 					d.leave_field(x, true)
 		"36_BLUE":  # Vyxion
 			await d.move_marker(p, 1)
+		"37_BLUE":  # Commodoro Pomodoro: vale fino a fine turno, anche se lui viene sconfitto
+			d.blue_supremacy = true
 		"04_RED":  # Piparguta
 			for i in refill(s):
 				s.voids.append(s.used_voids.pop_back())
@@ -479,7 +483,8 @@ static func substitute(d, p: int, mine: Card, foe: Card) -> Card:
 
 ## Vendetta: la carta sconfitta trascina con se' chi l'ha battuta.
 static func revenge(d, lose: Card, win: Card) -> bool:
-	var has: bool = lose.has_keyword("Vendetta") or lose.copied_id == "24_GREEN"
+	var has: bool = lose.has_keyword("Vendetta") or lose.copied_id == "24_GREEN" \
+		or d.field(d.side_of(lose)).any(func(f): return id_of(f) == "04_WHITE" and d.active(f))  # Don Sbrocco
 	return has and d.active(lose) and not supremacy(d, win, lose)
 
 
@@ -519,6 +524,9 @@ static func after_fight(d, p: int, win: Card, lose: Card) -> void:
 				s.deck.append_array(s.discard)
 				s.discard.clear()
 				d.shuffle(s.deck)
+		"37_RED":  # Ad Block: nel prossimo turno Blocco su tutti gli slot avversari rimasti liberi
+			for i in 3:
+				d.next_blocked.append([q, i])
 		"10_GREEN":
 			lose.exile = true
 			lose.stay = false

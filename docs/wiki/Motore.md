@@ -41,6 +41,7 @@ var vincitore := await d.run()
 | `winner` | -2 in corso, -1 patta, altrimenti 0 o 1 |
 | `aborted` | Partita interrotta da fuori |
 | `blocked`, `next_blocked` | Slot bloccati ora e nel prossimo turno, come `[lato, slot]` |
+| `blue_supremacy` | In questo turno tutte le Blu hanno Supremazia (Commodoro Pomodoro) |
 | `rng` | L'unica fonte di casualità |
 
 ### `Board`

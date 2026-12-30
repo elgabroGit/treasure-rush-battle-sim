@@ -14,8 +14,8 @@ Una cartella per ogni espansione, con il nome che vuoi:
 expansions/
   nome-espansione/
     carte.json        le carte
-    37_BLUE.webp      un'immagine per carta, col codice della carta
-    37_RED.webp
+    38_BLUE.webp      un'immagine per carta, col codice della carta
+    38_RED.webp
     regole.md         solo se ci sono regole nuove
 ```
 
@@ -27,10 +27,10 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 
 | Colore | Si scrive | Primo numero libero |
 |---|---|---|
-| Blu | `BLUE` | `37_BLUE` |
-| Rosso | `RED` | `37_RED` |
+| Blu | `BLUE` | `38_BLUE` |
+| Rosso | `RED` | `38_RED` |
 | Verde | `GREEN` | `37_GREEN` |
-| Bianco | `WHITE` | `04_WHITE` |
+| Bianco | `WHITE` | `05_WHITE` |
 
 - I numeri vanno da 01 a 99 per ogni colore: i codici dei mazzi usano due cifre.
 - Un codice **già esistente** vuol dire che quella carta va sostituita. Se è voluto, scrivilo in `regole.md`.
@@ -39,7 +39,7 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 
 ```json
 {
-  "37_BLUE": {
+  "38_BLUE": {
     "nome": "Nome della carta",
     "colore": "BLUE",
     "costo": 4,
@@ -72,7 +72,7 @@ Alcune carte cercano una parola nel nome delle altre: `Drago`, `Goblin`, `Lupo`,
 
 - Formato `.webp`, **697 × 1016 pixel**, come le carte attuali.
 - La carta completa, con cornice, nome, costo, Valore e testo.
-- Nome del file: il codice, per esempio `37_BLUE.webp`.
+- Nome del file: il codice, per esempio `38_BLUE.webp`.
 - La versione piccola per gli elenchi si crea da sola: non serve.
 
 ## Il file .md delle regole

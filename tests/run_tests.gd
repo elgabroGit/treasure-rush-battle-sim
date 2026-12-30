@@ -127,8 +127,89 @@ func _run_tools() -> void:
 	ok(same, "scambi di Formicidae tradotti per l'altro giocatore")
 
 
+## Prima espansione: Commodoro Pomodoro, Ad Block .exe e Don Sbrocco.
+func _expansion() -> void:
+	# Commodoro: le Blu vincono anche contro chi vale molto di piu', e l'effetto resta se lui viene sconfitto prima
+	var d := duel({"goal": 9})
+	var com := put(d, 0, 0, "37_BLUE")
+	put(d, 1, 0, "01_GREEN").fixed_value = 50
+	var a := put(d, 0, 1, "01_BLUE")
+	put(d, 1, 1, "01_GREEN").fixed_value = 50
+	put(d, 0, 2, "01_RED")
+	put(d, 1, 2, "01_GREEN").fixed_value = 50
+	await d._reveal_phase()
+	ok(d.compare(com, d.facing(com)) == 1 and d.compare(a, d.facing(a)) == 1, "Commodoro: Supremazia alle Blu e a se' stesso")
+	ok(d.compare(d.sides[0].slots[2], d.sides[1].slots[2]) == -1, "Commodoro: niente Supremazia alle altre")
+	var copy := Duel.new([], [], {}, 1)
+	P.Mirror.new(copy).apply(P.decode(P.encode(P.View.new(d, 1).snapshot())))
+	ok(copy.blue_supremacy and copy.compare(copy.sides[1].slots[1], copy.sides[0].slots[1]) == 1, "Commodoro visto dal client online")
+	d._begin_turn()
+	ok(d.compare(a, d.facing(a)) == -1, "Commodoro: dura un turno solo")
+	# Anche le Blu avversarie: tra due Supremazie decide il Valore
+	d = duel({"goal": 9})
+	com = put(d, 0, 0, "37_BLUE")
+	put(d, 1, 0, "19_BLUE").fixed_value = 50
+	put(d, 0, 1, "01_RED").fixed_value = 50
+	put(d, 1, 1, "01_BLUE")
+	await d._reveal_phase()
+	ok(d.compare(com, d.facing(com)) == -1, "Commodoro: Blu contro Blu decide il Valore")
+	ok(d.compare(d.sides[0].slots[1], d.sides[1].slots[1]) == -1, "Commodoro: Supremazia anche alle Blu avversarie")
+	# Vaelor lo annulla
+	d = duel({"goal": 9})
+	put(d, 0, 0, "37_BLUE")
+	put(d, 1, 0, "32_BLUE")
+	await d._reveal_phase()
+	ok(not d.blue_supremacy, "Vaelor annulla Commodoro")
+	# Ad Block: tutti gli slot avversari, solo nel turno dopo; se perde niente
+	for wins in [true, false]:
+		d = duel({"goal": 9})
+		put(d, 0, 0, "37_RED").fixed_value = 50 if wins else 0
+		put(d, 1, 0, "01_RED").fixed_value = 20
+		await battle(d)
+		d._begin_turn()
+		ok(d.blocked == ([[1, 0], [1, 1], [1, 2]] if wins else []) and d.slot_free(0, 1), "Ad Block, vince %s: %s" % [wins, d.blocked])
+		d._begin_turn()
+		ok(d.blocked.is_empty(), "Ad Block: il Blocco dura un turno")
+	# Uno slot avversario occupato non si blocca
+	d = duel({"goal": 9})
+	put(d, 0, 0, "37_RED").fixed_value = 50
+	put(d, 1, 0, "01_RED")
+	put(d, 1, 2, "01_RED")
+	await battle(d)
+	d._begin_turn()
+	ok(d.blocked == [[1, 0], [1, 1]], "Ad Block: lo slot occupato resta com'e' %s" % [d.blocked])
+	ok(Card.new("37_RED", DB.cards()["37_RED"], 0).has_name(".EXE"), "Ad Block e' una carta .EXE")
+	# Don Sbrocco: Vendetta alle carte del suo lato, lui compreso, non alle avversarie
+	d = duel({"goal": 9})
+	var don := put(d, 0, 2, "04_WHITE")
+	put(d, 1, 2, "01_VOID")
+	put(d, 0, 0, "01_RED")
+	var foe := put(d, 1, 0, "01_RED")
+	foe.fixed_value = 50
+	put(d, 0, 1, "01_BLUE").fixed_value = 50
+	a = put(d, 1, 1, "01_BLUE")
+	await battle(d)
+	ok(foe in d.sides[1].discard and a in d.sides[1].discard and d.marker == 1, "Don Sbrocco: Vendetta solo dal suo lato (%d)" % d.marker)
+	ok(d.sides[0].slots[2] == don and d.sides[0].slots[1] != null, "Don Sbrocco: chi vince resta")
+	d = duel({"goal": 9})
+	don = put(d, 0, 0, "04_WHITE")
+	don.fixed_value = 1
+	foe = put(d, 1, 0, "01_WHITE")
+	foe.fixed_value = 60
+	await battle(d)
+	ok(d.marker == 0 and d.winner == -2 and d.field().is_empty(), "Don Sbrocco: Vendetta anche per se', prima dell'effetto di chi vince")
+	# Le Carte Vuoto fanno solo da scudo
+	d = duel({"goal": 9})
+	put(d, 0, 2, "04_WHITE")
+	put(d, 0, 0, "01_VOID")
+	foe = put(d, 1, 0, "01_RED")
+	await battle(d)
+	ok(d.sides[1].slots[0] == foe, "Don Sbrocco: niente Vendetta alle Vuoto")
+
+
 func _run() -> void:
 	await _run_tools()
+	await _expansion()
 	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori

@@ -192,7 +192,7 @@ func _go() -> void:
 	# Carte trovate prima, le altre in fondo e oscurate
 	var order: Array = c.grid.get_children().map(func(v): return c.views.find_key(v))
 	var found: Array = order.filter(func(id): return s.owned.has(id))
-	ok(order.slice(0, found.size()) == found and order.size() == 110 and not "30_RED" in order, "trovate in cima, niente Rodolfo (%d)" % order.size())
+	ok(order.slice(0, found.size()) == found and order.size() == DB.cards().keys().filter(func(id): return not id.ends_with("VOID")).size() - 1 and not "30_RED" in order, "trovate in cima, niente Rodolfo (%d)" % order.size())
 	ok(order.all(func(id): return c.views[id].body.has_node("New") == (id in s.fresh)) and s.fresh.size() == 25, "NEW solo sulle carte appena trovate")
 	# Si scorre trascinando su una carta, senza aggiungerla
 	var shelf: ScrollContainer = c.grid.get_parent()

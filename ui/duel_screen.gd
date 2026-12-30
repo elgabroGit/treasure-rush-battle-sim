@@ -1150,6 +1150,11 @@ func on_event(type: String, e: Dictionary) -> void:
 				v.flash(_tint(e.card), 0.6 / speed)
 				fx.impact(_c(v), _tint(e.card), 380.0)
 				fx.popup(String(e.card.data.nome).to_upper(), _c(v) + Vector2(0, -60), _tint(e.card), 24)
+			if Effects.id_of(e.card) == "37_BLUE":  # Commodoro Pomodoro: vale per tutti, meglio dirlo
+				_log("%s · Commodoro Pomodoro: in questo turno tutte le Blu hanno Supremazia, anche le avversarie." % _who(e.p))
+				if views.has(e.card):
+					fx.popup("SUPREMAZIA ALLE BLU", _c(views[e.card]) + Vector2(0, 5), _tint(e.card).lightened(0.3), 30)
+				await _wait(0.5)
 			if Effects.id_of(e.card) == "04_RED":  # Piparguta: di' cosa ha ripreso, anche quando e' niente
 				var n: int = Effects.refill(duel.sides[e.p])
 				_log("%s · Piparguta: %s" % [_who(e.p), "Carte Vuoto riprese: %d." % n if n > 0 else "nessuna Carta Vuoto usata da riprendere."])

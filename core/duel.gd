@@ -44,6 +44,7 @@ var winner := -2     # -2 in corso, -1 patta, 0 o 1 vincitore
 var aborted := false
 var blocked: Array = []       # [lato, slot] bloccati in questo turno
 var next_blocked: Array = []
+var blue_supremacy := false    # Commodoro Pomodoro: in questo turno le carte Blu di tutti hanno Supremazia
 var _summon_depth := 0
 
 
@@ -122,6 +123,7 @@ func turn_order() -> Array:
 
 
 func _begin_turn() -> void:
+	blue_supremacy = false
 	blocked = []
 	for b in next_blocked:
 		if sides[b[0]].slots[b[1]] == null:  # se e' occupato, il Blocco decade

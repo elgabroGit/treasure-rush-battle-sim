@@ -39,6 +39,9 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Meelena**: se perde al posto di un'altra carta, nessuna delle due viene scartata. Il suo scontro frontale deve sempre farlo lei: un'altra Meelena non può sostituirla. Se lo perde vale come per ogni altra carta: viene scartata e il segnalino avanza per l'avversario.
 - **Piparguta**: riprende fino a 3 Carte Vuoto **già usate**, senza superare 5 nella pila. Quelle giocate nello stesso turno non contano: combattono dopo.
 - **Il Macellaio**: i Token aggiuntivi sono persi per tutta la partita e non tornano con il recupero. Il suo costo normale (4) si recupera come sempre.
+- **Commodoro Pomodoro**: parte alla rivelazione e vale per quel turno, lui compreso, anche se viene sconfitto. Riguarda anche le Blu avversarie: tra due Blu decide il Valore. Vaelor lo annulla.
+- **Ad Block .exe**: se vince il proprio scontro, nel turno dopo l'avversario non può usare gli slot rimasti liberi. Le carte già in campo restano. Vale anche se batte una Carta Vuoto. Conta come carta ".EXE".
+- **Don Sbrocco**: Vendetta a tutte le carte del suo lato, lui compreso, ma non alle Carte Vuoto. Non funziona contro chi vince per Supremazia.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.
 - **Olam'Akhel**: vince la partita (sulla vecchia stampa: il turno).
 - **Mr. President**: non colpisce nemmeno gli slot scoperti.

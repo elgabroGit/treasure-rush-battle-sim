@@ -363,6 +363,16 @@
   "keywords": [],
   "rarita": "Rara"
  },
+ "37_BLUE": {
+  "nome": "Commodoro Pomodoro",
+  "colore": "BLUE",
+  "costo": 5,
+  "valore": 6,
+  "effetto": "Tutte le carte BLU ottengono [Supremazia] per un turno.",
+  "note": "TUTTE le carte blu, comprese quelle dell'avversario.",
+  "keywords": [],
+  "rarita": "Rara"
+ },
  "01_RED": {
   "nome": "Panda Corno di Fuoco",
   "colore": "RED",
@@ -586,7 +596,7 @@
   "colore": "RED",
   "costo": 3,
   "valore": 6,
-  "effetto": "Un ornitorinco... FLAME L'ORNITORINCO!?",
+  "effetto": "Un ornitorinco? ... FLAME L'ORNITORINCO!?",
   "note": "",
   "keywords": [],
   "rarita": "Comune (2)"
@@ -731,6 +741,16 @@
   "costo": 20,
   "valore": 10,
   "effetto": "Ogni tua carta in campo diventa Bianca.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "37_RED": {
+  "nome": "Ad Block .exe",
+  "colore": "RED",
+  "costo": 7,
+  "valore": 8,
+  "effetto": "Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco].",
   "note": "",
   "keywords": [],
   "rarita": "Rara"
@@ -1140,6 +1160,16 @@
   "costo": 12,
   "valore": 25,
   "effetto": "Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Segreta"
+ },
+ "04_WHITE": {
+  "nome": "Don Sbrocco",
+  "colore": "WHITE",
+  "costo": 13,
+  "valore": 17,
+  "effetto": "Tutte le carte dal tuo lato del campo ottengono [Vendetta] finché Don Sbrocco e' in campo.",
   "note": "",
   "keywords": [],
   "rarita": "Segreta"

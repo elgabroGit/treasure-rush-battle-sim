@@ -4,7 +4,7 @@ File: [core/card_db.gd](../../core/card_db.gd), [data/cards.json](../../data/car
 
 ## Le carte
 
-119 righe: 36 Blu, 36 Rosse, 36 Verdi, 3 Bianche e 8 Carte Vuoto, che cambiano solo nell'illustrazione.
+122 righe: 37 Blu, 37 Rosse, 36 Verdi, 4 Bianche e 8 Carte Vuoto, che cambiano solo nell'illustrazione.
 
 ```json
 "26_BLUE": {

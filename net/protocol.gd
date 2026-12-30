@@ -5,7 +5,7 @@ extends RefCounted
 const Card := preload("res://core/card.gd")
 const DB := preload("res://core/card_db.gd")
 
-const PROTOCOL := 5          # da aumentare quando cambiano regole, effetti o messaggi
+const PROTOCOL := 6          # da aumentare quando cambiano regole, effetti o messaggi
 const MIN_DECK := 25
 const MAX_DECK := 60
 const GOALS := [2, 3, 4, 5]
@@ -129,7 +129,8 @@ class View:
 		alias = now
 		var out := {"turn": duel.turn, "marker": duel.marker if me == 0 else -duel.marker,
 			"winner": duel.winner if duel.winner < 0 else side(duel.winner),
-			"blocked": duel.blocked.map(func(b): return [side(b[0]), slot(b[1])]), "sides": []}
+			"blocked": duel.blocked.map(func(b): return [side(b[0]), slot(b[1])]),
+			"blue": duel.blue_supremacy, "sides": []}
 		for q in 2:
 			var p := side(q)
 			var s = duel.sides[p]
@@ -198,6 +199,7 @@ class Mirror:
 		duel.marker = snap.marker
 		duel.winner = snap.winner
 		duel.blocked = snap.blocked
+		duel.blue_supremacy = snap.blue
 		var used := {}
 		for p in 2:
 			var from: Dictionary = snap.sides[p]

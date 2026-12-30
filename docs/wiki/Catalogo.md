@@ -4,7 +4,7 @@ Pagina creata da [tools/make_wiki_cards.py](../../tools/make_wiki_cards.py): non
 
 L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.gd) compare la carta (vedi [Gli effetti](Effetti.md)). Un trattino vuol dire che nessuna funzione la nomina: è una carta senza effetto, oppure le basta una parola chiave.
 
-## Blu (36)
+## Blu (37)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
@@ -44,8 +44,9 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `34_BLUE` | Vulgaarnaard Urla Draghi | 7 | 7 | Il Guerriero che poteva combattere draghi con il solo potere delle urla! (+10 Valore contro ogni carta con "Drago" nel nome) | `value` |
 | `35_BLUE` | Wulfred Flagello dei Lupi | 13 | 22 | Se Val'Kes'Tar è già in campo dal tuo lato, il costo di questa carta è ridotto a 6. | `cost` |
 | `36_BLUE` | Vyxion il Grande Arcimago Blu | 17 | 10 | Avanza il segnalino di vittoria automaticamente di uno, prima del combattimento. | `on_reveal` |
+| `37_BLUE` | Commodoro Pomodoro | 5 | 6 | Tutte le carte BLU ottengono [Supremazia] per un turno. | `on_reveal` |
 
-## Rosse (36)
+## Rosse (37)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
@@ -70,7 +71,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `19_RED` | Serpente del Sogno | 3 | 3 | Puoi girare a faccia in giù una carta: è considerata una Carta Vuoto a tutti gli effetti per questa partita. | `on_reveal` |
 | `20_RED` | Chimera del Sogno | 10 | 12 | **Adiacente.** Scambia una carta della tua mano con questa carta; le carte Adiacenti sono considerate Carte Vuoto per questo round. | `on_reveal` |
 | `21_RED` | Armatura del Berserker | 7 | 10 | Al cavaliere nero fu portato via tutto. Nonostante la differenza, è della stessa speme dell'eroe di Falconia. | - |
-| `22_RED` | Flame l'Ornitorinco | 3 | 6 | Un ornitorinco... FLAME L'ORNITORINCO!? | - |
+| `22_RED` | Flame l'Ornitorinco | 3 | 6 | Un ornitorinco? ... FLAME L'ORNITORINCO!? | - |
 | `23_RED` | Cybeast .EXE | 4 | 6 | Il primo della sua specie. Nato da un deploy andato male, direttamente in produzione. Sempre provare prima in staging. | - |
 | `24_RED` | Gogogatto | 2 | 3 | Abbiamo fatto un gatto, ma ha bisogno di olio, potenziometri, induttori, bobine, diodi zener, relè, memorie EEPROM, un buzzer e un piccolo giroscopio! | - |
 | `25_RED` | Il Macellaio | 4 | 7 | **Effimera.** Puoi spendere da 1 a 3 Token aggiuntivi. Li perdi per sempre. Per ogni Token speso in questo modo questa carta ottiene +4 Valore. | `on_pay` |
@@ -85,6 +86,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `34_RED` | Vampiro Futuro .EXE | 7 | 7 | Un programma di attacco studiato dai maghi High-Tech per infiltrarsi nelle reti corporative. | - |
 | `35_RED` | Xenivorn del Pianeta Pleum | 15 | 10 | Guadagna 15 Valore per ogni carta Rossa in campo. | `value` |
 | `36_RED` | Panthamimius | 20 | 10 | Ogni tua carta in campo diventa Bianca. | `colour` |
+| `37_RED` | Ad Block .exe | 7 | 8 | Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco]. | `after_fight` |
 
 ## Verdi (36)
 
@@ -127,13 +129,14 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `35_GREEN` | Totem Proibito di Bashoon | 11 | 6 | Rimuovi tutte le carte posizionate, ad eccezione di questa. Tutte le altre carte vengono scartate. | `on_reveal` |
 | `36_GREEN` | Nobile Verde | 13 | 7 | **Effimera.** Per questa partita, i tuoi costi di evocazione sono dimezzati per difetto. | `on_reveal` |
 
-## Bianche (3)
+## Bianche (4)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
 | `01_WHITE` | Olam'Akhel | 4 | 99 | **Effimera.** Se batti la carta avversaria, hai vinto la partita. | `after_fight` |
 | `02_WHITE` | Zerakiel | 8 | 28 | **Adiacente, Supremazia.** Le tue carte Adiacenti ottengono Supremazia. | `supremacy` |
 | `03_WHITE` | Re Oltre la Soglia | 12 | 25 | Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore. | `cost`, `value`, `after_fight` |
+| `04_WHITE` | Don Sbrocco | 13 | 17 | Tutte le carte dal tuo lato del campo ottengono [Vendetta] finché Don Sbrocco e' in campo. | `revenge` |
 
 ## Carte Vuoto
 
