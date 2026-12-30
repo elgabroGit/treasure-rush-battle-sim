@@ -36,7 +36,7 @@ Prima di lavorare leggi quello che serve:
 - Il testo della carta (`data/cards.json`) e il suo effetto (`core/effects.gd`) non sono collegati: vanno cambiati entrambi.
 
 ## Regole di lavoro
-- Dopo ogni modifica: `bash deploy/test.sh` (da Git Bash).
+- Dopo una modifica prova solo le parti toccate: `bash deploy/test.sh tavolo conferma` (da Git Bash; i nomi dei gruppi sono nel file). La serie completa, senza nomi, solo se cambiano parti usate da tutto il gioco: motore, `ui/duel_screen.gd` in profondità, `ui/main.gd`, `ui/style.gd`, rete (scelta dell'utente).
 - Cambi a regole, effetti o messaggi già esistenti: `PROTOCOL` +1 in `net/protocol.gd`, poi server e build insieme. I messaggi nuovi che le versioni vecchie possono ignorare non lo richiedono.
 - Pubblicare il server interrompe le partite: prima controlla che nessuno sia collegato.
 - Nuovi script usati dal server: aggiungili a `export_files` del preset "Server".
