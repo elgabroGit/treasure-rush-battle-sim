@@ -446,7 +446,6 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 	s.seed_number = int(game.seed)
 	s.moves = game.moves
 	s.theme_song = "story_final" if story.step == 20 else ("story_boss" if story.is_boss(story.step) else ("story_battle_a" if story.step < 7 else "story_battle_b"))
-	s.steady = story.is_boss(story.step)
 	s.slips = foe.get("slips", 0.0)
 	s.moved.connect(story.save)
 	s.ended.connect(func(winner: int):  # si salva subito, anche se il gioco si chiude durante la festa

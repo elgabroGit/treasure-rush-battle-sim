@@ -118,6 +118,19 @@ func _count(list: Array, into: Dictionary) -> Dictionary:
 
 # ---------------------------------------------------------------- inizio
 
+## Butta la caccia di prima e torna alla presentazione. Restano il record e il conto delle cacce.
+func restart() -> void:
+	owned = {}
+	deck = []
+	packs = []
+	fresh = []
+	opened = 0
+	step = 0
+	duel = {}
+	phase = "intro"
+	save()
+
+
 ## Mazzo di partenza e cinque bustine. Sono decise e salvate subito: chiudere il gioco non le cambia.
 func begin() -> void:
 	owned = {}
@@ -320,7 +333,7 @@ func restore() -> bool:
 static func _valid(d: Variant) -> bool:
 	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step"]):
 		return false
-	if not d.phase in ["packs", "draft", "ladder", "reward", "over", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
+	if not d.phase in ["intro", "packs", "draft", "ladder", "reward", "over", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
 		return false
 	for n in ["opened", "step"]:
 		if not d[n] is float or d[n] < 0:

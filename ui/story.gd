@@ -40,7 +40,7 @@ func show_phase() -> void:
 		"intro":
 			_tale("La caccia comincia", story.data().intro, "Apri le bustine", func():
 				story.begin()
-				show_phase(), "story_intro")
+				show_phase(), "story_intro", story.tries > 0)
 		"packs", "reward":
 			_show_pack()
 		"draft":
@@ -51,7 +51,7 @@ func show_phase() -> void:
 		"over":
 			_show_over()
 		"end":
-			_tale("Il tesoro", story.data().ending, "Fine", _show_end, "story_ending")
+			_tale("Il tesoro", story.data().ending, "Fine", _show_end, "story_ending", true)
 
 
 ## Tasto Indietro di Android.
@@ -140,7 +140,8 @@ static func _before(a: String, b: String) -> bool:
 
 # ---------------------------------------------------------------- racconto
 
-func _tale(title: String, lines: Array, last: String, then: Callable, music: String, at := 0) -> void:
+## "skip": si puo' saltare. La presentazione solo se e' gia' stata vista in una caccia di prima.
+func _tale(title: String, lines: Array, last: String, then: Callable, music: String, skip: bool, at := 0) -> void:
 	_new_page(title, music)
 	var l := _text(lines[at], int(Style.px(46, 54)), Rect2(260, 220, 1400, 560))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -152,8 +153,8 @@ func _tale(title: String, lines: Array, last: String, then: Callable, music: Str
 		if ends:
 			then.call()
 		else:
-			_tale(title, lines, last, then, music, at + 1), true)
-	if not ends:
+			_tale(title, lines, last, then, music, skip, at + 1), true)
+	if skip and not ends:
 		_button("Salta", Rect2(1640, 980, 220, 72), then)
 	_button("Menu", Rect2(60, 980, 220, 72), main.show_menu)
 
@@ -452,9 +453,9 @@ func _restart() -> void:
 		_again()
 
 
-## Una caccia nuova: altre bustine, altro mazzo. Il record resta.
+## Una caccia nuova, dalla presentazione: altre bustine, altro mazzo. Il record resta.
 func _again() -> void:
-	story.begin()
+	story.restart()
 	show_phase()
 
 

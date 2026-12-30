@@ -31,7 +31,7 @@ Chi chiama non sceglie una canzone, ma un **momento**: `Audio.music("battle")`. 
 | `victory`, `gameover` | Fine partita, una volta sola |
 | `story_...` | Storia: presentazione, scala, bustine, sfide 1-7, sfide 8-15, boss, boss finale, finale |
 
-Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). Contro i boss della Storia (`steady`) quella musica resta per tutto il duello.
+Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). Nella Storia quella musica resta per tutto il duello: la tensione qui sotto vale solo per la modalità libera e online.
 
 ### Quale canzone
 

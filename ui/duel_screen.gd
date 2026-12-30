@@ -122,7 +122,6 @@ var debug := false
 var story := false                 # sfida della Storia: "Pausa" al posto di "Abbandona", e a fine partita solo "Continua"
 var moves: Array = []              # Storia: risposte gia' date, per riprendere un duello lasciato a meta'
 var theme_song := "battle"         # musica normale di questo duello (vedi ui/playlist.gd)
-var steady := false                # boss della Storia: la loro musica non lascia il posto a "stai per vincere/perdere"
 var slips := 0.0                   # Storia: quanto si distrae l'avversario
 signal moved                       # Storia: c'e' una risposta nuova da salvare
 var seed_number := -1              # numero della partita: uguale numero, uguali mazzi mescolati
@@ -192,8 +191,9 @@ func _run_story(foe: AI) -> void:
 		_finish(duel.winner)
 
 
+## Nella Storia ogni sfida tiene la sua musica: niente "stai per vincere/perdere".
 func _pick_mood(now: String) -> void:
-	mood = theme_song if steady else Playlist.duel_group(duel.marker, int(duel.rules.goal), now, theme_song)
+	mood = theme_song if story else Playlist.duel_group(duel.marker, int(duel.rules.goal), now, theme_song)
 
 
 func _start_online() -> void:

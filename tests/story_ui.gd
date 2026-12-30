@@ -131,8 +131,12 @@ func _go() -> void:
 	await click("Storia")
 	await wait(0.4)
 	await shot("intro")
+	ok(find("Salta") == null, "la prima volta la presentazione non si salta")
 	await click("Avanti")
-	await click("Salta")
+	await wait(0.3)
+	await click("Avanti")
+	await wait(0.3)
+	await click("Apri le bustine")
 	ok(main.screen.story.phase == "packs", "bustine iniziali")
 	await wait(0.4)
 	await shot("bustina")
@@ -244,6 +248,11 @@ func _go() -> void:
 	var d = main.screen
 	ok(d.story and d.foe_name == Story.stages()[0].name and int(d.duel.rules.tokens) == 10, "duello della Storia")
 	await shot("duello")
+	for pos in [-2, 2]:
+		d.duel.marker = pos
+		d._pick_mood(d.theme_song)
+		ok(d.mood == "story_battle_a", "niente musica di tensione nella Storia (%d)" % pos)
+	d.duel.marker = 0
 	# La velocita' scelta resta anche nei duelli dopo e riaprendo il gioco
 	Settings.set_speed(1.0)
 	d._set_speed(1.0)
@@ -288,6 +297,11 @@ func _go() -> void:
 	ok(s.phase == "over", "la sconfitta chiude la caccia")
 	await shot("fine_caccia")
 	await click("Nuova caccia")
+	await wait(0.4)
+	await shot("intro_di_nuovo")
+	var reread := Story.new()
+	ok(reread.restore() and reread.phase == "intro" and reread.tries == 1, "si rilegge la presentazione, anche riaprendo il gioco")
+	await click("Salta")
 	s = main.screen.story
 	ok(s.phase == "packs" and s.deck.size() == 15 and s.tries == 2, "caccia nuova")
 	while not s.open_pack().is_empty():
@@ -350,6 +364,8 @@ func _go() -> void:
 	ok(main.screen.story.phase == "end", "storia finita")
 	await click("Ricomincia la storia")
 	await click("Ricomincia")
+	await wait(0.3)
+	await click("Salta")
 	await wait(0.3)
 	ok(main.screen.story.phase == "packs" and main.screen.story.best == 21, "da capo, col record")
 	main.screen.back()

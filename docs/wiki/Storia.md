@@ -16,7 +16,7 @@ flowchart LR
     D -- "vinta la 21" --> F["Finale"]
 ```
 
-La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `over`, `end`. `show_phase()` di `ui/story.gd` mostra la schermata giusta.
+La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `over`, `end`. `show_phase()` di `ui/story.gd` mostra la schermata giusta. Ogni caccia nuova riparte dalla presentazione (`restart()`), che dalla seconda volta si può saltare.
 
 - Il mazzo è sempre di **25 carte esatte**, scelte tra quelle possedute. `problem()` dice perché un mazzo non va bene. Si prepara nello stesso editor della modalità libera: `story_deck.gd` estende `deck_editor.gd` e cambia solo le regole, cioè `limit()` (copie possedute), `room()` (25 carte) e il salvataggio.
 - **Chi perde ricomincia da capo**: carte e sfide vinte si perdono, le bustine sono nuove. Resta il record (`best`) e il numero di cacce (`tries`). Una patta si rigioca.
