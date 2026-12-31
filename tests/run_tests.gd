@@ -410,12 +410,86 @@ func _purple_cards() -> void:
 	ok(copy.value(copy.sides[0].slots[0]) == 7, "CronJob visto dal client online")
 
 
+## Carte Nere: il colore, e il Mietitore.
+func _black() -> void:
+	# Con una Nera in campo nessun vantaggio, da nessun lato, e chi conta i colori non trova niente
+	var d := duel({"goal": 9})
+	var red := put(d, 0, 0, "08_RED", true)
+	var blue := put(d, 1, 0, "08_BLUE", true)
+	var judas := put(d, 0, 2, "23_BLUE", true)
+	ok(d.has_advantage(blue, red) and d.value(judas) == 15, "senza Nere i colori contano")
+	var reaper := put(d, 1, 1, "01_BLACK")
+	ok(d.has_advantage(blue, red), "una Nera coperta non conta")
+	reaper.face_up = true
+	ok(not d.has_advantage(blue, red) and d.value(judas) == 5, "Nera: niente vantaggi e niente colori da contare")
+	var white := put(d, 1, 2, "01_WHITE", true)
+	ok(not d.has_advantage(white, judas) and not d.has_advantage(white, reaper), "Nera: nemmeno le Bianche")
+	d.blue_supremacy = true
+	ok(d.compare(judas, white) == -1, "Nera: spegne anche la Supremazia alle Blu")
+	d.blue_supremacy = false
+	put(d, 0, 1, "32_BLUE", true)
+	ok(not d.has_advantage(blue, red), "Vaelor non annulla la regola del colore")
+	d.sides[1].slots[1] = null
+	ok(d.has_advantage(blue, red), "tolta la Nera tornano i vantaggi")
+	var back := DB.code_to_deck(DB.deck_to_code("Nero", ["01_BLACK", "01_BLUE", "01_BLUE"]))
+	ok(back.get("deck", []).count("01_BLACK") == 1 and back.deck.count("01_BLUE") == 2, "codice: Nera e Blu non si confondono %s" % [back])
+	ok(DB.over_limit(["01_BLACK", "01_BLACK"]) != "", "una sola copia per ogni Nera")
+	# Rivelazione: tutte le altre fuori dalla partita, poi puo' eliminare solo se' stesso
+	for p in 2:
+		d = duel({"goal": 9})
+		var who := Fixed.new()
+		d.agents[p] = who
+		reaper = put(d, p, 1, "01_BLACK")
+		var mine := put(d, p, 0, "01_RED", true)
+		var foe := put(d, 1 - p, 1, "19_BLUE")
+		var shield := put(d, 1 - p, 2, "01_VOID")
+		await d._reveal_phase()
+		ok(mine in d.sides[p].removed and foe in d.sides[1 - p].removed and shield in d.sides[1 - p].removed and d.field() == [reaper], "Mietitore: elimina tutte le altre")
+		ok(who.asked.size() == 1 and who.asked[0].size() == 2 and d.marker == 0, "Mietitore: scelte %s" % [who.asked])
+	# Turni dopo: -3 all'inizio, e una propria carta per un passo. Le Vuoto no.
+	for k in 3:
+		d = duel({"goal": 9})
+		var who := Fixed.new()
+		who.k = k
+		d.agents[0] = who
+		reaper = put(d, 0, 0, "01_BLACK", true)
+		put(d, 0, 1, "01_VOID")
+		var gift := put(d, 0, 2, "01_RED")
+		await d._reveal_phase()
+		ok(who.asked.size() == 1 and who.asked[0].size() == 3, "Mietitore: niente Vuoto tra le scelte %s" % [who.asked])
+		ok(d.marker == (0 if k == 0 else 1), "Mietitore: passo %d con la scelta %d" % [d.marker, k])
+		ok((reaper in d.sides[0].removed) == (k == 1) and (gift in d.sides[0].removed) == (k == 2), "Mietitore: eliminata la carta scelta %d" % k)
+	d = duel({"goal": 9})
+	reaper = put(d, 0, 0, "01_BLACK", true)
+	for want in [12, 9, 6, 3]:
+		await Effects.wear_out(d)
+		ok(d.value(reaper) == want, "Mietitore: vale %d invece di %d" % [d.value(reaper), want])
+	await Effects.wear_out(d)
+	ok(reaper in d.sides[0].removed and d.slot_free(0, 0), "Mietitore: a 0 esce dalla partita")
+	# Vince la partita se il passo basta, e l'IA lo sa
+	d = duel({"goal": 3})
+	d.marker = -2
+	put(d, 1, 0, "01_BLACK", true)
+	put(d, 1, 2, "01_RED", true)
+	await d._reveal_phase()
+	ok(d.winner == 1, "Mietitore: l'IA chiude la partita")
+	# Vaelor di fronte: niente passo e niente calo
+	d = duel({"goal": 9})
+	reaper = put(d, 0, 0, "01_BLACK", true)
+	put(d, 1, 0, "32_BLUE", true)
+	put(d, 0, 1, "01_RED", true)
+	await d._reveal_phase()
+	await Effects.wear_out(d)
+	ok(d.marker == 0 and reaper.bonus == 0, "Vaelor annulla il Mietitore")
+
+
 func _run() -> void:
 	await _run_tools()
 	await _expansion()
 	await _master_k()
 	await _purple()
 	await _purple_cards()
+	await _black()
 	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori

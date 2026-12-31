@@ -10,7 +10,7 @@
 | **Token** | La moneta per giocare le carte. *Disponibili* (`avail`) o *spesi* (`spent`) |
 | **Carta Vuoto** | Scudo gratuito: se perde, il segnalino non si muove |
 | **Valore** | La forza nello scontro |
-| **Vantaggio** | Blu batte Rosso, Rosso batte Verde, Verde batte Blu, Bianco batte tutti. Il Viola (`PURPLE`) resta fuori: non dà e non subisce vantaggi |
+| **Vantaggio** | Blu batte Rosso, Rosso batte Verde, Verde batte Blu, Bianco batte tutti. Il Viola (`PURPLE`) resta fuori: non dà e non subisce vantaggi. Con un Nero (`BLACK`) in campo non ne ha nessuno |
 | **Supremazia** | Vince a prescindere dal Valore |
 | **Vendetta** | Chi la batte viene sconfitto con lei |
 | **Effimera** | Quando lascia il campo esce dalla partita invece di andare negli scarti |

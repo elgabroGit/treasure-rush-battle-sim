@@ -71,6 +71,7 @@ Da ricordare:
 - Blu batte Rosso, Rosso batte Verde, Verde batte Blu, Bianco batte tutti:
   chi ha il vantaggio aggiunge il proprio costo al Valore.
   Il Viola resta fuori: non dà e non subisce vantaggi.
+  Con una carta Nera in campo i vantaggi spariscono per tutti.
 - Le Carte Vuoto sono scudi: perdono, ma la sfera non si muove.
 - Recuperi tutti i Token se arrivi a zero esatto, o se passi un turno
   senza spenderne.
@@ -95,7 +96,7 @@ Nell'Editor mazzi vedi al centro le carte del mazzo: + e - cambiano le copie.
 - "Aggiungi carte" apre l'elenco completo: un clic sceglie la carta, due clic la aggiungono.
 - Tieni premuta una carta, o clicca quella a sinistra, per vederla in grande.
 - "Mazzi" apre la lista dei tuoi mazzi. "Altro": statistiche, duplica, copia codice, elimina.
-Massimo 3 copie per carta, una sola per le Bianche; per giocare online servono da 25 a 60 carte.
+Massimo 3 copie per carta, una sola per Bianche e Nere; per giocare online servono da 25 a 60 carte.
 Ci sono 15 mazzi pronti: Goblin, Pinzimonio, Draghi, Lupi e altri.
 I mazzi di base non cambiano mai: se ne modifichi uno, diventa una tua copia.
 - Per passare un mazzo: "Copia codice" e incollalo in chat.

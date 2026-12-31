@@ -11,13 +11,13 @@ code = (ROOT / 'core/effects.gd').read_text(encoding='utf-8')
 uses, consts = {}, dict(re.findall(r'^const (\w+) := "(\d\d_[A-Z]+)"', code, re.M))
 for part in re.split(r'^static func ', code, flags=re.M)[1:]:
     name = re.match(r'\w+', part).group()
-    for cid in re.findall(r'"(\d\d_(?:BLUE|RED|GREEN|WHITE|PURPLE))"', part):
+    for cid in re.findall(r'"(\d\d_(?:BLUE|RED|GREEN|WHITE|PURPLE|BLACK))"', part):
         uses.setdefault(cid, []).append(name)
 # Vaelor sta in una costante, usata da Duel.silenced.
 for cid in consts.values():
     uses.setdefault(cid, []).append('silenced')
 
-NAMES = [('BLUE', 'Blu'), ('RED', 'Rosse'), ('GREEN', 'Verdi'), ('WHITE', 'Bianche'), ('PURPLE', 'Viola')]
+NAMES = [('BLUE', 'Blu'), ('RED', 'Rosse'), ('GREEN', 'Verdi'), ('WHITE', 'Bianche'), ('PURPLE', 'Viola'), ('BLACK', 'Nere')]
 out = ['# Catalogo delle carte', '',
     'Pagina creata da [tools/make_wiki_cards.py](../../tools/make_wiki_cards.py): non modificarla a mano.', '',
     'L\'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.gd) compare la carta (vedi [Gli effetti](Effetti.md)). '

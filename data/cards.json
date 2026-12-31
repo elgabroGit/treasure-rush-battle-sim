@@ -1260,6 +1260,16 @@
   "keywords": [],
   "rarita": "Non Comune"
  },
+ "01_BLACK": {
+  "nome": "Mietitore",
+  "colore": "BLACK",
+  "costo": 15,
+  "valore": 15,
+  "effetto": "Elimina tutte le carte in campo. Ogni turno, puoi eliminare una carta dal tuo lato del campo per fare avanzare di uno il segnalino. Perde 3 valore ogni turno. A 0, rimuovi Mietitore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Segreta"
+ },
  "01_VOID": {
   "nome": "Carta Vuoto",
   "colore": "VOID",

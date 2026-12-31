@@ -3,7 +3,7 @@ extends Control
 
 const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
-const COLOURS := [["BLUE", "Blu"], ["RED", "Rosso"], ["GREEN", "Verde"], ["WHITE", "Bianco"], ["PURPLE", "Viola"]]
+const COLOURS := [["BLUE", "Blu"], ["RED", "Rosso"], ["GREEN", "Verde"], ["WHITE", "Bianco"], ["PURPLE", "Viola"], ["BLACK", "Nero"]]
 const LAST := 10            # l'ultima colonna raccoglie i costi da 10 in su
 const DIM := Color(0.87, 0.91, 1.0, 0.7)
 const BAR_Y := 98.0
@@ -67,7 +67,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, BAR_Y, size.x, 12), Color(1, 1, 1, 0.08))
 	var x := 0.0
 	var at := 0.0
-	var shown := COLOURS.filter(func(c): return c[0] != "PURPLE" or colours.has("PURPLE"))
+	var shown := COLOURS.filter(func(c): return not c[0] in ["PURPLE", "BLACK"] or colours.has(c[0]))
 	for c in shown:
 		var n: int = colours.get(c[0], 0)
 		if n > 0:
@@ -101,7 +101,7 @@ func _get_tooltip(at: Vector2) -> String:
 		var i := clampi(int(at.x / (size.x / (LAST + 1))), 0, LAST)
 		return "%d carte con costo %s" % [curve[i], str(i) if i < LAST else "%d o piu'" % LAST]
 	if at.y > BAR_Y - 6 and at.y < BAR_Y + 40:
-		return "\n".join(COLOURS.filter(func(c): return c[0] != "PURPLE" or colours.has("PURPLE")).map(func(c): return "%s: %d carte (%d%%)" % [c[1], colours.get(c[0], 0), roundi(100.0 * colours.get(c[0], 0) / total)]))
+		return "\n".join(COLOURS.filter(func(c): return not c[0] in ["PURPLE", "BLACK"] or colours.has(c[0])).map(func(c): return "%s: %d carte (%d%%)" % [c[1], colours.get(c[0], 0), roundi(100.0 * colours.get(c[0], 0) / total)]))
 	return ""
 
 

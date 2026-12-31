@@ -72,6 +72,8 @@ func fill() -> void:
 		l.text = part[1]
 		if part[0] == "Colori" and DB.has_colour("PURPLE"):
 			l.text += "\nIl [color=#c044ff]Viola[/color] resta fuori da questo giro: non dà e non subisce vantaggi, nemmeno contro il Bianco, e non cambia mai colore."
+		if part[0] == "Colori" and DB.has_colour("BLACK"):
+			l.text += "\nCon una carta [color=#8a879c]Nera[/color] in campo i colori non contano più: [b]nessuna carta[/b] ha vantaggi o svantaggi."
 		text.add_child(l)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)

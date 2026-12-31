@@ -6,7 +6,7 @@ const PINK := Color("ff409e")
 const GOLD := Color("ffc64d")
 const VOID := Color("b79bff")
 const INK := Color(0.03, 0.035, 0.09, 0.88)
-const BY_COLOUR := {"BLUE": Color("2fa8ff"), "RED": Color("ff5a2e"), "GREEN": Color("3be05a"), "WHITE": Color("fff3c4"), "PURPLE": Color("c044ff"), "VOID": VOID}
+const BY_COLOUR := {"BLUE": Color("2fa8ff"), "RED": Color("ff5a2e"), "GREEN": Color("3be05a"), "WHITE": Color("fff3c4"), "PURPLE": Color("c044ff"), "BLACK": Color("8a879c"), "VOID": VOID}
 
 const TITLE_FONT := preload("res://assets/fonts/MetalMania-Regular.ttf")
 const TEXT_FONT := preload("res://assets/fonts/ChakraPetch-Medium.ttf")

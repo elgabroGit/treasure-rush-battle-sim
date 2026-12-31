@@ -18,7 +18,7 @@ const FIRST_TOKENS := 10              # poi uno in piu' a ogni sfida: 30 alla ve
 ## Valori normali. Il pannello amministratore (ui/admin.gd) puo' cambiarli: vedi "tuning" piu' sotto.
 ## Ogni bustina: tre Comuni, una Non Comune e una carta a sorpresa.
 const SURPRISE := {"Comune": 0, "Non Comune": 73, "Rara": 25, "Segreta": 2}   # su 100
-const SECRET_FROM := 11               # sfide vinte prima di trovare le Bianche: cosi' escono solo per le ultime 10 sfide
+const SECRET_FROM := 11               # sfide vinte prima di trovare le Segrete (Bianche e Nere): cosi' escono solo per le ultime 10 sfide
 const WEIGHT := 10                    # peso di una carta normale
 const DOUBLE := 20                    # le "Comune (2)" esistono in doppia copia: escono il doppio delle altre Comuni
 const STRONG := 60                    # le carte piu' forti nelle simulazioni escono un po' meno: 60%
@@ -74,7 +74,7 @@ const PHASE_NUMBERS := [
 	["Comune", "Comune", 0, 1000, {}],
 	["Non Comune", "Non Comune", 0, 1000, {}],
 	["Rara", "Rara", 0, 1000, {}],
-	["Segreta", "Segreta (le Bianche)", 0, 1000, {}],
+	["Segreta", "Segreta (Bianche e Nere)", 0, 1000, {}],
 ]
 
 ## Solo cio' che e' diverso dal normale: {"stages": {"0": {"goal": 5, "deck": [...]}}, "phases": {"0": {"Rara": 40}},

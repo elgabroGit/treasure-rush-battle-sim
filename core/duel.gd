@@ -98,6 +98,7 @@ func play_turn() -> void:
 	turn += 1
 	_begin_turn()
 	await emit("turn", {"turn": turn})
+	await Effects.wear_out(self)
 	for p in turn_order():
 		await _draw_phase(p)
 		if over():
@@ -251,6 +252,8 @@ func _reveal_phase() -> void:
 				fresh.append(c)
 	await emit("reveal")
 	await trigger_reveals(fresh)
+	if not over():
+		await Effects.every_turn(self)
 
 
 func trigger_reveals(fresh: Array) -> void:
@@ -348,7 +351,7 @@ func has_advantage(a: Card, b: Card) -> bool:
 	var cb := colour(b)
 	if ca == "VOID" or cb == "VOID" or ca == cb:
 		return false
-	if "PURPLE" in [ca, cb]:  # le Viola non danno e non subiscono vantaggi, nemmeno con le Bianche
+	if "PURPLE" in [ca, cb] or "BLACK" in [ca, cb]:  # le Viola non danno e non subiscono vantaggi, nemmeno con le Bianche; le Nere li tolgono a tutti
 		return false
 	if Effects.shielded(self, b):
 		return false

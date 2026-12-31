@@ -8,7 +8,7 @@ const Card := preload("res://core/card.gd")
 const VAELOR := "32_BLUE"
 const MOVERS := ["05_BLUE", "06_BLUE", "17_RED", "18_GREEN"]
 const ON_REVEAL := ["05_BLUE", "18_GREEN", "17_RED", "06_BLUE", "09_BLUE", "18_BLUE", "20_BLUE", "26_BLUE", "36_BLUE", "37_BLUE",
-	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN", "37_GREEN"]
+	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN", "37_GREEN", "01_BLACK"]
 const PERMS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
 
@@ -95,10 +95,13 @@ static func _butcher(d, p: int, c: Card, most: int) -> int:
 # ---------------------------------------------------------------- effetti continui
 
 static func colour(d, c: Card) -> String:
-	if c.data.colore == "PURPLE":  # le Viola non cambiano mai colore
-		return "PURPLE"
+	if c.data.colore in ["PURPLE", "BLACK"]:  # le Viola non cambiano mai colore
+		return c.data.colore
 	var p: int = d.side_of(c)
 	if p >= 0:
+		# Con una Nera in campo e' come se tutte fossero Viola. E' una regola del colore: Vaelor non la annulla.
+		if d.field().any(func(x): return x.data.colore == "BLACK" and not x.voidlike()):
+			return "PURPLE"
 		for f in d.field(p):
 			if id_of(f) == "36_RED" and d.active(f):
 				return "WHITE"
@@ -331,6 +334,58 @@ static func on_reveal(d, p: int, c: Card) -> void:
 			s.half_cost = true
 		"37_GREEN":  # Master K: scarta se' stesso e una carta avversaria, non quella di fronte
 			await _master_k(d, p, c)
+		"01_BLACK":  # Mietitore: tutte le altre carte escono dalla partita
+			for q in 2:
+				for x in d.sides[q].slots.duplicate():
+					if x != null and x != c:
+						d.leave_field(x, true)
+
+
+## Effetti che si ripetono a ogni turno, dopo le rivelazioni e prima degli scontri.
+static func every_turn(d) -> void:
+	for p in d.turn_order():
+		for c in d.field(p):
+			if d.where(c).is_empty() or id_of(c) != "01_BLACK" or not d.active(c):
+				continue
+			await _reap(d, p, c)
+			if d.over():
+				return
+
+
+## Mietitore: elimina una propria carta (anche se' stesso, non le Vuoto) per far avanzare il segnalino.
+static func _reap(d, p: int, c: Card) -> void:
+	var mine: Array = d.field(p).filter(func(x): return not x.voidlike())
+	var options: Array = [{"label": "Nessuna", "score": d.forecast(p)}]
+	var wins: bool = (d.marker if p == 0 else -d.marker) + d.step_value() >= int(d.rules.goal)
+	for x in mine:
+		var i: int = d.where(x)[1]
+		d.sides[p].slots[i] = null
+		# Il passo vale 1, ma una carta che resta serve anche nei turni dopo.
+		options.append({"label": "Slot %d tuo (%s)" % [_slot_number(p, i), x.data.nome],
+			"score": 100.0 if wins else d.forecast(p) + 1.0 - (0.3 if x != c else 0.1 * _own_value(c))})
+		d.sides[p].slots[i] = x
+	var k: int = await _ask(d, p, c, "Mietitore: quale tua carta elimini per far avanzare la sfera?", options)
+	if k > 0 and not d.over():
+		d.leave_field(mine[k - 1], true)
+		await d.emit("state")
+		await d.move_marker(p, 1)
+
+
+## Inizio del turno: il Mietitore gia' in campo perde 3 Valore, e a 0 esce dalla partita.
+static func wear_out(d) -> void:
+	for c in d.field():
+		if id_of(c) != "01_BLACK" or not d.active(c):
+			continue
+		c.bonus -= 3
+		if _own_value(c) <= 0:
+			await d.emit("choice", {"p": d.side_of(c), "card": c, "label": "il suo Valore arriva a 0, esce dalla partita"})
+			d.leave_field(c, true)
+		await d.emit("state")
+
+
+## Valore proprio, senza l'aiuto delle altre carte.
+static func _own_value(c: Card) -> int:
+	return (c.copied_value if c.copied_id != "" else int(c.data.valore)) + c.bonus
 
 
 ## Prima si sceglie quale lato riordinare (o nessuno), poi l'ordine.

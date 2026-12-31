@@ -32,10 +32,10 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 |---|---|
 | Non Comune | 73% |
 | Rara | 25% |
-| Segreta (le Bianche) | 2%, solo dopo 11 vittorie |
+| Segreta (Bianche e Nere) | 2%, solo dopo 11 vittorie |
 
 - Le carte dell'ultima bustina hanno il bordo dorato e la linguetta "NEW" nell'editor (`fresh` nel salvataggio), fino alla vittoria dopo. L'editor si apre sulla linguetta "NEW": le carte trovate dalle ultime alle prime (`found`).
-- **Le Bianche escono solo per le ultime 10 sfide** (`SECRET_FROM`). Prima, al loro posto, arriva una Non Comune.
+- **Bianche e Nere escono solo per le ultime 10 sfide** (`SECRET_FROM`). Prima, al loro posto, arriva una Non Comune.
 - A parità di rarità ogni carta ha la stessa probabilità, con due eccezioni: le "Comune (2)" valgono doppio, perché esistono in doppia copia, e le 12 carte più forti nelle simulazioni (`STRONG_CARDS`) escono il 40% in meno.
 - Non escono carte di cui si hanno già tutte le copie giocabili.
 - Rodolfo e le Carte Vuoto non si trovano.

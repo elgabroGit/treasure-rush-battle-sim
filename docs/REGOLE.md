@@ -15,7 +15,7 @@ Dove le fonti tacciono o si contraddicono, qui c'è la scelta fatta.
 La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri: Token diversi per i due giocatori, passi per scontro vinto, carte in mano, Carte Vuoto, limite di turni, numero della partita.
 
 ## Scelte fisse
-- Mazzo: massimo 3 copie per carta, 1 per ogni Bianca. Online da 25 a 60 carte.
+- Mazzo: massimo 3 copie per carta, 1 per ogni Bianca o Nera. Online da 25 a 60 carte.
 - Chi vince uno scontro porta il segnalino verso la propria vittoria.
 - Si pesca fino a 6 carte, con quante Carte Vuoto si vuole. Le Vuoto usate sono perse per la partita.
 - Chi posiziona per primo si alterna ogni turno. Il costo si paga al posizionamento; il totale speso dall'avversario si vede alla rivelazione.
@@ -23,6 +23,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - Una Vuoto che ha combattuto viene rimossa sempre, anche se vince o pareggia.
 - Il Bianco ha vantaggio su tutti i colori, non vince in automatico. Le Vuoto non hanno colore.
 - Viola: non dà e non subisce vantaggi, nemmeno con le Bianche. Non cambia mai colore, salvo un effetto che nomini proprio le Viola. Gli altri effetti sul Valore valgono normalmente. Fino a 3 copie per carta.
+- Nero: finché una Nera scoperta è in campo, da qualsiasi lato, tutte le carte contano come Viola. Nessun vantaggio, e chi conta le carte di un colore non ne trova. È una regola del colore, non un effetto: Vaelor non la annulla.
 - Ordine di rivelazione: copie (Bastardo), spostamenti (Formicidae, Delfino, Fisk, Canguro), poi il resto. L'annullamento di Vaelor vale sempre, ma non ferma gli spostamenti già avvenuti.
 - "In campo" vale per entrambi i lati, "dal tuo lato" solo per il proprio.
 - Se una carta passa di lato combatte per il nuovo lato, ma torna negli scarti del proprietario.
@@ -48,6 +49,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Cuoco di Atelassyan**: vale per tutto il suo lato, non per sé. Due Cuochi si aiutano a vicenda.
 - **CronJob .EXE**: conta il numero del turno della partita (2, 4, 6...).
 - **Bughunter .exe**: Supremazia a tutte le carte del suo lato che costano più di quanto valgono, lui compreso, ma non alle Carte Vuoto. Contano Costo e Valore stampati, non bonus e sconti. Vaelor lo annulla. Kida, che inverte l'esito, con la Supremazia perde.
+- **Mietitore**: alla rivelazione tutte le altre carte in campo escono dalla partita, Vuoto comprese. Ogni turno, dopo le rivelazioni e prima degli scontri (anche in quello in cui entra), può eliminare una propria carta non Vuoto, anche sé stesso: esce dalla partita e il segnalino avanza di un passo. Lo slot resta scoperto. Perde 3 Valore all'inizio di ogni turno dopo il primo: 15, 12, 9, 6, 3, poi esce dalla partita. Contano solo il suo Valore e le sue perdite, non i bonus delle altre carte. Con Vaelor di fronte non elimina e non perde Valore.
 - **Ad Block .exe**: se vince il proprio scontro, nel turno dopo l'avversario non può usare gli slot rimasti liberi. Le carte già in campo restano. Vale anche se batte una Carta Vuoto. Conta come carta ".EXE". Dopo aver vinto lo scontro esce dalla partita a fine turno (dalla 2.9.1), e il Blocco resta. Se non ha una carta di fronte non c'è scontro: niente Blocco, e rimane in campo. Vaelor lo annulla.
 - **Don Sbrocco**: Vendetta a tutte le carte del suo lato, lui compreso, ma non alle Carte Vuoto. Non funziona contro chi vince per Supremazia.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.

@@ -113,6 +113,8 @@ func _tabs() -> Array:
 	var out := [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]
 	if DB.has_colour("PURPLE"):
 		out.append(["Viola", "PURPLE"])
+	if DB.has_colour("BLACK"):
+		out.append(["Nere", "BLACK"])
 	return out
 
 

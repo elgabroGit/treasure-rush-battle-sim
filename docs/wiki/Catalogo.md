@@ -151,6 +151,12 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `06_PURPLE` | CronJob .EXE | 4 | 3 | Nei turni pari questa carta ha +4 Valore. | `value` |
 | `07_PURPLE` | Bughunter .exe | 8 | 2 | Tutte le tue carte il cui Costo supera il Valore almeno un punto guadagnano [Supremazia] finché questa carta è in campo. | `supremacy` |
 
+## Nere (1)
+
+| Codice | Nome | Costo | Valore | Testo | Dove agisce |
+|---|---|---|---|---|---|
+| `01_BLACK` | Mietitore | 15 | 15 | Elimina tutte le carte in campo. Ogni turno, puoi eliminare una carta dal tuo lato del campo per fare avanzare di uno il segnalino. Perde 3 valore ogni turno. A 0, rimuovi Mietitore. | `on_reveal`, `every_turn`, `wear_out` |
+
 ## Carte Vuoto
 
 Otto illustrazioni diverse, da `01_VOID` a `08_VOID`, con le stesse regole: costo 0, Valore 0, fanno da scudo.
