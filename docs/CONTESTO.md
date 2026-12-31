@@ -54,6 +54,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Le carte nuove arrivano in `expansions/` (immagini, `.json`, regole in `.md`), una cartella per espansione. Le specifiche sono in `expansions/LEGGIMI.md`, ancora in rifinitura. Il contenuto resta fuori da git, perché il repository è pubblico.
 - Prima espansione (2.8): Commodoro Pomodoro `37_BLUE`, Ad Block .exe `37_RED`, Don Sbrocco `04_WHITE`. Interpretazioni in `docs/REGOLE.md`.
 - Dalla 2.9 Master K `37_GREEN` e le regole del colore **Viola** (`PURPLE`, `P` nei codici dei mazzi): fuori dai vantaggi, non cambia mai colore. Carte Viola non ce ne sono ancora: linguetta e testo in "Come si gioca" compaiono da soli con la prima.
+- Ad Block .exe è Effimera dalla 2.9 (scelta dell'utente: era troppo forte).
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
 - Dopo un tema di battaglia non parte mai la sua variante. Musica di tensione ("stai per vincere/perdere") sotto il 35% dei passi rimanenti; quando scatta resta finché non scatta l'altra. All'utente piacciono molto e vuole sentirle spesso.

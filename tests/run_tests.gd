@@ -165,7 +165,9 @@ func _expansion() -> void:
 		d = duel({"goal": 9})
 		put(d, 0, 0, "37_RED").fixed_value = 50 if wins else 0
 		put(d, 1, 0, "01_RED").fixed_value = 20
+		var ad: Card = d.sides[0].slots[0]
 		await battle(d)
+		ok(d.sides[0].slots[0] == ad if wins else ad in d.sides[0].removed, "Ad Block Effimera: se vince resta, se perde esce dalla partita")
 		d._begin_turn()
 		ok(d.blocked == ([[1, 0], [1, 1], [1, 2]] if wins else []) and d.slot_free(0, 1), "Ad Block, vince %s: %s" % [wins, d.blocked])
 		d._begin_turn()

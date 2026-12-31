@@ -752,7 +752,9 @@
   "valore": 8,
   "effetto": "Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco].",
   "note": "",
-  "keywords": [],
+  "keywords": [
+   "Effimera"
+  ],
   "rarita": "Rara"
  },
  "01_GREEN": {
