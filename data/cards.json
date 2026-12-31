@@ -1278,7 +1278,7 @@
   "effetto": "L'avversario consuma tutti i suoi Token rimanenti meno uno. Questa carta ottiene valore pari a quel consumo.",
   "note": "",
   "keywords": [],
-  "rarita": "Comune"
+  "rarita": "Segreta"
  },
  "03_BLACK": {
   "nome": "Zjerdonich",
@@ -1288,7 +1288,7 @@
   "effetto": "Questa carta perde 1 Valore per ogni carta sconfitta in campo.",
   "note": "Si intende ogni carta dal tuo lato e dal lato avversario, qualsiasi colore, vuoto comprese!",
   "keywords": [],
-  "rarita": "Comune"
+  "rarita": "Segreta"
  },
  "04_BLACK": {
   "nome": "Snatcher",
@@ -1298,7 +1298,7 @@
   "effetto": "Annulla un qualsiasi combattimento prima che si svolga. Puoi eliminare la tua carta che doveva combattere. Ripete ogni turno.",
   "note": "Questo effetto vale anche su se stessi. Elimina solo una tua carta, se serve, ma il segnalino non avanza. Questo effetto si ripete ogni turno",
   "keywords": [],
-  "rarita": "Comune"
+  "rarita": "Segreta"
  },
  "05_BLACK": {
   "nome": "Vakoou",
@@ -1308,7 +1308,7 @@
   "effetto": "Annulla tutti gli effetti in campo, eccetto questa carta.",
   "note": "",
   "keywords": [],
-  "rarita": "Comune"
+  "rarita": "Segreta"
  },
  "01_VOID": {
   "nome": "Carta Vuoto",

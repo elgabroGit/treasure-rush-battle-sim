@@ -184,10 +184,8 @@ static func normal_chance(id: String) -> int:
 
 # ---------------------------------------------------------------- bustine
 
-## Rarita' come contano nelle bustine: le due "Comune" stanno insieme, e le Nere sono sempre Segrete.
+## Rarita' come contano nelle bustine: le due "Comune" stanno insieme.
 static func rarity(id: String) -> String:
-	if DB.cards()[id].colore == "BLACK":
-		return "Segreta"
 	var r: String = DB.cards()[id].rarita
 	return "Comune" if r.begins_with("Comune") else r
 

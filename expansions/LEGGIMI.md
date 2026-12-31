@@ -62,7 +62,7 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 | `effetto` | Il testo della carta. Se non ha effetto, la frase di colore |
 | `note` | Chiarimenti sull'effetto. **Si leggono nel gioco**, sotto la carta ingrandita. Può restare vuoto: `""` |
 | `keywords` | Nessuna, una o più tra: `"Adiacente"`, `"Blocco"`, `"Effimera"`, `"Supremazia"`, `"Vendetta"`. Una parola chiave nuova va spiegata in `regole.md` |
-| `rarita` | `"Comune"`, `"Comune (2)"`, `"Non Comune"`, `"Rara"` o `"Segreta"`. `"Comune (2)"` esce il doppio nelle bustine della Storia. `"Segreta"` finora è solo delle Bianche e del Mietitore; nella Storia tutte le Nere escono come Segrete |
+| `rarita` | `"Comune"`, `"Comune (2)"`, `"Non Comune"`, `"Rara"` o `"Segreta"`. `"Comune (2)"` esce il doppio nelle bustine della Storia. `"Segreta"` finora è solo di Bianche e Nere, che nella Storia escono solo per le ultime 10 sfide |
 
 Salva il file in UTF-8, così le lettere accentate restano giuste. Dopo l'ultima carta e dopo l'ultimo campo non va la virgola.
 

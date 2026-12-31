@@ -36,7 +36,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.13), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.13.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -56,7 +56,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Prima espansione (2.8): Commodoro Pomodoro `37_BLUE`, Ad Block .exe `37_RED`, Don Sbrocco `04_WHITE`. Interpretazioni in `docs/REGOLE.md`.
 - Dalla 2.9 Master K `37_GREEN` e le regole del colore **Viola** (`PURPLE`, `P` nei codici dei mazzi): fuori dai vantaggi, non cambia mai colore. La prima è Pinzimonio Edulcorato `01_PURPLE` (2.9.2), che conta come Pinzimonio. Dalla 2.10 altre cinque, da `02_PURPLE` a `06_PURPLE`. Dalla 2.11 Bughunter .exe `07_PURPLE`. Lupa Effimera conta come "Lupo" e Adgjar costa 11 (scelte dell'utente, 2.10.1).
 - Dalla 2.12 il colore **Nero** (`BLACK`, `K` nei codici dei mazzi): finché è in campo tutte le carte contano come Viola. Una copia per carta, e nella Storia esce solo per le ultime 10 sfide, come le Bianche. La prima è il Mietitore `01_BLACK`: elimina fuori dalla partita, il sacrificio è prima degli scontri e può colpire anche sé stesso ma non le Vuoto (scelte dell'utente).
-- Dalla 2.13 altre quattro Nere, da `02_BLACK` a `05_BLACK`. Nei dati sono "Comune", ma nella Storia escono come il Mietitore, solo per le ultime 10 sfide. Interpretazioni in `docs/REGOLE.md`, **da confermare con l'utente**: Compagna di morte fa spendere i Token (non perderli), Vakoou annulla anche Vaelor, Snatcher non ferma gli attacchi su slot vuoto.
+- Dalla 2.13 altre quattro Nere, da `02_BLACK` a `05_BLACK`. Tutte le Nere sono Segrete (scelta dell'utente, 2.13.1). Interpretazioni in `docs/REGOLE.md`, **da confermare con l'utente**: Compagna di morte fa spendere i Token (non perderli), Vakoou annulla anche Vaelor, Snatcher non ferma gli attacchi su slot vuoto.
 - Ad Block .exe è Effimera ed esce dalla partita dopo aver vinto lo scontro, dalla 2.9.1 (scelta dell'utente: era troppo forte).
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
