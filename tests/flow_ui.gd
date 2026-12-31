@@ -57,6 +57,7 @@ func _initialize() -> void:
 		s.set_view(k[2])
 		s._refresh()
 		await create_timer(0.7).timeout
+		ok(s.turn_label.text == "TURNO %d" % k[0] and s.turn_label.is_visible_in_tree(), "numero del turno sul tavolo: " + s.turn_label.text)
 		var what := "turno %d%s%s" % [k[0], ", ospite" if k[1] else "", ", 3D" if k[2] else ""]
 		ok(s.flow.way == k[3] and is_equal_approx(s.flow._dir, k[3]), "frecce: " + what)
 		ok(s.flow.order()[0] == (0 if k[3] > 0 else 2), "ordine: " + what)

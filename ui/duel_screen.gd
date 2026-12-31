@@ -80,6 +80,7 @@ var modal := PanelContainer.new()
 var modal_y := 730.0      # dove sta la finestra delle scelte, se ci entra
 var prompt := Style.label("", 22, GOLD)
 var step_label := Style.label("", 20, Style.PINK)
+var turn_label := Style.label("", int(Style.px(22, 30)), GOLD)   # sul tavolo, sopra VINCI TU
 var pass_btn := Button.new()
 var speed_btn := Button.new()
 var log_box := RichTextLabel.new()
@@ -316,6 +317,9 @@ func _static_ui() -> void:
 	step_label.size = Vector2(130, 26)
 	step_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(step_label)
+	turn_label.size = Vector2(170, Style.px(30, 40))
+	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stage.add_child(turn_label)
 	for p in 2:
 		for i in 3:
 			_make_slot(p, i)
@@ -576,6 +580,7 @@ func _arrange_view() -> void:
 	for l in ends:
 		l.position.y = lay.track - 13
 	step_label.position = Vector2(MID + 425.0, lay.track + 14)
+	turn_label.position = Vector2(MID + 405.0, lay.track - Style.px(46, 58))
 	flow.place([MID - SLOT_GAP, MID, MID + SLOT_GAP], lay.row, lay.track)
 	for p in 2:
 		token_bars[p].position = Vector2(lay.bar.x, lay.row[p] + lay.bar.y)
@@ -1477,6 +1482,7 @@ func _tint(card) -> Color:
 
 ## Allinea lo schermo allo stato del duello. Le carte restano gli stessi nodi e si spostano da sole.
 func _refresh() -> void:
+	turn_label.text = "TURNO %d" % duel.turn if duel.turn > 0 else ""
 	flow.aim(_way())
 	var seen := {}
 	for p in 2:

@@ -28,6 +28,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **15 mazzi di base** (dalla 1.9): i 4 iniziali più 11 a tema, senza Bianche né Rodolfo. Provati col simulatore: Draghi e Trucchi i più forti, Piccola Peste ed .EXE i più deboli.
 - **Storia** (dalla 2.0): 15 carte di partenza, 5 bustine da cui sceglierne 10, poi 21 sfide (15 avversari e 6 boss) con una bustina a ogni vittoria. Token da 10 a 30 per entrambi, passi da 3 a 10, passo che cresce sempre più in fretta. Dalla 2.1 **chi perde ricomincia da capo** con bustine e mazzo nuovi (scelta dell'utente); resta il record. Le Bianche escono dalle bustine solo per le ultime 10 sfide e le carte più forti un po' meno (scelta dell'utente, 2.2). Il mazzo si prepara nello stesso editor della modalità libera (`ui/story_deck.gd`), con le carte non trovate oscurate e "NEW" su quelle dell'ultima bustina; si apre sulla linguetta "NEW", in ordine di ottenimento. Pausa anche a metà duello (`core/replay_agent.gd`). Ogni sfida ha la sua musica; "stai per perdere" parte solo a un passo dalla sconfitta e finisce quando il segnalino torna al centro, "stai per vincere" non si sente (scelta dell'utente, 2.2.2). Dettagli in `docs/wiki/Storia.md`.
 - **Lo sfondo racconta la partita** (dalla 1.9): oro, luce e pulviscolo se vinci, nero e rosso che pulsa se perdi, tanto più quanto il segnalino è vicino alla fine (`mood` in `shaders/nebula.gdshader`).
+- **Numero del turno** sul tavolo, sopra "VINCI TU" (dalla 2.10.2): serve a CronJob, che conta i turni pari.
 - **Verso degli scontri** (dalla 1.8): frecce dorate tra gli slot per tutto il turno e, dopo i posizionamenti, una scia che numera gli slot 1-2-3.
 - **Chat** nelle partite online, non salvata, con il tasto per silenziare.
 - **Tutorial** (dalla 2.5): "Gioca il tutorial" nel menu e in "Come si gioca", proposto da solo al primissimo avvio. Partita vera ma preparata, con fumetti che indicano cosa toccare (niente voce, scelta dell'utente). Cinque turni guidati, poi si finisce da soli contro l'IA facile. `ui/tutorial.gd`.
@@ -35,7 +36,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.10.1), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.10.2), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
