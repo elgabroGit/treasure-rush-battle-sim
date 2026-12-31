@@ -79,7 +79,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `27_RED` | Monaco delle Sabbie | 2 | 4 | Le tradizioni hanno portato questo monaco a combattere e rimanere saldo ai suoi principi. Resiste nel deserto per 20 giorni senza cibo né acqua. | - |
 | `28_RED` | Mecha d'Assalto Desertico Goblin | 5 | 6 | Disegnato e progettato dai Goblin, per i Goblin! | - |
 | `29_RED` | Pinnacolo di Determinazione | 4 | 2 | Aggiungi Valore a questa carta pari a ogni scarto tuo e dell'avversario. | `value` |
-| `30_RED` | Rodolfo | 1 | 30 | **Effimera.** Quando giochi questa carta perdi permanentemente 3 Token. | `on_pay` |
+| `30_RED` | Rodolfo | 1 | 30 | **Effimera.** Quando giochi questa carta perdi permanentemente 10 Token. | `on_pay` |
 | `31_RED` | Sun Ji Zoo Mago High-tech | 5 | 5 | Se già in campo, puoi evocare tutte le carte .EXE a costo 0. | `cost` |
 | `32_RED` | Volmaks Drago Rosso di Terrore | 12 | 18 | La fine di un viaggio per salvare la città. Volmaks regna da 10000 anni su Zuundarya ormai. Fermalo. | - |
 | `33_RED` | Meelena di Zuundarya | 9 | 10 | Puoi decidere di far combattere Meelena in ogni combattimento al posto delle tue altre carte, mantenendo sempre il suo Valore. Nei combattimenti di Meelena il segnalino può solo avanzare verso di te, mai retrocedere: se perde, non succede nulla. Lo scontro frontale nel suo slot deve comunque farlo lei. | `substitute` |
@@ -139,7 +139,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `03_WHITE` | Re Oltre la Soglia | 12 | 25 | Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore. | `cost`, `value`, `after_fight` |
 | `04_WHITE` | Don Sbrocco | 13 | 17 | Tutte le carte dal tuo lato del campo ottengono [Vendetta] finché Don Sbrocco e' in campo. | `revenge` |
 
-## Viola (7)
+## Viola (9)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
@@ -150,6 +150,8 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `05_PURPLE` | Cuoco di Atelassyan | 4 | 4 | Le altre tue carte "Atelassyan" hanno +3 Valore. | `value` |
 | `06_PURPLE` | CronJob .EXE | 4 | 3 | Nei turni pari questa carta ha +4 Valore. | `value` |
 | `07_PURPLE` | Bughunter .exe | 8 | 2 | Tutte le tue carte il cui Costo supera il Valore almeno un punto guadagnano [Supremazia] finché questa carta è in campo. | `supremacy` |
+| `08_PURPLE` | Goblin Franchino | 5 | 1 | Questa carta ottiene [Supremazia] se presente almeno una altra carta dal tuo lato del campo con 3 Valore o meno, non Vuoto. | `replaces`, `supremacy` |
+| `09_PURPLE` | Goblin Francone | 31 | 28 | Se scarti un "Goblin Franchino" sul tuo lato del campo, il Costo di questa carta è pari a 5. | `replaces` |
 
 ## Nere (5)
 

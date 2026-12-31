@@ -15,7 +15,7 @@ const DECK_SIZE := 25
 const FIRST_PACKS := 5
 const PACK_SIZE := 5
 const DRAFT_PICKS := 10
-const BANNED := ["30_RED"]            # Rodolfo non si trova nella Storia
+const BANNED: Array = []              # carte che non si trovano nella Storia
 const FIRST_TOKENS := 10              # poi uno in piu' a ogni sfida: 30 alla ventunesima
 
 ## Valori normali. Il pannello amministratore (ui/admin.gd) puo' cambiarli: vedi "tuning" piu' sotto.
@@ -26,7 +26,7 @@ const WEIGHT := 10                    # peso di una carta normale
 const DOUBLE := 20                    # le "Comune (2)" esistono in doppia copia: escono il doppio delle altre Comuni
 const DARK_PURPLE := 200              # nella Storia Segreta le Viola escono il doppio, e le Segrete sono solo Nere
 const STRONG := 60                    # le carte piu' forti nelle simulazioni escono un po' meno: 60%
-const STRONG_CARDS := ["05_BLUE", "23_BLUE", "30_BLUE", "33_RED", "25_RED", "20_RED", "18_BLUE", "03_RED", "24_GREEN", "20_BLUE", "02_BLUE", "30_GREEN"]
+const STRONG_CARDS := ["05_BLUE", "23_BLUE", "30_BLUE", "33_RED", "25_RED", "20_RED", "18_BLUE", "03_RED", "24_GREEN", "20_BLUE", "02_BLUE", "30_GREEN", "30_RED"]
 
 static var file := "user://storia.json"   # la Storia di chi gioca senza account
 static var who := ""                      # con l'account: di chi e' la copia tenuta su questo dispositivo

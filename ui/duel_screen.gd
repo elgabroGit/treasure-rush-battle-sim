@@ -894,7 +894,7 @@ func _on_drag(at: Vector2, card) -> void:
 	var v: CardView = views[card]
 	if dragged == null:
 		if placing and card in duel.sides[0].hand:
-			if duel.cost_of(0, card) > duel.sides[0].avail:
+			if duel.cheapest(0, card) > duel.sides[0].avail:
 				v.dragging = false
 				v.press_at = Vector2.INF
 				_no_tokens(card)
@@ -954,7 +954,7 @@ func _on_drop(_at: Vector2, card) -> void:
 		selected = null
 		if i >= 0:
 			Audio.play("ui_error")
-			fx.popup("Slot occupato" if duel.sides[0].slots[i] != null else "Slot bloccato", _at(_slot_pos(0, i)), Color("ff6b6b"), 24)
+			fx.popup("Slot occupato" if duel.sides[0].slots[i] != null else ("Token insufficienti" if duel.slot_free(0, i) else "Slot bloccato"), _at(_slot_pos(0, i)), Color("ff6b6b"), 24)
 	elif arranging >= 0:
 		if i >= 0:
 			_arrange_click(i)
@@ -1589,6 +1589,9 @@ func _update_field_card(p: int, i: int, card) -> void:
 	if not v.face:
 		v.flip_to(card.id, 0.45 / speed)
 	v.show_state(duel, card)
+	if p == 0 and placing and selected != null and duel.can_play(0, selected, i):
+		v.outline(GOLD if pick == i else Color(1, 1, 1, 0.75), 6 if pick == i else 3)
+		v.show_tag("GIOCA QUI SOPRA")
 
 
 ## Da dove arrivano le carte coperte dell'avversario.
@@ -1620,7 +1623,7 @@ func _update_hand_card(card, at: Vector2, big := 1.0) -> void:
 	v.badge.hide()
 	v.show_tag("")
 	v.outline(GOLD if picked else Color.TRANSPARENT, 5)
-	var usable: bool = not placing or duel.cost_of(0, card) <= duel.sides[0].avail
+	var usable: bool = not placing or duel.cheapest(0, card) <= duel.sides[0].avail
 	v.set_look(0.0 if usable else 0.8, 1.0 if usable else 0.45)
 
 
@@ -1638,9 +1641,13 @@ func _on_card_clicked(card) -> void:
 		if at >= 0:
 			_arrange_click(at)
 		return
+	var over: int = duel.sides[0].slots.find(card)
+	if placing and selected != null and over >= 0 and duel.can_play(0, selected, over):   # Francone sopra Franchino
+		_on_slot_pressed(0, over)
+		return
 	if not placing or not card in duel.sides[0].hand:
 		return
-	if duel.cost_of(0, card) > duel.sides[0].avail:
+	if duel.cheapest(0, card) > duel.sides[0].avail:
 		_no_tokens(card)
 		return
 	if selected == card:

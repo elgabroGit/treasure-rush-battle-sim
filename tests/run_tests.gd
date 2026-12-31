@@ -558,6 +558,57 @@ func _black_cards() -> void:
 	ok(["01", "02", "03", "04", "05"].all(func(n): return story.rarity(n + "_BLACK") == "Segreta"), "Storia: le Nere sono Segrete")
 
 
+## Goblin Franchino e Goblin Francone, e Rodolfo con 10 Token.
+func _franchino() -> void:
+	for p in 2:
+		var d := duel({"goal": 9})
+		var small := put(d, p, 0, "08_PURPLE", true)
+		var big := put(d, 1 - p, 0, "19_BLUE", true)
+		ok(not Effects.supremacy(d, small, big), "Franchino: da solo niente Supremazia")
+		var other := put(d, p, 1, "01_VOID", true)
+		ok(not Effects.supremacy(d, small, big), "Franchino: le Vuoto non contano")
+		other = put(d, p, 1, "08_RED", true)
+		ok(Effects.supremacy(d, small, big) and signi(d.compare(small, big)) == 1, "Franchino: con un 3 accanto batte tutto")
+		put(d, p, 2, "03_GREEN", true)
+		ok(d.value(other) == 6 and Effects.supremacy(d, small, big), "Franchino: il Consiglio vale 1")
+		d.sides[p].slots[2] = null
+		other.bonus = 1
+		ok(not Effects.supremacy(d, small, big), "Franchino: conta il Valore di adesso")
+		put(d, 1 - p, 2, "08_RED", true)
+		ok(not Effects.supremacy(d, small, big), "Franchino: le carte avversarie non contano")
+		other.bonus = 0
+		put(d, 1 - p, 0, "32_BLUE", true)
+		ok(not Effects.supremacy(d, small, d.sides[1 - p].slots[0]), "Franchino: Vaelor lo annulla")
+		# Francone sopra Franchino
+		d = duel({"goal": 9})
+		small = put(d, p, 1, "08_PURPLE")
+		var huge := Card.new("09_PURPLE", DB.cards()["09_PURPLE"], p)
+		d.sides[p].hand = [huge]
+		ok(not d.can_play(p, huge, 1) and d.cheapest(p, huge) == 31, "Francone: non sopra un Franchino coperto")
+		small.face_up = true
+		ok(d.can_play(p, huge, 1) and not d.can_play(p, huge, 0) and d.price(p, huge, 1) == 5 and d.price(p, huge, 0) == 31, "Francone: 5 sopra Franchino, 31 altrove")
+		ok(d.legal_plays(p).size() == 1, "Francone: una sola mossa")
+		put(d, p, 0, "05_BLACK", true)
+		ok(not d.can_play(p, huge, 1), "Francone: Vakoou annulla lo sconto")
+		d.sides[p].slots[0] = null
+		d.sides[p].avail = 4
+		ok(not d.can_play(p, huge, 1), "Francone: servono 5 Token")
+		d.sides[p].avail = 10
+		await d._placement_phase()
+		ok(d.sides[p].slots[1] == huge and small in d.sides[p].discard and d.sides[p].avail == 5 and d.sides[p].spent == 5 and not huge.face_up, "Francone: prende il posto, e l'IA lo sa fare")
+		d.sides[p].avail = 40
+		var second := Card.new("09_PURPLE", DB.cards()["09_PURPLE"], p)
+		d.sides[p].hand = [second]
+		ok(d.can_play(p, second, 0) and not d.can_play(p, second, 1), "Francone: con 31 Token anche in uno slot libero")
+	# Rodolfo
+	for have in [[20, 10], [6, 0]]:
+		var d := duel({"goal": 9})
+		var rod := put(d, 0, 0, "30_RED")
+		d.sides[0].avail = have[0]
+		await Effects.on_pay(d, 0, rod)
+		ok(d.sides[0].avail == have[1], "Rodolfo: con %d ne restano %d" % [have[0], d.sides[0].avail])
+
+
 func _run() -> void:
 	await _run_tools()
 	await _expansion()
@@ -566,6 +617,7 @@ func _run() -> void:
 	await _purple_cards()
 	await _black()
 	await _black_cards()
+	await _franchino()
 	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori

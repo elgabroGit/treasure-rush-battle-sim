@@ -39,8 +39,14 @@ static func stage(c: Card) -> int:
 
 # ---------------------------------------------------------------- costi
 
-static func cost(d, p: int, c: Card) -> int:
-	var n: int = c.data.costo
+## Goblin Francone si gioca sopra un proprio Goblin Franchino gia' scoperto, che finisce negli scarti.
+static func replaces(d, c: Card, old: Card) -> bool:
+	return c.id == "09_PURPLE" and old.id == "08_PURPLE" and old.face_up and not d.hushed(c)
+
+
+## "over": la carta viene giocata sopra un'altra (vedi replaces).
+static func cost(d, p: int, c: Card, over := false) -> int:
+	var n: int = mini(c.data.costo, 5) if over else int(c.data.costo)
 	for f in d.field(p):
 		if not d.active(f):
 			continue
@@ -75,7 +81,7 @@ static func on_pay(d, p: int, c: Card) -> void:
 			d.pay(p, n)
 			c.bonus += n
 		"30_RED":
-			d.lose_tokens(p, 3)
+			d.lose_tokens(p, 10)   # se ne ha meno, li perde tutti
 
 
 ## Il Macellaio: i Token spesi non tornano piu'. L'IA ne perde solo se cambiano uno scontro che puo' gia' vedere.
@@ -229,6 +235,12 @@ static func supremacy(d, c: Card, vs: Card) -> bool:
 		return false
 	if d.active(c) and id_of(c) == "27_GREEN" and vs.has_name("Terrore"):
 		return true
+	if d.active(c) and id_of(c) == "08_PURPLE":   # Goblin Franchino: conta il Valore che si vede sul tavolo
+		for x in d.field(p):
+			if x != c and not x.voidlike():
+				var front: Card = d.facing(x)
+				if d.value(x, front if front != null and front.face_up else null) <= 3:
+					return true
 	if d.blue_supremacy and d.colour(c) == "BLUE":
 		return true
 	for f in d.field(p):

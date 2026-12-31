@@ -58,8 +58,8 @@ func _packs() -> void:
 	ok(wrong == 0, "cinque carte diverse in ogni bustina")
 	for r in [["Comune", 3.0], ["Non Comune", 1.73], ["Rara", 0.25], ["Segreta", 0.02]]:
 		ok(absf(by[r[0]] / float(n) - r[1]) < 0.012, "%s: %.3f a bustina invece di %.2f" % [r[0], by[r[0]] / float(n), r[1]])
-	var all := DB.cards().keys().filter(func(id): return DB.cards()[id].colore != "VOID" and id != "30_RED")
-	ok(each.size() == all.size() and all.all(func(id): return each.has(id)), "escono tutte le carte, tranne Rodolfo e i Vuoto")
+	var all := DB.cards().keys().filter(func(id): return DB.cards()[id].colore != "VOID")
+	ok(each.size() == all.size() and all.all(func(id): return each.has(id)), "escono tutte le carte, tranne i Vuoto")
 	# A parita' di rarita' le carte escono con la stessa frequenza, le piu' forti un po' meno
 	for r in ["Non Comune", "Rara", "Segreta"]:
 		var ids: Array = Story.pool(r).keys().filter(func(id): return not id in Story.STRONG_CARDS)
@@ -83,7 +83,7 @@ func _packs() -> void:
 ## Valori del pannello amministratore: cambiano bustine e sfide, e niente di rovinato puo' bloccare il gioco.
 func _tuning() -> void:
 	var whole := JSON.stringify(Story.stages())
-	for t in [null, 3, [], {"stages": 1}, {"stages": {"0": {"goal": "x", "deck": ["99_X"]}, "77": {"goal": 1}}, "phases": {"0": {"Rara": null}, "x": {}}, "cards": {"all": {"30_RED": 100, "01_VOID": 5, "nulla": 1, "23_BLUE": "x"}}}]:
+	for t in [null, 3, [], {"stages": 1}, {"stages": {"0": {"goal": "x", "deck": ["99_X"]}, "77": {"goal": 1}}, "phases": {"0": {"Rara": null}, "x": {}}, "cards": {"all": {"99_RED": 100, "01_VOID": 5, "nulla": 1, "23_BLUE": "x"}}}]:
 		Story.use(t)
 		ok(Story.tuning == {"stages": {}, "phases": {}, "cards": {}} and JSON.stringify(Story.stages()) == whole, "valori rovinati ignorati: %s" % [t])
 	var deck := []
@@ -273,7 +273,7 @@ func _opponents() -> void:
 	for n in 21:
 		var x: Dictionary = Story.stages()[n]
 		var whites: int = x.deck.filter(func(id): return id.ends_with("WHITE")).size()
-		ok(x.deck.size() == 25 and DB.over_limit(x.deck) == "" and not "30_RED" in x.deck, "mazzo della sfida %d" % (n + 1))
+		ok(x.deck.size() == 25 and DB.over_limit(x.deck) == "", "mazzo della sfida %d" % (n + 1))
 		ok(whites == 0 or (n >= 18 and whites <= 2), "poche Bianche, solo alla fine: sfida %d" % (n + 1))
 		ok(x.name != "" and x.place != "" and x.before != "" and (x.after != "" or n == 20), "testi della sfida %d" % (n + 1))
 		if n > 0:

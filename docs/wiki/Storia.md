@@ -36,9 +36,9 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 - Le carte dell'ultima bustina hanno il bordo dorato e la linguetta "NEW" nell'editor (`fresh` nel salvataggio), fino alla vittoria dopo. L'editor si apre sulla linguetta "NEW": le carte trovate dalle ultime alle prime (`found`).
 - **Bianche e Nere escono solo per le ultime 10 sfide** (`SECRET_FROM`). Prima, al loro posto, arriva una Non Comune.
-- A parità di rarità ogni carta ha la stessa probabilità, con due eccezioni: le "Comune (2)" valgono doppio, perché esistono in doppia copia, e le 12 carte più forti nelle simulazioni (`STRONG_CARDS`) escono il 40% in meno.
+- A parità di rarità ogni carta ha la stessa probabilità, con due eccezioni: le "Comune (2)" valgono doppio, perché esistono in doppia copia, e le 13 carte più forti nelle simulazioni (`STRONG_CARDS`) escono il 40% in meno.
 - Non escono carte di cui si hanno già tutte le copie giocabili.
-- Rodolfo e le Carte Vuoto non si trovano.
+- Le Carte Vuoto non si trovano. Rodolfo sì, dalla 2.15: prima era escluso (`BANNED`).
 - **Il contenuto si decide e si salva prima di aprire la bustina.** Chiudere il gioco non serve a cambiarlo.
 
 ### Effetti

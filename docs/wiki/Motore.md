@@ -91,7 +91,7 @@ Se il mazzo finisce, si rimescolano gli scarti.
 
 ### Posizionamento
 
-I due giocatori si alternano finché entrambi hanno finito. Il costo si paga subito. La mossa passa sempre da `can_play()`: la carta è in mano? Lo slot è libero e non bloccato? I Token bastano? Una mossa non valida vale come "ho finito".
+I due giocatori si alternano finché entrambi hanno finito. Il costo si paga subito. La mossa passa sempre da `can_play()`: la carta è in mano? Lo slot è libero e non bloccato (oppure c'è una carta che questa può sostituire, `replaces()`: per ora solo Goblin Francone sopra Goblin Franchino)? I Token bastano? Una mossa non valida vale come "ho finito".
 
 ### Rivelazione
 
@@ -132,6 +132,7 @@ Queste funzioni non cambiano nulla e si possono chiamare quando si vuole.
 | `silenced(c)` | Vaelor, di fronte, annulla il suo effetto? |
 | `hushed(c)` | Vakoou, da qualsiasi lato, annulla il suo effetto? Vale più di Vaelor |
 | `colour(c)`, `cost_of(p, c)`, `value(c, contro)` | Colore, costo e Valore **adesso** |
+| `price(p, c, slot)`, `cheapest(p, c)` | Costo in quello slot (sopra un'altra carta può cambiare) e il più basso tra i tre |
 | `compare(a, b)` | Chi vincerebbe? 1, 0 o -1 |
 | `forecast(p)` | Quanto è messo bene p con questo tavolo? |
 | `legal_plays(p)` | Quali mosse può fare? |

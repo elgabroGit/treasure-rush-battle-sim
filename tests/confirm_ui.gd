@@ -203,6 +203,34 @@ func _go() -> void:
 	ok(s.pick == -1, "3D: annulla con un clic")
 	s.set_view(false)
 	await wait(0.4)
+	# Goblin Francone si gioca sopra Goblin Franchino, con clic o trascinandolo
+	var small = Card.new("08_PURPLE", DB.cards()["08_PURPLE"], 0)
+	small.face_up = true
+	slots[2] = small
+	var huge = Card.new("09_PURPLE", DB.cards()["09_PURPLE"], 0)
+	hand.append(huge)
+	s.duel.sides[0].avail = 5
+	s._refresh()
+	await wait(0.8)
+	await click(s._c(s.views[huge]))
+	ok(s.selected == huge, "Francone: con 5 Token si sceglie")
+	await shot("francone_scelta")
+	await click(s._c(s.views[small]))
+	ok(s.pick == 2 and slots[2] == small and not s.confirm_btn.disabled, "Francone: clic su Franchino (%d)" % s.pick)
+	await shot("francone")
+	await click(middle(s.undo_btn))
+	ok(s.pick == -1 and huge in hand and slots[2] == small, "Francone: annulla")
+	home = s._c(s.views[huge])
+	button(home, true)
+	await move(home, s._slot_pos(0, 2) + up)
+	button(s._slot_pos(0, 2) + up, false)
+	await wait(0.3)
+	ok(s.pick == 2 and s.selected == huge, "Francone: trascinato su Franchino (%d)" % s.pick)
+	await click(middle(s.confirm_btn))
+	ok(slots[2] == huge and small in s.duel.sides[0].discard and s.duel.sides[0].avail == 0, "Francone: al posto di Franchino, per 5 Token")
+	s.duel.sides[0].avail = 90
+	await my_turn(s)
+	await shot("francone_dopo")
 	# Fine posizionamento per sbaglio
 	await click(middle(s.pass_btn))
 	ok(s.passing and s.placing, "Fine posizionamento senza conferma")
@@ -291,6 +319,10 @@ func _panels(s, main) -> void:
 	for b in [s.menu_btn, s.log_btn, s.pass_btn]:
 		ok(screen.encloses(Rect2(b.position, b.size)), "pulsante fuori dallo schermo: %s %s" % [b.text, b.get_rect()])
 	# Lettura: si apre tenendo premuto, si chiude con un tocco, e intanto non sceglie niente
+	if s.duel.sides[0].slots[1] == null:   # puo' essere stata battuta nel frattempo
+		s.duel.sides[0].slots[1] = Card.new("06_BLUE", DB.cards()["06_BLUE"], 0)
+		s._refresh()
+		await wait(0.6)
 	var v = s.views[s.duel.sides[0].slots[1]]
 	button(s._c(v), true)
 	await wait(0.6)

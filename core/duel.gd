@@ -190,8 +190,12 @@ func _placement_phase() -> void:
 				await emit("pass", {"p": p})
 				continue
 			var s: Board = sides[p]
-			pay(p, cost_of(p, play.card))
+			pay(p, price(p, play.card, play.slot))
 			s.hand.erase(play.card)
+			var old: Card = s.slots[play.slot]
+			if old != null:   # Goblin Francone prende il posto di Goblin Franchino
+				await emit("choice", {"p": p, "card": old, "label": "scartato, al suo posto arriva una carta coperta"})
+				leave_field(old)
 			s.slots[play.slot] = play.card
 			await Effects.on_pay(self, p, play.card)
 			if over():
@@ -202,7 +206,22 @@ func _placement_phase() -> void:
 
 
 func can_play(p: int, card: Card, slot: int) -> bool:
-	return card in sides[p].hand and slot_free(p, slot) and cost_of(p, card) <= sides[p].avail
+	return card in sides[p].hand and (slot_free(p, slot) or replaces(p, card, slot)) and price(p, card, slot) <= sides[p].avail
+
+
+## La carta puo' essere giocata sopra quella che c'e' gia' in questo slot?
+func replaces(p: int, card: Card, slot: int) -> bool:
+	return slot in [0, 1, 2] and sides[p].slots[slot] != null and Effects.replaces(self, card, sides[p].slots[slot])
+
+
+## Costo in un certo slot: sopra un'altra carta puo' essere diverso.
+func price(p: int, card: Card, slot: int) -> int:
+	return Effects.cost(self, p, card, true) if replaces(p, card, slot) else cost_of(p, card)
+
+
+## Il costo piu' basso tra tutti gli slot.
+func cheapest(p: int, card: Card) -> int:
+	return [0, 1, 2].map(func(i): return price(p, card, i)).min()
 
 
 func slot_free(p: int, slot: int) -> bool:

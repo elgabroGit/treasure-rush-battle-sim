@@ -31,7 +31,7 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 | Rosso | `RED` | `38_RED` |
 | Verde | `GREEN` | `38_GREEN` |
 | Bianco | `WHITE` | `05_WHITE` |
-| Viola | `PURPLE` | `08_PURPLE` |
+| Viola | `PURPLE` | `10_PURPLE` |
 | Nero | `BLACK` | `06_BLACK` |
 
 - I numeri vanno da 01 a 99 per ogni colore: i codici dei mazzi usano due cifre.

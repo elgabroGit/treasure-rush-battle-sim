@@ -22,6 +22,9 @@ func _initialize() -> void:
 	DB.user_file = "user://mazzi_test_storia.json"
 	Story.file = "user://storia_test_%s.json" % ("touch" if Style.touch() else "pc")
 	Settings.file = "user://impostazioni_test_storia.cfg"
+	if "--dark" in OS.get_cmdline_user_args():   # solo la Storia Segreta: gira insieme all'altra prova
+		Story.file = Story.file.replace("test_", "test_segreta_")
+		Settings.file = "user://impostazioni_test_segreta.cfg"
 	load("res://net/account.gd").file = "user://account_test_storia.cfg"   # mai l'account vero: qui si gioca senza
 	_go()
 
@@ -223,6 +226,17 @@ func _go() -> void:
 	main.updater.source = "no"
 	root.add_child(main)
 	await wait(0.5)
+	if "--dark" in OS.get_cmdline_user_args():
+		var won := Story.new()   # come chi ha appena vinto la Storia e comincia una caccia nuova
+		won.begin()
+		won.best = Story.main_count()
+		won.dark_key = true
+		won.save()
+		main.show_story()
+		await wait(0.4)
+		await _dark()
+		await _end()
+		return
 	await shot("menu")
 	await click("Storia")
 	await wait(0.4)
@@ -287,7 +301,7 @@ func _go() -> void:
 	# Carte trovate prima, le altre in fondo e oscurate
 	var order: Array = c.grid.get_children().map(func(v): return c.views.find_key(v))
 	var found: Array = order.filter(func(id): return s.owned.has(id))
-	ok(order.slice(0, found.size()) == found and order.size() == DB.cards().keys().filter(func(id): return not id.ends_with("VOID")).size() - 1 and not "30_RED" in order, "trovate in cima, niente Rodolfo (%d)" % order.size())
+	ok(order.slice(0, found.size()) == found and order.size() == DB.cards().keys().filter(func(id): return not id.ends_with("VOID")).size(), "trovate in cima (%d)" % order.size())
 	ok(order.all(func(id): return c.views[id].body.has_node("New") == (id in s.fresh)) and s.fresh.size() == 25, "NEW solo sulle carte appena trovate")
 	# Si scorre trascinando su una carta, senza aggiungerla
 	var shelf: ScrollContainer = c.grid.get_parent()
@@ -477,7 +491,9 @@ func _go() -> void:
 	await click("Salta")
 	await wait(0.3)
 	ok(main.screen.story.phase == "packs" and main.screen.story.best == 21, "da capo, col record")
-	await _dark()
+	await _end()
+
+func _end() -> void:
 	main.screen.back()
 	await wait(0.3)
 	ok(find("Storia") != null, "Indietro torna al menu")

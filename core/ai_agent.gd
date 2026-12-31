@@ -47,6 +47,8 @@ func _score(d, p: int, card, slot: int) -> float:
 	var hidden: Array = s.slots.filter(func(c): return c != null and not c.face_up)
 	for c in hidden:
 		c.face_up = true
+	var cost: int = d.price(p, card, slot)
+	var old = s.slots[slot]
 	s.slots[slot] = card
 	card.face_up = true
 	var gain: int = maxi(0, d.sides[1 - p].avail - 1) if card.id == "02_BLACK" and d.active(card) else 0  # Compagna di morte
@@ -63,11 +65,12 @@ func _score(d, p: int, card, slot: int) -> float:
 		sc = maxf(sc, 0.5)
 	card.bonus -= gain
 	card.face_up = false
-	s.slots[slot] = null
+	s.slots[slot] = old
 	for c in hidden:
 		c.face_up = false
-	var cost: int = d.cost_of(p, card)
 	sc -= cost * 0.02
+	if card.id == "30_RED":   # Rodolfo: piu' e' grande la parte di Token persa per sempre, meno conviene
+		sc -= 0.9 * minf(1.0, 10.0 / maxf(1.0, s.avail + s.spent))
 	# Arrivare a zero esatto fa recuperare tutti i Token.
 	if cost > 0 and cost == s.avail:
 		sc += 0.25

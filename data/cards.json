@@ -678,7 +678,7 @@
   "colore": "RED",
   "costo": 1,
   "valore": 30,
-  "effetto": "Quando giochi questa carta perdi permanentemente 3 Token.",
+  "effetto": "Quando giochi questa carta perdi permanentemente 10 Token.",
   "note": "",
   "keywords": [
    "Effimera"
@@ -1259,6 +1259,26 @@
   "note": "",
   "keywords": [],
   "rarita": "Non Comune"
+ },
+ "08_PURPLE": {
+  "nome": "Goblin Franchino",
+  "colore": "PURPLE",
+  "costo": 5,
+  "valore": 1,
+  "effetto": "Questa carta ottiene [Supremazia] se presente almeno una altra carta dal tuo lato del campo con 3 Valore o meno, non Vuoto.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "09_PURPLE": {
+  "nome": "Goblin Francone",
+  "colore": "PURPLE",
+  "costo": 31,
+  "valore": 28,
+  "effetto": "Se scarti un \"Goblin Franchino\" sul tuo lato del campo, il Costo di questa carta è pari a 5.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
  },
  "01_BLACK": {
   "nome": "Mietitore",
