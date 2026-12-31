@@ -6,6 +6,8 @@ const MAX_WHITE := 1       # Bianche e Nere sono molto forti: una copia ciascuna
 const VOID_ID := "01_VOID"
 
 static var user_file := "user://mazzi.json"
+static var on_decks := Callable()   # chiamata quando il giocatore cambia i suoi mazzi: net/deck_sync.gd
+static var shared := false          # i mazzi sono anche nell'account, quindi sugli altri dispositivi
 static var _cards: Dictionary = {}
 
 
@@ -40,20 +42,24 @@ static func user_decks() -> Dictionary:
 	return out
 
 
-## Mazzi di base e poi quelli del giocatore.
+## I mazzi del giocatore e poi quelli di base.
 static func all_decks() -> Dictionary:
-	var d := builtin_decks()
-	d.merge(user_decks())
+	var d := user_decks()
+	d.merge(builtin_decks())
 	return d
 
 
-static func save_user_decks(decks: Dictionary) -> bool:
+static func save_user_decks(decks: Dictionary, tell := true) -> bool:
 	var tmp := user_file + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null or not f.store_string(JSON.stringify(decks, " ")):
 		return false
 	f.close()
-	return DirAccess.rename_absolute(tmp, user_file) == OK
+	if DirAccess.rename_absolute(tmp, user_file) != OK:
+		return false
+	if tell and on_decks.is_valid():
+		on_decks.call()
+	return true
 
 
 static func clean_deck_name(n: String) -> String:

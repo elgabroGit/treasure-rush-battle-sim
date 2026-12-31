@@ -4,7 +4,9 @@ extends Node
 
 signal changed                 # entrato, uscito o profilo cambiato
 
-static var file := "user://account.cfg"   # i test usano un altro file
+## I test usano un altro file. Quelli che se ne dimenticano ("--script") non trovano comunque l'accesso vero:
+## i mazzi di prova finirebbero nell'account.
+static var file := "user://account.cfg" if not "--script" in OS.get_cmdline_args() else "user://account_prova.cfg"
 
 var url := ""                  # vuoto: account non richiesti (prove con un server locale)
 var token := ""

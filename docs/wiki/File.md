@@ -83,6 +83,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `net/lobby.gd` | Collegamento per l'elenco delle stanze | [Online](Online.md) |
 | `net/server.tscn`, `net/server.gd` | Server di gioco | [Server](Server.md) |
 | `net/account.gd` | Richieste agli account | [Account](Account.md) |
+| `net/deck_sync.gd` | I mazzi nell'account, uguali su ogni dispositivo | [Account](Account.md#i-mazzi-su-tutti-i-dispositivi) |
 | `net/story_sync.gd` | La Storia nell'account, un dispositivo alla volta | [Storia](Storia.md) |
 | `net/tuning.gd` | Valori della Storia pubblicati per tutti o solo sul dispositivo | [Amministratore](Amministratore.md) |
 | `account/server.py` | Servizio degli account | [Account](Account.md) |

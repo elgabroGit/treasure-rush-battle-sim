@@ -43,6 +43,7 @@ flowchart TB
 | `update_ui.gd` | Aggiornamento, con un finto GitHub sul PC |
 | `lobby_ui.gd` | Stanze, richieste, rifiuti |
 | `online_ui.gd` | Due finestre di gioco una contro l'altra |
+| `deck_sync_test.gd` | Mazzi nell'account: due dispositivi, eliminazioni, conflitti, assenza di connessione |
 | `story_sync_ui.gd` | Storia nell'account: due dispositivi insieme, assenza di connessione |
 | `gallery_ui.gd` | Bacheca "Tutte le carte" |
 | `admin_ui.gd` | Pannello amministratore: accesso, modifiche, prova di una sfida, pubblicazione |

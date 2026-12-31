@@ -61,7 +61,7 @@ func setup(menu) -> void:
 		who.editable = false
 		who.text = main.account.me.get("name", "...")
 	who.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	main._option(you, "Il tuo mazzo", "mine", DB.all_decks().keys())
+	main._deck_option(you, "Il tuo mazzo", "mine")
 	var bar := _hbox(top, 14)
 	tabs.list = main._button(bar, "Partite", show_page.bind("list"))
 	tabs.create = main._button(bar, "Crea una stanza", show_page.bind("create"))
@@ -196,7 +196,7 @@ func _go(first: Dictionary) -> bool:
 	if busy:
 		return false
 	var decks := DB.all_decks()
-	var deck: Array = decks[decks.keys()[main.opts.mine]]
+	var deck: Array = decks[main.deck_names()[main.opts.mine]]
 	var err := P.deck_error(deck)
 	if err != "":
 		status.text = err

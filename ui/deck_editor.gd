@@ -820,7 +820,7 @@ func _save_pressed() -> void:
 
 
 func _delete() -> void:
-	if current == "" or await _ask("Eliminare per sempre \"%s\"?" % current, ["Elimina", "Annulla"]) != 0:
+	if current == "" or await _ask(("Eliminare per sempre \"%s\"?" + ("\nSparirà anche dagli altri tuoi dispositivi." if DB.shared else "")) % current, ["Elimina", "Annulla"]) != 0:
 		return
 	var mine := DB.user_decks()
 	mine.erase(current)

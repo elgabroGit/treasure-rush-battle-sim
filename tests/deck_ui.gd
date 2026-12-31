@@ -77,6 +77,8 @@ func _go() -> void:
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	ok(main.deck_names()[main.opts.mine] == first + " (mio)" and main.deck_names()[main.opts.foe] == first, "i mazzi del giocatore vengono prima")
+	main.opts.mine = main.deck_names().find(first)
 	main._open_editor()
 	var e = main.screen
 	for i in 5:

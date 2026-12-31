@@ -89,7 +89,7 @@ sequenceDiagram
 - Chi gioca dice "sono ancora qui" ogni 40 secondi (`story_ping`). Dopo 2 minuti di silenzio il posto è libero, senza avviso.
 - Uscire dalla Storia libera subito il posto (`story_close`).
 
-Il lato del gioco è [net/story_sync.gd](../../net/story_sync.gd): vedi [Storia](Storia.md#dove-si-salva).
+La Storia, dal lato del gioco, è in [net/story_sync.gd](../../net/story_sync.gd): vedi [Storia](Storia.md#dove-si-salva).
 
 ## Il biglietto
 
@@ -134,3 +134,19 @@ Il servizio distribuisce anche i valori della Storia scelti dal [pannello ammini
 ## Nel gioco
 
 `net/account.gd` ha una sola funzione importante: `await ask("nome", dati)`. Risponde sempre con un dizionario; se contiene `error`, è già il testo da mostrare. Se il server dice che l'accesso è scaduto, dimentica la chiave.
+
+## I mazzi su tutti i dispositivi
+
+File: [net/deck_sync.gd](../../net/deck_sync.gd). Il server conserva solo l'ultimo elenco dei mazzi; il confronto lo fa il gioco.
+
+Con due elenchi diversi non si può sapere se un mazzo è nuovo da una parte o eliminato dall'altra. Per questo il dispositivo tiene anche una terza copia, `base`: com'erano i mazzi l'ultima volta che tutto coincideva.
+
+| Rispetto a `base` | Risultato |
+|---|---|
+| Cambiato, aggiunto o eliminato da una parte sola | Vale quella parte |
+| Modificato di qua, eliminato di là | Resta la modifica |
+| Modificato in modo diverso da entrambe le parti | Si tengono tutti e due, il secondo con un numero nel nome |
+
+Il controllo parte all'avvio, dopo l'accesso, a ogni mazzo salvato, tornando al menu o al gioco. Senza connessione i mazzi restano sul dispositivo e partono la volta dopo. Un mazzo con carte che questa versione non conosce non si vede, ma nell'account resta com'è.
+
+I mazzi sul dispositivo sono di chi ha fatto l'ultimo accesso: se entra un altro account, i primi si mettono da parte e tornano con il loro proprietario.

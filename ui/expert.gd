@@ -56,9 +56,8 @@ func setup(m) -> void:
 	title.position = Vector2(60, 14)
 	add_child(title)
 	var left := _panel(Rect2(60, 120, 900, 930))
-	var decks: Array = DB.all_decks().keys()
-	main._option(left, "Il tuo mazzo", "mine", decks)
-	main._option(left, "Mazzo avversario", "foe", decks)
+	main._deck_option(left, "Il tuo mazzo", "mine")
+	main._deck_option(left, "Mazzo avversario", "foe")
 	main._option(left, "Avversario", "brain", main.FOES)
 	for n in NUMBERS:
 		if n[0] == "number":

@@ -24,10 +24,12 @@ const Intro := preload("res://ui/intro.gd")
 const Net := preload("res://net/client.gd")
 const Account := preload("res://net/account.gd")
 const StorySync := preload("res://net/story_sync.gd")
+const DeckSync := preload("res://net/deck_sync.gd")
 const AccountScreen := preload("res://ui/account.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
 
+const TUO := preload("res://assets/ui/tuo.png")
 const Thinker := preload("res://core/thinker.gd")
 const FOES := ["Facile (mosse casuali)", "Normale", "Spietata (pensa in avanti)", "Cheater (vede le tue carte)"]
 
@@ -39,6 +41,9 @@ var screen: Control
 var net := Net.new()
 var account := Account.new()
 var sync := StorySync.new(account)   # la Storia nell'account
+var deck_sync := DeckSync.new(account)   # i mazzi nell'account
+var deck_list: Array = []            # i mazzi a cui si riferiscono opts.mine e opts.foe: vedi deck_names()
+var deck_boxes: Array = []           # le tendine dei mazzi sullo schermo
 var nick := ""
 var in_lobby := false
 var in_expert := false
@@ -71,6 +76,8 @@ func _ready() -> void:
 	add_child(net)
 	add_child(account)
 	add_child(sync)
+	deck_sync.changed.connect(_decks_changed)
+	add_child(deck_sync)
 	Tuning.start(account)
 	sync.lost.connect(_story_lost)
 	var cfg := ConfigFile.new()
@@ -260,6 +267,7 @@ func _swap(to: Control) -> void:
 
 func show_menu() -> void:
 	net.leave()
+	deck_sync.check()
 	if intro == null:
 		Audio.music("menu")
 	var root := Style.shader_rect("nebula", Rect2(0, 0, 1920, 1080))
@@ -314,11 +322,8 @@ func show_menu() -> void:
 	panel.add_theme_stylebox_override("panel", pbox)
 	panel.add_child(col)
 	root.add_child(panel)
-	var decks: Array = DB.all_decks().keys()
-	opts.mine = mini(opts.mine, decks.size() - 1)
-	opts.foe = mini(opts.foe, decks.size() - 1)
-	_option(col, "Il tuo mazzo", "mine", decks)
-	_option(col, "Mazzo avversario", "foe", decks)
+	_deck_option(col, "Il tuo mazzo", "mine")
+	_deck_option(col, "Mazzo avversario", "foe")
 	_option(col, "Avversario", "brain", FOES)
 	_rule_options(col)
 	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = 64
@@ -376,18 +381,15 @@ func _touch_menu(root: Control) -> void:
 	col.custom_minimum_size.x = 1800
 	col.add_theme_constant_override("separation", 26)
 	root.add_child(col)
-	var decks: Array = DB.all_decks().keys()
-	opts.mine = mini(opts.mine, decks.size() - 1)
-	opts.foe = mini(opts.foe, decks.size() - 1)
 	var top := _row(col)
 	for b in [_button(top, "Storia", show_story), _button(top, "Inizia duello", start_duel), _button(top, "Gioca online", show_online)]:
 		_golden(b).custom_minimum_size.y = 190
 	var picks := _row(col)
-	for o in [["Il tuo mazzo", "mine", decks], ["Mazzo avversario", "foe", decks], ["Avversario", "brain", Thinker.LEVELS]]:
+	for o in [["Il tuo mazzo", "mine"], ["Mazzo avversario", "foe"], ["Avversario", "brain"]]:
 		var side := VBoxContainer.new()
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		side.add_child(Style.label(o[0], 32, Style.GOLD))
-		var b := _choice(o[1], o[2])
+		var b := _choice(o[1], Thinker.LEVELS) if o[1] == "brain" else _deck_choice(o[1])
 		b.custom_minimum_size = Vector2(0, 100)
 		b.add_theme_font_size_override("font_size", 36)
 		side.add_child(b)
@@ -431,7 +433,7 @@ func start_expert() -> void:
 
 func start_duel(free := false) -> void:
 	var decks := DB.all_decks()
-	var names := decks.keys()
+	var names := deck_names()
 	for k in [opts.mine, opts.foe]:
 		var deck: Array = decks[names[k]]
 		var many := DB.over_limit(deck)
@@ -637,25 +639,86 @@ func show_gallery() -> void:
 func _open_editor() -> void:
 	Audio.music("deck")
 	var e := DeckEditor.new()
-	e.start_with = DB.all_decks().keys()[mini(opts.mine, DB.all_decks().size() - 1)]
-	var foe: String = DB.all_decks().keys()[mini(opts.foe, DB.all_decks().size() - 1)]
+	e.start_with = deck_names()[opts.mine]
 	e.closed.connect(func(last: String):  # il mazzo appena preparato diventa il tuo
-		var names := DB.all_decks().keys()
-		opts.mine = maxi(0, names.find(last))
-		opts.foe = maxi(0, names.find(foe))
+		opts.mine = maxi(0, deck_names().find(last))
 		show_menu())
 	_swap(e)
 
 
 func _option(col: Control, text: String, key: String, items: Array) -> void:
+	_labelled(col, text, _choice(key, items))
+
+
+func _labelled(col: Control, text: String, box: Control) -> void:
 	var row := HBoxContainer.new()
 	var l := Label.new()
 	l.text = text
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
-	row.add_child(_choice(key, items))
+	row.add_child(box)
 	col.add_child(row)
+
+
+## I nomi dei mazzi, prima quelli del giocatore. Se l'elenco e' cambiato, i mazzi scelti restano gli stessi.
+func deck_names() -> Array:
+	var now := DB.all_decks().keys()
+	if now != deck_list:
+		for k in ["mine", "foe"]:
+			var i := now.find(deck_list[opts[k]]) if opts[k] < deck_list.size() else -1
+			opts[k] = i if i >= 0 else (0 if k == "mine" else DB.user_decks().size())
+		deck_list = now
+	return now
+
+
+func _deck_option(col: Control, text: String, key: String) -> void:
+	_labelled(col, text, _deck_choice(key))
+
+
+## La tendina di un mazzo: prima "I tuoi mazzi", con la linguetta TUO, poi quelli di base.
+func _deck_choice(key: String) -> OptionButton:
+	var o := OptionButton.new()
+	o.custom_minimum_size = Vector2(Style.px(320, 520), Style.px(44, 90))
+	o.clip_text = true
+	var wide := int(Style.px(46, 72))
+	o.add_theme_constant_override("icon_max_width", wide)
+	var list := o.get_popup()
+	list.add_theme_constant_override("icon_max_width", wide)
+	list.add_theme_color_override("font_separator_color", Style.GOLD)
+	list.add_theme_font_override("font_separator", Style.BOLD_FONT)
+	o.item_selected.connect(func(i): opts[key] = o.get_item_id(i))
+	_fill_decks(o, key)
+	deck_boxes.append([o, key])
+	return o
+
+
+func _fill_decks(o: OptionButton, key: String) -> void:
+	var names := deck_names()
+	var mine := DB.user_decks().size()
+	o.clear()
+	for i in names.size():
+		if mine > 0 and i in [0, mine]:
+			o.add_separator("I tuoi mazzi" if i == 0 else "Mazzi di base")
+		if i < mine:
+			o.add_icon_item(TUO, names[i], i)
+		else:
+			o.add_item(names[i], i)
+	o.select(o.get_item_index(opts[key]))
+
+
+## Dall'account sono arrivati mazzi: si aggiorna quello che e' sullo schermo.
+func _decks_changed() -> void:
+	deck_boxes = deck_boxes.filter(func(b): return is_instance_valid(b[0]))
+	for b in deck_boxes:
+		b[0].get_popup().hide()
+		_fill_decks(b[0], b[1])
+	if screen is DeckEditor and not screen is Gallery:
+		var now: Variant = DB.user_decks().get(screen.current)
+		if now != null and not screen.dirty and now != screen.deck:
+			screen._open(screen.current)   # cambiato altrove mentre era aperto qui, senza modifiche
+		else:
+			screen._refresh_list()
 
 
 func _choice(key: String, items: Array) -> OptionButton:

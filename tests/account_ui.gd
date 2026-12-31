@@ -172,12 +172,21 @@ func _run() -> void:
 	press("Sicurezza e dati")
 	await fits("sicurezza")
 	await shot("sicurezza")
-	press("Salva i mazzi nell'account")
-	await until(func(): return "salvati" in main.screen.status.text)
-	DB.save_user_decks({})
-	main.screen.load_decks()
-	await until(func(): return "aggiunti" in main.screen.status.text)
+	press("Aggiorna adesso")
+	ok(await until(func(): return "Mazzi aggiornati: 1" in main.screen.status.text), "mazzi mandati all'account: " + main.screen.status.text)
+	DirAccess.remove_absolute(DB.user_file)   # come su un dispositivo nuovo
+	main.show_menu()
+	await main.deck_sync.run()
 	ok(DB.user_decks().get("Mio") == deck, "mazzi ripresi dall'account")
+	var box: OptionButton = main.deck_boxes[-2][0]
+	ok(box.is_item_separator(0) and box.get_item_text(1) == "Mio" and box.get_item_icon(1) != null and box.is_item_separator(2), "i tuoi mazzi per primi")
+	ok(main.deck_names()[main.opts.foe] == DB.builtin_decks().keys()[0], "l'avversario resta su un mazzo di base")
+	box.show_popup()
+	await shot("tendina")
+	box.get_popup().hide()
+	main.show_account()
+	await until(func(): return main.screen.page == "profile")
+	press("Sicurezza e dati")
 	var dump: Dictionary = (await acc.ask("export")).dump
 	ok(dump.mazzi.has("Mio") and dump.partite.size() == 1, "esportazione")
 
@@ -198,7 +207,7 @@ func _run() -> void:
 	press("Elimina")
 	ok(await until(func(): return main.screen.page == "login"), "account eliminato")
 	ok(not acc.inside(), "e uscito")
-	for x in [Main.profile, load("res://ui/settings.gd").file, load("res://net/account.gd").file, DB.user_file]:
+	for x in [Main.profile, load("res://ui/settings.gd").file, load("res://net/account.gd").file, DB.user_file, main.deck_sync._file()]:
 		DirAccess.remove_absolute(x)
 	print("account: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)
 	quit(1 if bad > 0 else 0)

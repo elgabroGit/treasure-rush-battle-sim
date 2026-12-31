@@ -28,8 +28,8 @@ I mazzi e le opzioni restano.
 GIOCARE ONLINE
 0. La prima volta crea un account: nome utente, email e password. Vale anche
    su telefono e browser (https://treasurerushgame.elgabroweb.it).
-   Contro il computer non serve, ma con l'account ritrovi la tua Storia
-   su ogni dispositivo.
+   Contro il computer non serve, ma con l'account ritrovi i tuoi mazzi
+   e la tua Storia su ogni dispositivo.
 1. Dal menu premi "Gioca online" e scegli il mazzo.
 2. In "Partite" vedi chi aspetta un avversario e chi sta già giocando.
    Premi "Chiedi di giocare": se l'altro accetta, la partita comincia da sola.

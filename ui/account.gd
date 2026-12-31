@@ -171,7 +171,7 @@ func _page_register() -> void:
 	_field("password", "Password", "almeno 8 caratteri", 200, true)
 	_field("again", "Ripeti la password", "", 200, true)
 	main._button(body, "Crea l'account", _register)
-	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, i mazzi che salvi, la tua Storia e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
+	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, i tuoi mazzi, la tua Storia e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
 
 
 func _register() -> void:
@@ -329,8 +329,8 @@ func _open(username: String) -> void:
 
 func _page_safety() -> void:
 	_head("I tuoi mazzi")
-	_note("Salvali nell'account e ritrovali su un altro telefono, PC o browser. Quelli che hai già qui non vengono cancellati. Ora nell'account: %d." % acc.me.get("decks", 0))
-	_pair("Salva i mazzi nell'account", save_decks, "Prendi i mazzi dall'account", load_decks)
+	_note("Con l'accesso sono gli stessi su telefono, PC e browser: si aggiornano da soli ogni volta che li cambi o torni al menu. Un mazzo eliminato sparisce ovunque.")
+	main._button(body, "Aggiorna adesso", sync_decks)
 	_head("I tuoi dati")
 	_note("Un file con profilo, mazzi, Storia e tutte le partite.")
 	_pair("Scarica i miei dati", _export, "Esci da questo dispositivo", func():
@@ -360,33 +360,14 @@ func _pair(a: String, on_a: Callable, b: String, on_b: Callable) -> void:
 	main._button(row, b, on_b)
 
 
-func save_decks() -> void:
-	var mine := DB.user_decks()
-	if mine.is_empty():
-		status.text = "Non hai ancora mazzi tuoi: creane uno nell'Editor mazzi."
+func sync_decks() -> void:
+	busy = true
+	status.text = "Un momento..."
+	var err: String = await main.deck_sync.run()
+	if not is_inside_tree():
 		return
-	var there := await _ask("decks")
-	if there.is_empty():
-		return
-	var all: Dictionary = there.decks
-	all.merge(mine, true)      # a parita' di nome vale quello di questo dispositivo
-	if not (await _ask("save_decks", {"decks": all})).is_empty():
-		acc.me.decks = all.size()
-
-
-func load_decks() -> void:
-	var r := await _ask("decks")
-	if r.is_empty():
-		return
-	var mine := DB.user_decks()
-	var added := 0
-	for n in r.decks:
-		var deck: Array = r.decks[n]
-		if mine.get(n) == deck or not deck.all(func(id): return DB.cards().has(id)):
-			continue
-		mine[DB.free_name(n, DB.all_decks().keys() + mine.keys())] = deck
-		added += 1
-	status.text = "Mazzi aggiunti: %d." % added if added == 0 or DB.save_user_decks(mine) else "Non riesco a salvare i mazzi."
+	busy = false
+	status.text = err if err != "" else "Mazzi aggiornati: %d nell'account." % acc.me.get("decks", 0)
 
 
 func _export() -> void:
@@ -416,6 +397,7 @@ func _delete() -> void:
 	if not await Inspector.confirm(self, "Eliminare per sempre account, profilo, mazzi e Storia salvati?\nNon si può annullare.", "Elimina", "Annulla"):
 		return
 	if not (await _ask("delete", {"old": old})).is_empty():
+		main.DeckSync.forget()
 		acc._keep("")
 		show_page("login")
 		status.text = "Account eliminato."
