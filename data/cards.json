@@ -1129,6 +1129,16 @@
   ],
   "rarita": "Rara"
  },
+ "37_GREEN": {
+  "nome": "Master K",
+  "colore": "GREEN",
+  "costo": 6,
+  "valore": 6,
+  "effetto": "Puoi decidere di scartare questa carta per scartarne una avversaria, non davanti a questa carta.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
  "01_WHITE": {
   "nome": "Olam'Akhel",
   "colore": "WHITE",

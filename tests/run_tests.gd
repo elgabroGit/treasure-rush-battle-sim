@@ -207,9 +207,86 @@ func _expansion() -> void:
 	ok(d.sides[1].slots[0] == foe, "Don Sbrocco: niente Vendetta alle Vuoto")
 
 
+## Risponde sempre con la stessa opzione e ricorda le domande.
+class Fixed extends RefCounted:
+	var k := 0
+	var asked: Array = []
+	func choose(_d, _p: int, req: Dictionary) -> int:
+		asked.append(req.options.map(func(o): return o.label))
+		return k
+
+
+## Master K: scarta se' stesso e una carta avversaria che non ha di fronte.
+func _master_k() -> void:
+	for p in 2:
+		for k in 3:
+			var d := duel({"goal": 9})
+			var who := Fixed.new()
+			who.k = k
+			d.agents[p] = who
+			var me := put(d, p, 1, "37_GREEN")
+			var front := put(d, 1 - p, 1, "01_RED")
+			var foes := [put(d, 1 - p, 0, "19_BLUE"), put(d, 1 - p, 2, "01_VOID")]
+			await d._reveal_phase()
+			ok(who.asked.size() == 1 and who.asked[0].size() == 3 and not who.asked[0].any(func(l): return front.data.nome in l), "Master K: scelte %s" % [who.asked])
+			ok(d.sides[1 - p].slots[1] == front and d.marker == 0, "Master K: quella di fronte resta, segnalino fermo")
+			if k == 0:
+				ok(d.sides[p].slots[1] == me and d.field(1 - p).size() == 3, "Master K: si puo' rifiutare")
+			else:
+				var gone = foes[k - 1]
+				ok(me in d.sides[p].discard and d.sides[p].slots[1] == null, "Master K: va negli scarti")
+				ok(gone in (d.sides[1 - p].used_voids if gone.is_void else d.sides[1 - p].discard) and d.field(1 - p).size() == 2, "Master K: scarta la carta scelta")
+	# Solo quella di fronte: niente da scegliere. Vaelor lo annulla.
+	for foe in ["01_RED", "32_BLUE"]:
+		var d := duel({"goal": 9})
+		var who := Fixed.new()
+		who.k = 1
+		d.agents[0] = who
+		put(d, 0, 1, "37_GREEN")
+		put(d, 1, 1, foe)
+		if foe == "32_BLUE":
+			put(d, 1, 0, "01_RED")
+		await d._reveal_phase()
+		ok(who.asked.is_empty() and d.field().size() == (3 if foe == "32_BLUE" else 2), "Master K contro %s: nessuna domanda" % foe)
+	# L'IA lo usa quando conviene: qui perderebbe due scontri
+	var d := duel({"goal": 9})
+	put(d, 0, 0, "37_GREEN")
+	put(d, 1, 1, "01_RED").fixed_value = 50
+	put(d, 0, 1, "01_BLUE")
+	put(d, 1, 0, "01_RED").fixed_value = 50
+	await d._reveal_phase()
+	ok(d.sides[1].slots[1] == null and d.sides[0].slots[0] == null, "Master K: l'IA lo usa")
+
+
+## Carte Viola (nessuna ancora nel gioco): una finta, tolta alla fine.
+func _purple() -> void:
+	DB.cards()["01_PURPLE"] = {"nome": "Viola di prova", "colore": "PURPLE", "costo": 4, "valore": 5, "effetto": "", "note": "", "keywords": [], "rarita": "Comune"}
+	var d := duel({"goal": 9})
+	var v := put(d, 0, 0, "01_PURPLE", true)
+	for id in ["01_BLUE", "01_RED", "01_GREEN", "01_WHITE"]:
+		var x := put(d, 1, 0, id, true)
+		ok(not d.has_advantage(v, x) and not d.has_advantage(x, v), "Viola contro %s: nessun vantaggio" % id)
+	put(d, 0, 1, "36_RED", true)
+	ok(d.colour(v) == "PURPLE" and d.colour(d.sides[0].slots[1]) == "WHITE", "le Viola non diventano Bianche")
+	ok(not d.has_advantage(v, d.sides[1].slots[0]), "Viola senza vantaggio anche con le altre Bianche")
+	d = duel({"goal": 9})
+	v = put(d, 0, 0, "01_PURPLE", true)
+	put(d, 0, 1, "02_BLUE", true)   # Lupo Feroce: -5 alla carta alla sua destra
+	ok(d.value(v) == 5 and d.value(put(d, 0, 2, "01_PURPLE", true)) == 0, "le Viola sentono gli effetti che non riguardano i colori")
+	d = duel({"goal": 9})
+	var judas := put(d, 0, 0, "23_BLUE", true)
+	put(d, 0, 1, "01_PURPLE", true)
+	ok(d.value(judas) == 5, "le Viola non contano per chi conta i colori")
+	var back := DB.code_to_deck(DB.deck_to_code("Viola", ["01_PURPLE", "01_PURPLE", "01_RED"]))
+	ok(back.get("deck", []).count("01_PURPLE") == 2, "codice del mazzo con le Viola")
+	DB.cards().erase("01_PURPLE")
+
+
 func _run() -> void:
 	await _run_tools()
 	await _expansion()
+	await _master_k()
+	await _purple()
 	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori

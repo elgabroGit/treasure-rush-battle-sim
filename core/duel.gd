@@ -348,6 +348,8 @@ func has_advantage(a: Card, b: Card) -> bool:
 	var cb := colour(b)
 	if ca == "VOID" or cb == "VOID" or ca == cb:
 		return false
+	if "PURPLE" in [ca, cb]:  # le Viola non danno e non subiscono vantaggi, nemmeno con le Bianche
+		return false
 	return ca == "WHITE" or [ca, cb] in [["BLUE", "RED"], ["RED", "GREEN"], ["GREEN", "BLUE"]]
 
 

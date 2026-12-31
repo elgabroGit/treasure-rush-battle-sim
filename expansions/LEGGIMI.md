@@ -29,8 +29,9 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 |---|---|---|
 | Blu | `BLUE` | `38_BLUE` |
 | Rosso | `RED` | `38_RED` |
-| Verde | `GREEN` | `37_GREEN` |
+| Verde | `GREEN` | `38_GREEN` |
 | Bianco | `WHITE` | `05_WHITE` |
+| Viola | `PURPLE` | `01_PURPLE` |
 
 - I numeri vanno da 01 a 99 per ogni colore: i codici dei mazzi usano due cifre.
 - Un codice **già esistente** vuol dire che quella carta va sostituita. Se è voluto, scrivilo in `regole.md`.
@@ -55,7 +56,7 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 | Campo | Cosa scrivere |
 |---|---|
 | `nome` | Diverso da quello di ogni altra carta. **Conta nelle regole**: vedi sotto |
-| `colore` | `BLUE`, `RED`, `GREEN` o `WHITE`, uguale a quello del codice |
+| `colore` | `BLUE`, `RED`, `GREEN`, `WHITE` o `PURPLE`, uguale a quello del codice |
 | `costo`, `valore` | Numeri interi da 0 in su, senza virgolette. Uguali a quelli sull'immagine |
 | `effetto` | Il testo della carta. Se non ha effetto, la frase di colore |
 | `note` | Chiarimenti sull'effetto. **Si leggono nel gioco**, sotto la carta ingrandita. Può restare vuoto: `""` |

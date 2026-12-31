@@ -634,7 +634,7 @@ func _fill() -> void:
 
 func _matches(id: String) -> bool:
 	var c: Dictionary = DB.cards()[id]
-	var colour: String = {"BLUE": "blu", "RED": "rosso rossa", "GREEN": "verde", "WHITE": "bianco bianca"}[c.colore]
+	var colour: String = {"BLUE": "blu", "RED": "rosso rossa", "GREEN": "verde", "WHITE": "bianco bianca", "PURPLE": "viola"}[c.colore]
 	var all := ("%s %s %s" % [c.nome, colour, Story.rarity(id)]).to_lower()
 	return Array(search.to_lower().split(" ", false)).all(func(w): return all.contains(w))
 

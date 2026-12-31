@@ -12,7 +12,7 @@ const StoryDeck := preload("res://ui/story_deck.gd")
 const Fx := preload("res://ui/fx.gd")
 const Playlist := preload("res://ui/playlist.gd")
 const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
-const ORDER := ["BLUE", "RED", "GREEN", "WHITE"]
+const ORDER := ["BLUE", "RED", "GREEN", "WHITE", "PURPLE"]
 
 var main: Node
 var story := Story.new()

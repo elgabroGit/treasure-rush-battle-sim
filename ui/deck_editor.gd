@@ -110,7 +110,10 @@ func _listed(id: String) -> bool:
 
 ## Le linguette dell'elenco: [nome, valore di "colour"].
 func _tabs() -> Array:
-	return [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]
+	var out := [["Tutte", ""], ["Blu", "BLUE"], ["Rosse", "RED"], ["Verdi", "GREEN"], ["Bianche", "WHITE"]]
+	if DB.has_colour("PURPLE"):
+		out.append(["Viola", "PURPLE"])
+	return out
 
 
 func _in_tab(id: String) -> bool:

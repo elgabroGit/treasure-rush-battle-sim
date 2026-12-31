@@ -88,7 +88,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `36_RED` | Panthamimius | 20 | 10 | Ogni tua carta in campo diventa Bianca. | `colour` |
 | `37_RED` | Ad Block .exe | 7 | 8 | Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco]. | `after_fight` |
 
-## Verdi (36)
+## Verdi (37)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
@@ -128,6 +128,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `34_GREEN` | Terrore Coleottero | 5 | 8 | Le foreste vengono protette dai soldati di Bashoon, fra cui anche questi temibili coleotteri giganti. | - |
 | `35_GREEN` | Totem Proibito di Bashoon | 11 | 6 | Rimuovi tutte le carte posizionate, ad eccezione di questa. Tutte le altre carte vengono scartate. | `on_reveal` |
 | `36_GREEN` | Nobile Verde | 13 | 7 | **Effimera.** Per questa partita, i tuoi costi di evocazione sono dimezzati per difetto. | `on_reveal` |
+| `37_GREEN` | Master K | 6 | 6 | Puoi decidere di scartare questa carta per scartarne una avversaria, non davanti a questa carta. | `on_reveal` |
 
 ## Bianche (4)
 

@@ -106,7 +106,7 @@ var arrange_pick := -1     # slot scelto per lo scambio
 var arrange_orders: Array = []
 var swap_pairs: Array = []  # scambi possibili da scegliere sul tavolo (Formicidae, Fisk, Canguro), vuoto = nessuna scelta in corso
 var swap_first = null       # prima carta scelta
-var spots: Array = []       # slot tra cui scegliere sul tavolo (Guardiano, Contabile): [lato, slot] per ogni opzione
+var spots: Array = []       # slot tra cui scegliere sul tavolo (Guardiano, Contabile, Master K): [lato, slot] per ogni opzione
 var spot := -1              # quello illuminato, indice in spots
 var modal_acts: Array = []  # cosa fa ogni opzione della finestra aperta: serve a sceglierla anche dal tavolo
 var swap_done := -1         # scambio mostrato in anteprima, indice in swap_pairs
@@ -740,7 +740,7 @@ func choose(_d, _p: int, req: Dictionary) -> int:
 	_show_zoom(req.card.id)
 	if req.has("pairs"):
 		return await _choose_swap(req)
-	if req.options.all(func(o): return o.label.begins_with("Slot ")):
+	if req.options.any(func(o): return o.label.begins_with("Slot ")):
 		return await _choose_slot(req)
 	return await _modal(req.title, req.options, 740.0, true)  # sotto il tavolo: i Valori restano visibili
 
@@ -773,10 +773,12 @@ func arrange(_d, _p: int, req: Dictionary) -> int:
 ## Uno slot, da cliccare sul tavolo o dai pulsanti. Il motore li numera da sinistra a destra, ma sul tavolo
 ## i numeri seguono il verso degli scontri: qui si dice sinistra, centro, destra.
 func _choose_slot(req: Dictionary) -> int:
-	spots = req.options.map(func(o): return [1 if "avversario" in o.label else 0, int(o.label[5]) - 1])
+	# Un'opzione senza slot ("Nessuna") resta solo tra i pulsanti.
+	spots = req.options.map(func(o): return [1 if "avversario" in o.label else 0, int(o.label[5]) - 1] if o.label.begins_with("Slot ") else [-1, -1])
+	var what := "la" if req.options[0].label == "Nessuna" else "lo"
 	spot = -1
 	_refresh()
-	var k := await _modal("%s %s sul tavolo o scegli qui." % [req.title, "Toccalo" if Style.touch() else "Cliccalo"],
+	var k := await _modal("%s %s%s sul tavolo o scegli qui." % [req.title, "Tocca" if Style.touch() else "Clicca", what],
 		req.options.map(func(o): return {"label": _slot_name(o.label)}), 740.0, true)
 	spots = []
 	spot = -1
@@ -784,12 +786,12 @@ func _choose_slot(req: Dictionary) -> int:
 	return k
 
 
-## "Slot 1 avversario (occupato)" -> "Avversario a sinistra (occupato)".
+## "Slot 1 avversario (occupato)" -> "Avversario a sinistra (occupato)". Tra parentesi puo' esserci il nome della carta.
 static func _slot_name(label: String) -> String:
 	if not label.begins_with("Slot "):
 		return label
 	var side := "Avversario" if "avversario" in label else ("Tuo" if "tuo" in label else "Slot")
-	return "%s %s%s" % [side, WHERE[int(label[5]) - 1], " (occupato)" if "(occupato)" in label else ""]
+	return "%s %s%s" % [side, WHERE[int(label[5]) - 1], label.substr(label.find(" (")) if " (" in label else ""]
 
 
 func _spot_click(p: int, i: int) -> void:

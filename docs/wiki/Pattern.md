@@ -29,7 +29,7 @@ Un *pattern* è una soluzione ricorrente a un problema ricorrente. Per ognuno: i
 
 ## 5. Agganci (hook) per gli effetti
 
-- **Problema:** 114 carte che infrangono le regole, ognuna a modo suo.
+- **Problema:** 115 carte che infrangono le regole, ognuna a modo suo.
 - **Qui:** il motore ha punti fissi in cui chiede a `effects.gd` se una carta vuole intervenire.
 - **Dove:** [Gli effetti](Effetti.md).
 
@@ -69,7 +69,7 @@ Un *pattern* è una soluzione ricorrente a un problema ricorrente. Per ognuno: i
 
 ## 12. Invarianti e partite casuali
 
-- **Problema:** è impossibile scrivere un test per ogni combinazione di 114 carte.
+- **Problema:** è impossibile scrivere un test per ogni combinazione di 115 carte.
 - **Qui:** si definisce ciò che deve essere **sempre** vero e si giocano centinaia di partite a caso.
 - **Dove:** [Controlli automatici](Controlli.md).
 

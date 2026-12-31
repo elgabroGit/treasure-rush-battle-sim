@@ -8,7 +8,7 @@ const Card := preload("res://core/card.gd")
 const VAELOR := "32_BLUE"
 const MOVERS := ["05_BLUE", "06_BLUE", "17_RED", "18_GREEN"]
 const ON_REVEAL := ["05_BLUE", "18_GREEN", "17_RED", "06_BLUE", "09_BLUE", "18_BLUE", "20_BLUE", "26_BLUE", "36_BLUE", "37_BLUE",
-	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN"]
+	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN", "37_GREEN"]
 const PERMS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
 
@@ -95,6 +95,8 @@ static func _butcher(d, p: int, c: Card, most: int) -> int:
 # ---------------------------------------------------------------- effetti continui
 
 static func colour(d, c: Card) -> String:
+	if c.data.colore == "PURPLE":  # le Viola non cambiano mai colore
+		return "PURPLE"
 	var p: int = d.side_of(c)
 	if p >= 0:
 		for f in d.field(p):
@@ -310,6 +312,8 @@ static func on_reveal(d, p: int, c: Card) -> void:
 						d.leave_field(x)
 		"36_GREEN":  # Nobile Verde
 			s.half_cost = true
+		"37_GREEN":  # Master K: scarta se' stesso e una carta avversaria, non quella di fronte
+			await _master_k(d, p, c)
 
 
 ## Prima si sceglie quale lato riordinare (o nessuno), poi l'ordine.
@@ -402,6 +406,23 @@ static func _chimera(d, p: int, c: Card) -> void:
 	c.reset()
 	s.hand.append(c)
 	await d.summon(p, pick, slot)
+
+
+static func _master_k(d, p: int, c: Card) -> void:
+	var foes: Array = d.field(1 - p).filter(func(x): return x != d.facing(c))
+	var options: Array = [{"label": "Nessuna", "score": d.forecast(p)}]
+	var mine: Array = d.where(c)
+	for x in foes:
+		var at: Array = d.where(x)
+		d.sides[mine[0]].slots[mine[1]] = null
+		d.sides[at[0]].slots[at[1]] = null
+		options.append({"label": "Slot %d avversario (%s)" % [_slot_number(p, at[1]), x.data.nome], "score": d.forecast(p)})
+		d.sides[mine[0]].slots[mine[1]] = c
+		d.sides[at[0]].slots[at[1]] = x
+	var k: int = await _ask(d, p, c, "Master K: quale carta avversaria scarti insieme a lui?", options)
+	if k > 0 and not d.over():
+		d.leave_field(c)
+		d.leave_field(foes[k - 1])
 
 
 static func _block(d, p: int, c: Card) -> void:

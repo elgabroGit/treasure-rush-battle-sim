@@ -73,6 +73,11 @@ static func free_name(wanted: String, taken: Array) -> String:
 	return n
 
 
+## C'e' almeno una carta di questo colore? Le Viola hanno gia' le regole ma non ancora le carte.
+static func has_colour(colour: String) -> bool:
+	return cards().values().any(func(c): return c.colore == colour)
+
+
 static func max_copies(id: String) -> int:
 	return MAX_WHITE if cards()[id].colore == "WHITE" else MAX_COPIES
 
@@ -114,13 +119,13 @@ static func code_to_deck(text: String) -> Dictionary:
 	for ch in text.left(5000).to_upper():
 		if ch.unicode_at(0) > 32 and ch.unicode_at(0) != 0xA0:
 			flat += ch
-	var re := RegEx.create_from_string("(TR1\\.((?:[0-9A-F]{2})*)\\.((?:[0-9]{2}[BRGW][1-9])+))\\.([0-9A-F]{6})")
+	var re := RegEx.create_from_string("(TR1\\.((?:[0-9A-F]{2})*)\\.((?:[0-9]{2}[BRGWP][1-9])+))\\.([0-9A-F]{6})")
 	var m := re.search(flat)
 	if m == null:
 		return {"error": "Qui non c'e' un codice mazzo valido: deve iniziare con TR1."}
 	if m.get_string(1).md5_text().left(6).to_upper() != m.get_string(4):
 		return {"error": "Il codice e' incompleto o rovinato: fattelo rimandare."}
-	var colours := {"B": "BLUE", "R": "RED", "G": "GREEN", "W": "WHITE"}
+	var colours := {"B": "BLUE", "R": "RED", "G": "GREEN", "W": "WHITE", "P": "PURPLE"}
 	var body := m.get_string(3)
 	var deck: Array = []
 	for i in range(0, body.length(), 4):

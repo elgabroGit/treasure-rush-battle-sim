@@ -34,6 +34,44 @@ func ok(c: bool, what: String) -> void:
 		bad += 1
 		print("FALLITO: ", what)
 
+## Master K: la carta avversaria da scartare si tocca sul tavolo; quella di fronte non si puo' scegliere.
+func _master_k(s) -> void:
+	var before: Array = [s.duel.sides[0].slots.duplicate(), s.duel.sides[1].slots.duplicate()]
+	for x in [[true, 2], [false, 0], [true, -1]]:   # con la conferma, slot da colpire (-1 = nessuna)
+		load("res://ui/settings.gd").confirm = x[0]
+		s.set_view(x[1] == 0)
+		var row := {}
+		for y in [[0, 1, "37_GREEN"], [1, 0, "01_RED"], [1, 1, "12_RED"], [1, 2, "14_BLUE"]]:
+			row[y[2]] = Card.new(y[2], DB.cards()[y[2]], y[0])
+			row[y[2]].face_up = true
+			s.duel.sides[y[0]].slots[y[1]] = row[y[2]]
+		s._refresh()
+		await create_timer(0.7).timeout
+		s.duel.Effects._master_k(s.duel, 0, row["37_GREEN"])
+		await create_timer(0.5).timeout
+		await click(s._at(s._slot_pos(1, 1)))   # quella di fronte: non succede nulla
+		ok(s.modal.visible and s.spot == -1, "Master K: quella di fronte non si sceglie")
+		if x[1] < 0:
+			await press(s, "Nessuna")
+		else:
+			await click(s._at(s._slot_pos(1, x[1])))
+		if x[0]:
+			await shot("master_k%d" % x[1])
+			await press(s, "Conferma")
+		await create_timer(0.5).timeout
+		ok(s.spots.is_empty() and not s.modal.visible, "Master K: scelta chiusa")
+		for i in [0, 2]:
+			ok((s.duel.sides[1].slots[i] == null) == (i == x[1]), "Master K: slot %d dopo %s" % [i, x])
+		ok((s.duel.sides[0].slots[1] == null) == (x[1] >= 0), "Master K scartato %s" % [x])
+	s.set_view(false)
+	for p in 2:
+		s.duel.sides[p].discard.clear()
+		for i in 3:
+			s.duel.sides[p].slots[i] = before[p][i]
+	s._refresh()
+	await create_timer(0.5).timeout
+
+
 func _initialize() -> void:
 	await preload("res://tests/window.gd").fit(root, Vector2i(1600, 900))
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
@@ -116,6 +154,7 @@ func _initialize() -> void:
 			await press(s, "Conferma")
 		await create_timer(0.3).timeout
 		ok(s.duel.next_blocked == [[x[0], x[1]]] and s.spots.is_empty(), "bloccato %s: %s" % [x, s.duel.next_blocked])
+	await _master_k(s)
 	s.duel.next_blocked = []
 	UI.confirm = false
 	s.duel.Effects._block(s.duel, 0, c["06_BLUE"])

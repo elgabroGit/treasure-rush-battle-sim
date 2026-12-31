@@ -22,6 +22,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - Una carta sconfitta resta attiva fino a fine turno, poi va negli scarti.
 - Una Vuoto che ha combattuto viene rimossa sempre, anche se vince o pareggia.
 - Il Bianco ha vantaggio su tutti i colori, non vince in automatico. Le Vuoto non hanno colore.
+- Viola (regole pronte, ancora nessuna carta): non dà e non subisce vantaggi, nemmeno con le Bianche. Non cambia mai colore, salvo un effetto che nomini proprio le Viola. Gli altri effetti sul Valore valgono normalmente. Fino a 3 copie per carta.
 - Ordine di rivelazione: copie (Bastardo), spostamenti (Formicidae, Delfino, Fisk, Canguro), poi il resto. L'annullamento di Vaelor vale sempre, ma non ferma gli spostamenti già avvenuti.
 - "In campo" vale per entrambi i lati, "dal tuo lato" solo per il proprio.
 - Se una carta passa di lato combatte per il nuovo lato, ma torna negli scarti del proprietario.
@@ -40,6 +41,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Piparguta**: riprende fino a 3 Carte Vuoto **già usate**, senza superare 5 nella pila. Quelle giocate nello stesso turno non contano: combattono dopo.
 - **Il Macellaio**: i Token aggiuntivi sono persi per tutta la partita e non tornano con il recupero. Il suo costo normale (4) si recupera come sempre.
 - **Commodoro Pomodoro**: parte alla rivelazione e vale per quel turno, lui compreso, anche se viene sconfitto. Riguarda anche le Blu avversarie: tra due Blu decide il Valore. Vaelor lo annulla.
+- **Master K**: si decide alla rivelazione, prima degli scontri, e si può rifiutare. Colpisce una carta avversaria scoperta che non ha di fronte, anche una Vuoto o una già in campo. Lo scarto non è una sconfitta: il segnalino non si muove e la Vendetta non parte. I due slot restano vuoti, quindi chi era di fronte colpisce uno slot scoperto. Vaelor lo annulla.
 - **Ad Block .exe**: se vince il proprio scontro, nel turno dopo l'avversario non può usare gli slot rimasti liberi. Le carte già in campo restano. Vale anche se batte una Carta Vuoto. Conta come carta ".EXE".
 - **Don Sbrocco**: Vendetta a tutte le carte del suo lato, lui compreso, ma non alle Carte Vuoto. Non funziona contro chi vince per Supremazia.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.

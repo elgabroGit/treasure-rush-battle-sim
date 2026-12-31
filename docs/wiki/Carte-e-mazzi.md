@@ -4,7 +4,7 @@ File: [core/card_db.gd](../../core/card_db.gd), [data/cards.json](../../data/car
 
 ## Le carte
 
-122 righe: 37 Blu, 37 Rosse, 36 Verdi, 4 Bianche e 8 Carte Vuoto, che cambiano solo nell'illustrazione.
+123 righe: 37 Blu, 37 Rosse, 37 Verdi, 4 Bianche e 8 Carte Vuoto, che cambiano solo nell'illustrazione.
 
 ```json
 "26_BLUE": {
@@ -37,6 +37,7 @@ Un mazzo è un elenco di codici. Quelli **di base** stanno in `decks.json` e non
 | `cards()` | Tutte le carte. Il file si legge una volta sola |
 | `builtin_decks()`, `user_decks()`, `all_decks()` | Mazzi di base, tuoi, tutti |
 | `save_user_decks(d)` | Salva |
+| `has_colour(colour)` | C'è almeno una carta di quel colore? Finché non ci sono Viola, la loro linguetta resta nascosta |
 | `max_copies(id)`, `over_limit(deck)` | 3 copie per carta, 1 per le Bianche |
 | `clean_deck_name`, `free_name` | Nomi ripuliti e mai doppi |
 
