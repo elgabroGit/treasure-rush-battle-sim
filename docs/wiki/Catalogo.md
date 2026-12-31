@@ -159,7 +159,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `02_BLACK` | Compagna di morte | 15 | 0 | L'avversario consuma tutti i suoi Token rimanenti meno uno. Questa carta ottiene valore pari a quel consumo. | `on_reveal` |
 | `03_BLACK` | Zjerdonich | 30 | 30 | Questa carta perde 1 Valore per ogni carta sconfitta in campo. | `on_defeat` |
 | `04_BLACK` | Snatcher | 7 | 0 | Annulla un qualsiasi combattimento prima che si svolga. Puoi eliminare la tua carta che doveva combattere. Ripete ogni turno. | `every_turn` |
-| `05_BLACK` | Vakoou | 10 | 8 | Annulla tutti gli effetti in campo, eccetto questa carta. | `silenced` |
+| `05_BLACK` | Vakoou | 10 | 8 | Finché questa carta è in campo, annulla tutti gli effetti in campo, eccetto questa carta. | `silenced` |
 
 ## Carte Vuoto
 

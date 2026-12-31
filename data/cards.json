@@ -1305,7 +1305,7 @@
   "colore": "BLACK",
   "costo": 10,
   "valore": 8,
-  "effetto": "Annulla tutti gli effetti in campo, eccetto questa carta.",
+  "effetto": "Finché questa carta è in campo, annulla tutti gli effetti in campo, eccetto questa carta.",
   "note": "",
   "keywords": [],
   "rarita": "Segreta"
