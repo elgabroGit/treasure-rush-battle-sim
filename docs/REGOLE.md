@@ -22,7 +22,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - Una carta sconfitta resta attiva fino a fine turno, poi va negli scarti.
 - Una Vuoto che ha combattuto viene rimossa sempre, anche se vince o pareggia.
 - Il Bianco ha vantaggio su tutti i colori, non vince in automatico. Le Vuoto non hanno colore.
-- Viola (regole pronte, ancora nessuna carta): non dà e non subisce vantaggi, nemmeno con le Bianche. Non cambia mai colore, salvo un effetto che nomini proprio le Viola. Gli altri effetti sul Valore valgono normalmente. Fino a 3 copie per carta.
+- Viola: non dà e non subisce vantaggi, nemmeno con le Bianche. Non cambia mai colore, salvo un effetto che nomini proprio le Viola. Gli altri effetti sul Valore valgono normalmente. Fino a 3 copie per carta.
 - Ordine di rivelazione: copie (Bastardo), spostamenti (Formicidae, Delfino, Fisk, Canguro), poi il resto. L'annullamento di Vaelor vale sempre, ma non ferma gli spostamenti già avvenuti.
 - "In campo" vale per entrambi i lati, "dal tuo lato" solo per il proprio.
 - Se una carta passa di lato combatte per il nuovo lato, ma torna negli scarti del proprietario.

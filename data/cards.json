@@ -1186,6 +1186,18 @@
   "keywords": [],
   "rarita": "Segreta"
  },
+ "01_PURPLE": {
+  "nome": "Pinzimonio Edulcorato",
+  "colore": "PURPLE",
+  "costo": 1,
+  "valore": 1,
+  "effetto": "",
+  "note": "",
+  "keywords": [
+   "Vendetta"
+  ],
+  "rarita": "Comune"
+ },
  "01_VOID": {
   "nome": "Carta Vuoto",
   "colore": "VOID",

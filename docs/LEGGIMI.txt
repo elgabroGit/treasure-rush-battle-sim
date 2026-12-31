@@ -70,6 +70,7 @@ Da ricordare:
   non lasciare slot scoperti.
 - Blu batte Rosso, Rosso batte Verde, Verde batte Blu, Bianco batte tutti:
   chi ha il vantaggio aggiunge il proprio costo al Valore.
+  Il Viola resta fuori: non dà e non subisce vantaggi.
 - Le Carte Vuoto sono scudi: perdono, ma la sfera non si muove.
 - Recuperi tutti i Token se arrivi a zero esatto, o se passi un turno
   senza spenderne.

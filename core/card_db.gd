@@ -73,7 +73,7 @@ static func free_name(wanted: String, taken: Array) -> String:
 	return n
 
 
-## C'e' almeno una carta di questo colore? Le Viola hanno gia' le regole ma non ancora le carte.
+## C'e' almeno una carta di questo colore?
 static func has_colour(colour: String) -> bool:
 	return cards().values().any(func(c): return c.colore == colour)
 

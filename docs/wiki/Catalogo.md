@@ -139,6 +139,12 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `03_WHITE` | Re Oltre la Soglia | 12 | 25 | Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore. | `cost`, `value`, `after_fight` |
 | `04_WHITE` | Don Sbrocco | 13 | 17 | Tutte le carte dal tuo lato del campo ottengono [Vendetta] finché Don Sbrocco e' in campo. | `revenge` |
 
+## Viola (1)
+
+| Codice | Nome | Costo | Valore | Testo | Dove agisce |
+|---|---|---|---|---|---|
+| `01_PURPLE` | Pinzimonio Edulcorato | 1 | 1 | **Vendetta.**  | - |
+
 ## Carte Vuoto
 
 Otto illustrazioni diverse, da `01_VOID` a `08_VOID`, con le stesse regole: costo 0, Valore 0, fanno da scudo.

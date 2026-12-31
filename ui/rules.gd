@@ -71,7 +71,7 @@ func fill() -> void:
 			l.add_theme_font_size_override(n, int(Style.px(21, 36)))
 		l.text = part[1]
 		if part[0] == "Colori" and DB.has_colour("PURPLE"):
-			l.text += "\nIl [color=#9a4dff]Viola[/color] resta fuori da questo giro: non dà e non subisce vantaggi, nemmeno contro il Bianco, e non cambia mai colore."
+			l.text += "\nIl [color=#c044ff]Viola[/color] resta fuori da questo giro: non dà e non subisce vantaggi, nemmeno contro il Bianco, e non cambia mai colore."
 		text.add_child(l)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
