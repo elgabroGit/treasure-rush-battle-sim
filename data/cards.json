@@ -471,7 +471,7 @@
   "nome": "Pinzimonio Esasperato",
   "colore": "RED",
   "costo": 4,
-  "valore": 5,
+  "valore": 7,
   "effetto": "I tuoi Pinzimonio Adiacenti guadagnano +5 Valore.",
   "note": "",
   "keywords": [
@@ -522,7 +522,7 @@
  "15_RED": {
   "nome": "Fabbricante di Maschere",
   "colore": "RED",
-  "costo": 5,
+  "costo": 3,
   "valore": 1,
   "effetto": "Le carte Sogno e Vuoto guadagnano 3 di Valore per ogni carta Rossa in campo.",
   "note": "",
@@ -1156,7 +1156,7 @@
  "02_WHITE": {
   "nome": "Zerakiel",
   "colore": "WHITE",
-  "costo": 8,
+  "costo": 10,
   "valore": 28,
   "effetto": "Le tue carte Adiacenti ottengono Supremazia.",
   "note": "La dicitura sulla carta è stata creata prima della stampa. L'effetto è adiacente.",

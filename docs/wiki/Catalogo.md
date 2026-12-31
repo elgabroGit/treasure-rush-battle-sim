@@ -59,12 +59,12 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `07_RED` | Soldato Semplice Goblin | 1 | 1 | **Adiacente.** +2 Valore se un altro Goblin è Adiacente. | `value` |
 | `08_RED` | Magmahound | 3 | 3 | I Segugi di Magma proteggono i vulcani dai cercatori di zolfo, seria minaccia per l'ecosistema di Zuundarya. | - |
 | `09_RED` | Pinzimonio | 1 | 1 | Non fargli del male ti prego. | - |
-| `10_RED` | Pinzimonio Esasperato | 4 | 5 | **Adiacente.** I tuoi Pinzimonio Adiacenti guadagnano +5 Valore. | `value` |
+| `10_RED` | Pinzimonio Esasperato | 4 | 7 | **Adiacente.** I tuoi Pinzimonio Adiacenti guadagnano +5 Valore. | `value` |
 | `11_RED` | Pinzimonio Mefitico | 2 | 3 | Il risultato di 10 anni di pranzi di Natale al sud. | - |
 | `12_RED` | Lucertola Piritica | 4 | 6 | Non lasciare mai vicino a fonti infiammabili, in spazi chiusi. Tenere lontano dalla portata dei bambini. | - |
 | `13_RED` | Tartaruga del Sogno | 5 | 7 | Achille correva due volte più veloce della tartaruga. Eppure, entrambi dovevano fermarsi per dormire. | - |
 | `14_RED` | Hob Goblin con Archibugio | 6 | 8 | Qualcuno ha studiato. Prendendo una laurea, adesso i Goblin sanno fabbricare armi da fuoco. | - |
-| `15_RED` | Fabbricante di Maschere | 5 | 1 | Le carte Sogno e Vuoto guadagnano 3 di Valore per ogni carta Rossa in campo. | `value` |
+| `15_RED` | Fabbricante di Maschere | 3 | 1 | Le carte Sogno e Vuoto guadagnano 3 di Valore per ogni carta Rossa in campo. | `value` |
 | `16_RED` | Pinzimonio Ultraistinto | 4 | 3 | Guadagna 4 di Valore per ogni Pinzimonio dal tuo lato del campo. | `value` |
 | `17_RED` | Canguro del Sogno | 6 | 4 | Scambia di posto una tua Carta Vuoto con una carta dell'avversario. (Si risolve in Rivelazione, a carte scoperte.) | `on_reveal` |
 | `18_RED` | Gorilla del Sogno | 7 | 5 | Le altre carte Sogno guadagnano +5 Valore. | `value` |
@@ -135,7 +135,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
 | `01_WHITE` | Olam'Akhel | 4 | 99 | **Effimera.** Se batti la carta avversaria, hai vinto la partita. | `after_fight` |
-| `02_WHITE` | Zerakiel | 8 | 28 | **Adiacente, Supremazia.** Le tue carte Adiacenti ottengono Supremazia. | `supremacy` |
+| `02_WHITE` | Zerakiel | 10 | 28 | **Adiacente, Supremazia.** Le tue carte Adiacenti ottengono Supremazia. | `supremacy` |
 | `03_WHITE` | Re Oltre la Soglia | 12 | 25 | Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore. | `cost`, `value`, `after_fight` |
 | `04_WHITE` | Don Sbrocco | 13 | 17 | Tutte le carte dal tuo lato del campo ottengono [Vendetta] finché Don Sbrocco e' in campo. | `revenge` |
 

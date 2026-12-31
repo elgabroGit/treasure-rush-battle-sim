@@ -63,11 +63,5 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Olam'Akhel**: vince la partita (sulla vecchia stampa: il turno).
 - **Mr. President**: non colpisce nemmeno gli slot scoperti.
 
-## Differenze tra carta stampata e dati (il simulatore usa i dati)
-| Carta | Stampata | Dati |
-|---|---|---|
-| Guntrox | Valore 8 | 6 |
-| Pinzimonio Esasperato | Valore 8 | 5 |
-| Fabbricante di Maschere | costo 2 | 5 |
-| Gleech .EXE | costo 4, Valore 2 | costo 3, Valore 4 |
-| Zerakiel | costo 0 | 8 |
+## Carta stampata e dati
+Dalla 2.17 coincidono. Le ultime cinque differenze le ha decise l'utente: Guntrox Valore 6, Pinzimonio Esasperato Valore 7, Fabbricante di Maschere costo 3, Gleech .EXE costo 3 e Valore 4, Zerakiel costo 10.

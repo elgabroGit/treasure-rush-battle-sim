@@ -37,7 +37,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.16), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.17), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -50,6 +50,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Rodolfo fa perdere 10 Token (dalla 2.15, prima 3): ora è pensato per essere giocato, e si trova anche nella Storia.
 - Vyxion avanza il segnalino di 1, come sulla carta stampata (dalla 1.7.2; prima era 2 per errore nei dati).
 - Il Macellaio perde per sempre i Token aggiuntivi che spende (dalla 2.6.1): alto rischio, alto guadagno. Il costo base si recupera.
+- Carta stampata e dati coincidono dalla 2.17 (valori scelti dall'utente): Guntrox vale 6, Pinzimonio Esasperato 7, Fabbricante di Maschere costa 3, Gleech .EXE costa 3 e vale 4, Zerakiel costa 10.
 - Una Letterale Papera costa 8: era sbagliata l'immagine, che diceva 5 (corretta nella 2.6.1).
 - Meelena può sostituire le altre carte, ma il suo scontro frontale deve sempre farlo lei (dalla 2.2.5): due Meelena non si coprono più a vicenda. Se perde il suo scontro, il segnalino avanza per l'avversario (confermato dall'utente).
 - Niente potenziamenti da comprare (Shop).
@@ -78,7 +79,6 @@ Domande senza risposta dell'utente:
 - Serpente del Sogno: la carta dice "per questa partita", il gioco lo applica per un round. Qual è giusto?
 - Djiin-Tech .EXE chiede "Esprimi un desiderio?" ma non ha effetto: cosa deve fare?
 - Quali sono le liste ufficiali dei mazzi archetipo? Quelle in `data/decks.json` sono inventate.
-- Dove carta stampata e dati non coincidono (tabella in `docs/REGOLE.md`), qual è il valore giusto?
 - L'aumento del passo vale anche per l'effetto di Vyxion? Per ora sì.
 - Ordine degli effetti: il video dice "prima la carta con il Valore più alto, a parità quella che costa di più". Il gioco usa copie, spostamenti, poi il resto a partire da chi comincia il turno. Va cambiato?
 
