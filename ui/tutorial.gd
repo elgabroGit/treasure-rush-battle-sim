@@ -195,6 +195,7 @@ func _before_play(turn: int) -> void:
 		3:
 			await _tell("Hob Goblin è rimasto in campo, e 8 è tanto. Però è [color=#ff5a2e][b]Rosso[/b][/color].\n[color=#2fa8ff][b]Blu[/b][/color] batte [color=#ff5a2e][b]Rosso[/b][/color], [color=#ff5a2e][b]Rosso[/b][/color] batte [color=#3be05a][b]Verde[/b][/color], [color=#3be05a][b]Verde[/b][/color] batte [color=#2fa8ff][b]Blu[/b][/color].", func(): return _slot(1, 2))
 			await _tell("Chi ha il colore giusto [b]aggiunge il proprio costo al Valore[/b]. Il tuo Corsaro Sbronzo è Blu: 5 + 4 fa [b]9[/b]!", func(): return _view(_mine("12_BLUE")))
+			await _tell("Ci sono anche due colori speciali. Il [color=#fff3c4][b]Bianco[/b][/color] ha vantaggio su tutti. Il [color=#c044ff][b]Viola[/b][/color] resta fuori dal giro: niente vantaggi, né a favore né contro.", func(): return _view(_mine("12_BLUE")))
 		4:
 			await _tell("Hai [b]6 Token[/b]. Se arrivi a [b]zero esatto[/b], nel prossimo turno li recuperi tutti.", _tokens)
 		5:
