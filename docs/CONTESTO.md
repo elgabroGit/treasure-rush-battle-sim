@@ -35,7 +35,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.9), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.9.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -54,7 +54,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Le carte nuove arrivano in `expansions/` (immagini, `.json`, regole in `.md`), una cartella per espansione. Le specifiche sono in `expansions/LEGGIMI.md`, ancora in rifinitura. Il contenuto resta fuori da git, perché il repository è pubblico.
 - Prima espansione (2.8): Commodoro Pomodoro `37_BLUE`, Ad Block .exe `37_RED`, Don Sbrocco `04_WHITE`. Interpretazioni in `docs/REGOLE.md`.
 - Dalla 2.9 Master K `37_GREEN` e le regole del colore **Viola** (`PURPLE`, `P` nei codici dei mazzi): fuori dai vantaggi, non cambia mai colore. Carte Viola non ce ne sono ancora: linguetta e testo in "Come si gioca" compaiono da soli con la prima.
-- Ad Block .exe è Effimera dalla 2.9 (scelta dell'utente: era troppo forte).
+- Ad Block .exe è Effimera ed esce dalla partita dopo aver vinto lo scontro, dalla 2.9.1 (scelta dell'utente: era troppo forte).
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
 - Dopo un tema di battaglia non parte mai la sua variante. Musica di tensione ("stai per vincere/perdere") sotto il 35% dei passi rimanenti; quando scatta resta finché non scatta l'altra. All'utente piacciono molto e vuole sentirle spesso.

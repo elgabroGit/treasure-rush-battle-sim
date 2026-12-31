@@ -167,7 +167,7 @@ func _expansion() -> void:
 		put(d, 1, 0, "01_RED").fixed_value = 20
 		var ad: Card = d.sides[0].slots[0]
 		await battle(d)
-		ok(d.sides[0].slots[0] == ad if wins else ad in d.sides[0].removed, "Ad Block Effimera: se vince resta, se perde esce dalla partita")
+		ok(ad in d.sides[0].removed and d.sides[0].slots[0] == null and d.marker == (1 if wins else -1), "Ad Block esce dalla partita, vince %s" % wins)
 		d._begin_turn()
 		ok(d.blocked == ([[1, 0], [1, 1], [1, 2]] if wins else []) and d.slot_free(0, 1), "Ad Block, vince %s: %s" % [wins, d.blocked])
 		d._begin_turn()
@@ -180,6 +180,17 @@ func _expansion() -> void:
 	await battle(d)
 	d._begin_turn()
 	ok(d.blocked == [[1, 0], [1, 1]], "Ad Block: lo slot occupato resta com'e' %s" % [d.blocked])
+	# Senza uno scontro resta in campo; Vaelor lo annulla e lo batte
+	d = duel({"goal": 9})
+	var alone := put(d, 0, 0, "37_RED")
+	await battle(d)
+	ok(d.sides[0].slots[0] == alone and d.next_blocked.is_empty(), "Ad Block su slot scoperto resta in campo")
+	d = duel({"goal": 9})
+	alone = put(d, 0, 0, "37_RED")
+	alone.fixed_value = 50
+	put(d, 1, 0, "32_BLUE")
+	await battle(d)
+	ok(alone in d.sides[0].removed and d.marker == -1 and d.next_blocked.is_empty(), "Ad Block contro Vaelor: perde e niente Blocco")
 	ok(Card.new("37_RED", DB.cards()["37_RED"], 0).has_name(".EXE"), "Ad Block e' una carta .EXE")
 	# Don Sbrocco: Vendetta alle carte del suo lato, lui compreso, non alle avversarie
 	d = duel({"goal": 9})

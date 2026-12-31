@@ -750,7 +750,7 @@
   "colore": "RED",
   "costo": 7,
   "valore": 8,
-  "effetto": "Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco].",
+  "effetto": "Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco].\nRimuovi questa carta dopo avere vinto lo scontro.",
   "note": "",
   "keywords": [
    "Effimera"

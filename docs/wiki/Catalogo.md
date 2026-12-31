@@ -86,7 +86,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `34_RED` | Vampiro Futuro .EXE | 7 | 7 | Un programma di attacco studiato dai maghi High-Tech per infiltrarsi nelle reti corporative. | - |
 | `35_RED` | Xenivorn del Pianeta Pleum | 15 | 10 | Guadagna 15 Valore per ogni carta Rossa in campo. | `value` |
 | `36_RED` | Panthamimius | 20 | 10 | Ogni tua carta in campo diventa Bianca. | `colour` |
-| `37_RED` | Ad Block .exe | 7 | 8 | **Effimera.** Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco]. | `after_fight` |
+| `37_RED` | Ad Block .exe | 7 | 8 | **Effimera.** Se questa carta vince lo scontro con la carta avversaria, tutti gli slot del nemico vanno in [Blocco]. Rimuovi questa carta dopo avere vinto lo scontro. | `after_fight` |
 
 ## Verdi (37)
 

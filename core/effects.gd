@@ -545,9 +545,11 @@ static func after_fight(d, p: int, win: Card, lose: Card) -> void:
 				s.deck.append_array(s.discard)
 				s.discard.clear()
 				d.shuffle(s.deck)
-		"37_RED":  # Ad Block: nel prossimo turno Blocco su tutti gli slot avversari rimasti liberi
+		"37_RED":  # Ad Block: nel prossimo turno Blocco su tutti gli slot avversari rimasti liberi, poi esce dalla partita
 			for i in 3:
 				d.next_blocked.append([q, i])
+			win.discard_end = true
+			win.exile = true
 		"10_GREEN":
 			lose.exile = true
 			lose.stay = false
