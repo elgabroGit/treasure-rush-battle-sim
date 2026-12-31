@@ -39,3 +39,4 @@ Quando la scheda viene nascosta, la musica si mette in pausa.
 - Le tre immagini si rifanno con `python tools/make_web_images.py` (servono Pillow e Chrome). Le carte dell'anteprima si scelgono in `CARDS`.
 - `web/robots.txt` e `web/sitemap.xml` dicono ai motori di ricerca quali pagine leggere. Il gioco è disegnato in un riquadro che Google non sa leggere: contano solo i testi della pagina iniziale.
 - `web/.gdignore` impedisce a Godot di mettere questi file nel pacchetto del gioco.
+- `web/google….html` dimostra a Google Search Console che il sito è nostro: va lasciato lì, altrimenti la verifica scade.
