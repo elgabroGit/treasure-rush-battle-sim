@@ -108,6 +108,7 @@ Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test
 |---|---|
 | `make_audio.py` | Sintetizza gli effetti sonori |
 | `make_web_images.py` | Crea l'anteprima dei link e la favicon del sito |
+| `story_texts.py` | Porta i testi della Storia in un file semplice da modificare, e li riporta in `data/story.json` |
 | `make_small_cards.py` | Crea le immagini a metà misura |
 | `make_decks.mjs` | Ha creato i primi 4 mazzi. Riscrive `decks.json`: non rilanciarlo, cancella gli 11 a tema |
 | `make_wiki_cards.py` | Crea la pagina [Catalogo](Catalogo.md) leggendo dati ed effetti |
