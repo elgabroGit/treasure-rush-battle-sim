@@ -350,6 +350,8 @@ func has_advantage(a: Card, b: Card) -> bool:
 		return false
 	if "PURPLE" in [ca, cb]:  # le Viola non danno e non subiscono vantaggi, nemmeno con le Bianche
 		return false
+	if Effects.shielded(self, b):
+		return false
 	return ca == "WHITE" or [ca, cb] in [["BLUE", "RED"], ["RED", "GREEN"], ["GREEN", "BLUE"]]
 
 

@@ -1198,6 +1198,58 @@
   ],
   "rarita": "Comune"
  },
+ "02_PURPLE": {
+  "nome": "Adgjar Drago Ametista di Terrore",
+  "colore": "PURPLE",
+  "costo": 10,
+  "valore": 13,
+  "effetto": "Le tue carte [Adiacenti] non subiscono vantaggi di colore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Rara"
+ },
+ "03_PURPLE": {
+  "nome": "Lupa Effimera",
+  "colore": "PURPLE",
+  "costo": 1,
+  "valore": 4,
+  "effetto": "Se questa carta perde lo scontro, riprendi in mano una carta \"Lupo\" dai tuoi scarti.",
+  "note": "",
+  "keywords": [
+   "Effimera"
+  ],
+  "rarita": "Non Comune"
+ },
+ "04_PURPLE": {
+  "nome": "Ispettore Goblin di Qualità",
+  "colore": "PURPLE",
+  "costo": 3,
+  "valore": 3,
+  "effetto": "Il Valore di base delle tue carte \"Goblin\" Adiacenti è almeno 6.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "05_PURPLE": {
+  "nome": "Cuoco di Atelassyan",
+  "colore": "PURPLE",
+  "costo": 4,
+  "valore": 4,
+  "effetto": "Le altre tue carte \"Atelassyan\" hanno +3 Valore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
+ "06_PURPLE": {
+  "nome": "CronJob .EXE",
+  "colore": "PURPLE",
+  "costo": 4,
+  "valore": 3,
+  "effetto": "Nei turni pari questa carta ha +4 Valore.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Comune (2)"
+ },
  "01_VOID": {
   "nome": "Carta Vuoto",
   "colore": "VOID",

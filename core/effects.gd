@@ -105,6 +105,11 @@ static func colour(d, c: Card) -> String:
 	return c.data.colore
 
 
+## Adgjar: le carte accanto a lui non subiscono il vantaggio di colore di chi hanno di fronte.
+static func shielded(d, c: Card) -> bool:
+	return d.side_of(c) >= 0 and _adjacent(d, c).any(func(f): return id_of(f) == "02_PURPLE" and d.active(f))
+
+
 static func value(d, c: Card, vs: Card, why = null) -> int:
 	var p: int = d.side_of(c)
 	var on: bool = d.active(c)
@@ -120,6 +125,9 @@ static func value(d, c: Card, vs: Card, why = null) -> int:
 		v = c.copied_value + c.bonus
 	else:
 		v = c.data.valore + c.bonus
+	# Ispettore Goblin: alza il Valore di base, prima di ogni bonus.
+	if p >= 0 and not c.voidlike() and c.has_name("Goblin") and _adjacent(d, c).any(func(f): return id_of(f) == "04_PURPLE" and d.active(f)):
+		v = maxi(6, v - c.bonus) + c.bonus
 	var kept: int = 0 if c.voidlike() else c.bonus
 	if why != null:
 		why.append(["Valore di base", v - kept])
@@ -162,6 +170,9 @@ static func value(d, c: Card, vs: Card, why = null) -> int:
 					v += int(u.data.valore)
 			"24_GREEN":
 				v += d.field(p).filter(func(x): return x.has_name("Zuundarya")).size()
+			"06_PURPLE":  # CronJob
+				if d.turn % 2 == 0:
+					v += 4
 	_note(why, "Il suo effetto", v - was)
 	# Bonus dati dalle altre carte dello stesso lato.
 	for f in d.field(p):
@@ -190,6 +201,9 @@ static func value(d, c: Card, vs: Card, why = null) -> int:
 					v += 5
 			"03_GREEN":
 				if near:
+					v += 3
+			"05_PURPLE":  # Cuoco
+				if f != c and c.has_name("Atelassyan"):
 					v += 3
 			"03_WHITE":
 				v += 10
@@ -523,6 +537,12 @@ static func after_fight(d, p: int, win: Card, lose: Card) -> void:
 				d.sides[q].avail += d.lose_tokens(p, 2)
 			"03_WHITE":
 				lose.stay = true
+			"03_PURPLE":  # Lupa Effimera
+				var wolves: Array = d.sides[q].discard.filter(func(x): return x.has_name("Lupo"))
+				var pick: Card = await _pick_card(d, q, lose, "Lupa Effimera: riprendi un \"Lupo\" dagli scarti", wolves, true)
+				if pick != null and not d.over():
+					d.sides[q].discard.erase(pick)
+					d.sides[q].hand.append(pick)
 	if not lose.stay:
 		for f in d.field(q):
 			if f != lose and id_of(f) == "16_GREEN" and d.active(f):

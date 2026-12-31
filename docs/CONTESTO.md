@@ -6,7 +6,7 @@ Aggiornato al 31 dicembre 2026. Quando cambia qualcosa di importante, aggiorna q
 Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal vivo a Forte Cavalli. Questo progetto riproduce **solo i duelli** ed è ormai la fonte principale: la vecchia app companion non serve più. Il `README.md` spiega l'architettura, anche come spunto per altri giochi di carte: va aggiornato quando cambia.
 
 ## Cosa c'è oggi
-- 116 carte giocabili con i loro effetti, più le 8 Carte Vuoto. IA normale e facile.
+- 121 carte giocabili con i loro effetti, più le 8 Carte Vuoto. IA normale e facile.
 - Editor dei mazzi: al centro le carte del mazzo, elenco completo e lista dei mazzi in due pannelli a scomparsa, un clic sceglie e due aggiungono, carta in grande tenendo premuto. I mazzi di base non si modificano, quelli del giocatore stanno in `user://mazzi.json`. Codici da copiare e importare, statistiche. Massimo 3 copie per carta, **1 per le Bianche**.
 - **Tutte le carte** (dalla 2.7): bacheca dal menu con ricerca, colori e carta in grande, solo da guardare. `ui/gallery.gd`.
 - Carte giocabili con clic o trascinamento, anche per il riordino del Delfino.
@@ -35,7 +35,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.9.3), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.10), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -53,7 +53,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino. Anche il Guardiano della Soglia sceglie lo slot sul tavolo (dalla 2.2.3).
 - Le carte nuove arrivano in `expansions/` (immagini, `.json`, regole in `.md`), una cartella per espansione. Le specifiche sono in `expansions/LEGGIMI.md`, ancora in rifinitura. Il contenuto resta fuori da git, perché il repository è pubblico.
 - Prima espansione (2.8): Commodoro Pomodoro `37_BLUE`, Ad Block .exe `37_RED`, Don Sbrocco `04_WHITE`. Interpretazioni in `docs/REGOLE.md`.
-- Dalla 2.9 Master K `37_GREEN` e le regole del colore **Viola** (`PURPLE`, `P` nei codici dei mazzi): fuori dai vantaggi, non cambia mai colore. La prima è Pinzimonio Edulcorato `01_PURPLE` (2.9.2), che conta come Pinzimonio.
+- Dalla 2.9 Master K `37_GREEN` e le regole del colore **Viola** (`PURPLE`, `P` nei codici dei mazzi): fuori dai vantaggi, non cambia mai colore. La prima è Pinzimonio Edulcorato `01_PURPLE` (2.9.2), che conta come Pinzimonio. Dalla 2.10 altre cinque, da `02_PURPLE` a `06_PURPLE`.
 - Ad Block .exe è Effimera ed esce dalla partita dopo aver vinto lo scontro, dalla 2.9.1 (scelta dell'utente: era troppo forte).
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.

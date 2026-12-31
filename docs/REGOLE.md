@@ -42,6 +42,11 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Il Macellaio**: i Token aggiuntivi sono persi per tutta la partita e non tornano con il recupero. Il suo costo normale (4) si recupera come sempre.
 - **Commodoro Pomodoro**: parte alla rivelazione e vale per quel turno, lui compreso, anche se viene sconfitto. Riguarda anche le Blu avversarie: tra due Blu decide il Valore. Vaelor lo annulla.
 - **Master K**: si decide alla rivelazione, prima degli scontri, e si può rifiutare. Colpisce una carta avversaria scoperta che non ha di fronte, anche una Vuoto o una già in campo. Lo scarto non è una sconfitta: il segnalino non si muove e la Vendetta non parte. I due slot restano vuoti, quindi chi era di fronte colpisce uno slot scoperto. Vaelor lo annulla.
+- **Adgjar**: chi affronta una carta accanto a lui non riceve il vantaggio di colore, nemmeno se è Bianco. Le carte protette danno ancora il proprio. Vaelor lo annulla.
+- **Lupa Effimera**: riprende un "Lupo" dagli scarti solo se perde, non in parità. Si può rifiutare. Un Lupo sconfitto nello stesso turno non è ancora negli scarti. Lei si chiama "Lupa": non riceve i bonus dei "Lupo".
+- **Ispettore Goblin**: chi ha già 6 o più non cambia. I bonus e il vantaggio si aggiungono dopo.
+- **Cuoco di Atelassyan**: vale per tutto il suo lato, non per sé. Due Cuochi si aiutano a vicenda.
+- **CronJob .EXE**: conta il numero del turno della partita (2, 4, 6...).
 - **Ad Block .exe**: se vince il proprio scontro, nel turno dopo l'avversario non può usare gli slot rimasti liberi. Le carte già in campo restano. Vale anche se batte una Carta Vuoto. Conta come carta ".EXE". Dopo aver vinto lo scontro esce dalla partita a fine turno (dalla 2.9.1), e il Blocco resta. Se non ha una carta di fronte non c'è scontro: niente Blocco, e rimane in campo. Vaelor lo annulla.
 - **Don Sbrocco**: Vendetta a tutte le carte del suo lato, lui compreso, ma non alle Carte Vuoto. Non funziona contro chi vince per Supremazia.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.

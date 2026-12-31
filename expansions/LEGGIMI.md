@@ -31,7 +31,7 @@ Vanno bene anche più file `.json` o `.md` nella stessa cartella.
 | Rosso | `RED` | `38_RED` |
 | Verde | `GREEN` | `38_GREEN` |
 | Bianco | `WHITE` | `05_WHITE` |
-| Viola | `PURPLE` | `02_PURPLE` |
+| Viola | `PURPLE` | `07_PURPLE` |
 
 - I numeri vanno da 01 a 99 per ogni colore: i codici dei mazzi usano due cifre.
 - Un codice **già esistente** vuol dire che quella carta va sostituita. Se è voluto, scrivilo in `regole.md`.

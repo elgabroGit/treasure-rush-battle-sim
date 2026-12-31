@@ -139,11 +139,16 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `03_WHITE` | Re Oltre la Soglia | 12 | 25 | Non devi spendere Token per evocare le carte. Anche se questa carta perde il combattimento, rimane in campo. Tutte le tue carte hanno +10 Valore. | `cost`, `value`, `after_fight` |
 | `04_WHITE` | Don Sbrocco | 13 | 17 | Tutte le carte dal tuo lato del campo ottengono [Vendetta] finché Don Sbrocco e' in campo. | `revenge` |
 
-## Viola (1)
+## Viola (6)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
 | `01_PURPLE` | Pinzimonio Edulcorato | 1 | 1 | **Vendetta.**  | - |
+| `02_PURPLE` | Adgjar Drago Ametista di Terrore | 10 | 13 | Le tue carte [Adiacenti] non subiscono vantaggi di colore. | `shielded` |
+| `03_PURPLE` | Lupa Effimera | 1 | 4 | **Effimera.** Se questa carta perde lo scontro, riprendi in mano una carta "Lupo" dai tuoi scarti. | `after_fight` |
+| `04_PURPLE` | Ispettore Goblin di Qualità | 3 | 3 | Il Valore di base delle tue carte "Goblin" Adiacenti è almeno 6. | `value` |
+| `05_PURPLE` | Cuoco di Atelassyan | 4 | 4 | Le altre tue carte "Atelassyan" hanno +3 Valore. | `value` |
+| `06_PURPLE` | CronJob .EXE | 4 | 3 | Nei turni pari questa carta ha +4 Valore. | `value` |
 
 ## Carte Vuoto
 

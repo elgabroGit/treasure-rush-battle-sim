@@ -307,11 +307,90 @@ func _purple() -> void:
 	ok(d.value(v) == 6 and d.value(ultra) == 3 + 5 + 12, "Edulcorato conta come Pinzimonio: %d %d" % [d.value(v), d.value(ultra)])
 
 
+## Le altre Viola: Adgjar, Lupa Effimera, Ispettore Goblin, Cuoco e CronJob.
+func _purple_cards() -> void:
+	# Adgjar: protegge solo le adiacenti, che pero' danno ancora il loro vantaggio
+	var d := duel({"goal": 9})
+	var adg := put(d, 0, 1, "02_PURPLE", true)
+	var red := put(d, 0, 0, "08_RED", true)
+	var blue := put(d, 1, 0, "08_BLUE", true)
+	ok(not d.has_advantage(blue, red) and d.value(blue, red) == 3, "Adgjar: niente vantaggio contro l'adiacente")
+	var white := put(d, 1, 0, "01_WHITE", true)
+	ok(not d.has_advantage(white, red), "Adgjar: nemmeno le Bianche")
+	var green := put(d, 1, 0, "01_GREEN", true)
+	ok(d.has_advantage(red, green), "Adgjar: l'adiacente tiene il proprio vantaggio")
+	blue = put(d, 1, 0, "08_BLUE", true)
+	put(d, 1, 1, "32_BLUE", true)
+	ok(d.has_advantage(blue, red), "Adgjar annullato da Vaelor")
+	put(d, 1, 1, "01_VOID", true)
+	d.sides[0].slots[1] = null
+	d.sides[0].slots[2] = adg
+	ok(d.has_advantage(blue, red), "Adgjar: chi non e' accanto non e' protetto")
+	# Lupa: se perde riprende un Lupo, non un'altra carta; esce dalla partita
+	for k in 2:
+		d = duel({"goal": 9})
+		var who := Fixed.new()
+		who.k = k
+		d.agents[0] = who
+		var lupa := put(d, 0, 0, "03_PURPLE")
+		put(d, 1, 0, "19_BLUE")
+		var wolf := Card.new("13_BLUE", DB.cards()["13_BLUE"], 0)
+		var other := Card.new("01_RED", DB.cards()["01_RED"], 0)
+		d.sides[0].discard.append_array([other, wolf])
+		await battle(d)
+		ok(who.asked.size() == 1 and who.asked[0].size() == 2, "Lupa: solo i Lupi %s" % [who.asked])
+		ok(lupa in d.sides[0].removed and other in d.sides[0].discard, "Lupa: esce dalla partita")
+		ok((wolf in d.sides[0].hand) != (wolf in d.sides[0].discard), "Lupa: il Lupo sta in un posto solo")
+	d = duel({"goal": 9})
+	put(d, 0, 0, "03_PURPLE")
+	put(d, 1, 0, "19_BLUE")
+	d.sides[0].discard.append(Card.new("13_BLUE", DB.cards()["13_BLUE"], 0))
+	await battle(d)
+	ok(d.sides[0].hand.size() == 1 and d.marker == -1, "Lupa: l'IA riprende il Lupo")
+	d = duel({"goal": 9})
+	put(d, 0, 0, "03_PURPLE")
+	put(d, 1, 0, "01_BLUE")
+	d.sides[0].discard.append(Card.new("13_BLUE", DB.cards()["13_BLUE"], 0))
+	await battle(d)
+	ok(d.sides[0].hand.is_empty() and d.sides[0].slots[0] != null, "Lupa: se vince resta e non riprende niente")
+	# Ispettore: almeno 6 di base ai Goblin accanto, i bonus si sommano dopo
+	d = duel({"goal": 9})
+	var isp := put(d, 0, 1, "04_PURPLE", true)
+	var weak := put(d, 0, 0, "11_GREEN", true)
+	var strong := put(d, 0, 2, "14_GREEN", true)
+	ok(d.value(weak) == 6 and d.value(strong) == 8 and d.value(isp) == 3, "Ispettore: %d %d %d" % [d.value(weak), d.value(strong), d.value(isp)])
+	weak.bonus = 2
+	ok(d.value(weak) == 8, "Ispettore: i bonus si aggiungono al 6")
+	var soldier := put(d, 0, 0, "07_RED", true)
+	ok(d.value(soldier) == 8, "Ispettore col Soldato Goblin: 6 + 2")
+	ok(d.value(put(d, 0, 0, "01_RED", true)) == DB.cards()["01_RED"].valore, "Ispettore: solo i Goblin")
+	put(d, 0, 0, "11_GREEN", true)
+	d.sides[0].slots[1] = null
+	ok(d.value(d.sides[0].slots[0]) == 2, "Ispettore: finisce quando lascia il campo")
+	# Cuoco: +3 agli altri Atelassyan, ovunque dal suo lato
+	d = duel({"goal": 9})
+	var cook := put(d, 0, 0, "05_PURPLE", true)
+	var king := put(d, 0, 2, "14_BLUE", true)
+	var foe := put(d, 1, 2, "14_BLUE", true)
+	ok(d.value(cook) == 4 and d.value(king) == 11 and d.value(foe) == 8, "Cuoco: +3 agli altri")
+	ok(d.value(put(d, 0, 1, "05_PURPLE", true)) == 7 and d.value(cook) == 7 and d.value(king) == 14, "due Cuochi si aiutano")
+	# CronJob: turni pari
+	d = duel({"goal": 9})
+	var cron := put(d, 0, 0, "06_PURPLE", true)
+	for turn in [1, 2, 3, 4]:
+		d.turn = turn
+		ok(d.value(cron) == (7 if turn % 2 == 0 else 3), "CronJob al turno %d" % turn)
+	var copy := Duel.new([], [], {}, 1)
+	P.Mirror.new(copy).apply(P.decode(P.encode(P.View.new(d, 0).snapshot())))
+	ok(copy.value(copy.sides[0].slots[0]) == 7, "CronJob visto dal client online")
+
+
 func _run() -> void:
 	await _run_tools()
 	await _expansion()
 	await _master_k()
 	await _purple()
+	await _purple_cards()
 	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori
