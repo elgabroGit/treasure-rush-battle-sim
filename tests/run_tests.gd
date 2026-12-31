@@ -353,6 +353,14 @@ func _purple_cards() -> void:
 	d.sides[0].discard.append(Card.new("13_BLUE", DB.cards()["13_BLUE"], 0))
 	await battle(d)
 	ok(d.sides[0].hand.is_empty() and d.sides[0].slots[0] != null, "Lupa: se vince resta e non riprende niente")
+	# Conta come Lupo: riceve il bonus di Ulfur
+	d = duel({"goal": 9})
+	put(d, 0, 0, "03_BLUE").fixed_value = 1
+	put(d, 1, 0, "19_BLUE")
+	var she := put(d, 0, 2, "03_PURPLE")
+	put(d, 1, 2, "01_VOID")
+	await battle(d)
+	ok(she.has_name("Lupo") and not she.has_name("Goblin") and d.value(she) == 9, "Lupa: conta come Lupo, vale %d" % d.value(she))
 	# Ispettore: almeno 6 di base ai Goblin accanto, i bonus si sommano dopo
 	d = duel({"goal": 9})
 	var isp := put(d, 0, 1, "04_PURPLE", true)

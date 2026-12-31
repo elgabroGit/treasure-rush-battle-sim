@@ -1,6 +1,8 @@
 ## Una copia fisica di una carta durante un duello.
 extends RefCounted
 
+const ALSO := {"03_PURPLE": "Lupo"}   # gruppi che il nome da solo non dice
+
 var id: String
 var data: Dictionary
 var owner: int
@@ -49,8 +51,9 @@ func voidlike() -> bool:
 	return is_void or as_void
 
 
+## La carta fa parte del gruppo "part"? Di solito basta il nome, ma Lupa Effimera conta anche come "Lupo".
 func has_name(part: String) -> bool:
-	return part.to_lower() in String(data.nome).to_lower()
+	return part.to_lower() in String(data.nome).to_lower() or ALSO.get(id, "") == part
 
 
 func has_keyword(k: String) -> bool:

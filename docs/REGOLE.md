@@ -43,7 +43,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Commodoro Pomodoro**: parte alla rivelazione e vale per quel turno, lui compreso, anche se viene sconfitto. Riguarda anche le Blu avversarie: tra due Blu decide il Valore. Vaelor lo annulla.
 - **Master K**: si decide alla rivelazione, prima degli scontri, e si può rifiutare. Colpisce una carta avversaria scoperta che non ha di fronte, anche una Vuoto o una già in campo. Lo scarto non è una sconfitta: il segnalino non si muove e la Vendetta non parte. I due slot restano vuoti, quindi chi era di fronte colpisce uno slot scoperto. Vaelor lo annulla.
 - **Adgjar**: chi affronta una carta accanto a lui non riceve il vantaggio di colore, nemmeno se è Bianco. Le carte protette danno ancora il proprio. Vaelor lo annulla.
-- **Lupa Effimera**: riprende un "Lupo" dagli scarti solo se perde, non in parità. Si può rifiutare. Un Lupo sconfitto nello stesso turno non è ancora negli scarti. Lei si chiama "Lupa": non riceve i bonus dei "Lupo".
+- **Lupa Effimera**: riprende un "Lupo" dagli scarti solo se perde, non in parità. Si può rifiutare. Un Lupo sconfitto nello stesso turno non è ancora negli scarti. Anche lei conta come "Lupo" e ne riceve i bonus.
 - **Ispettore Goblin**: chi ha già 6 o più non cambia. I bonus e il vantaggio si aggiungono dopo.
 - **Cuoco di Atelassyan**: vale per tutto il suo lato, non per sé. Due Cuochi si aiutano a vicenda.
 - **CronJob .EXE**: conta il numero del turno della partita (2, 4, 6...).

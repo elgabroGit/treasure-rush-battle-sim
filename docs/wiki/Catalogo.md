@@ -144,7 +144,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
 | `01_PURPLE` | Pinzimonio Edulcorato | 1 | 1 | **Vendetta.**  | - |
-| `02_PURPLE` | Adgjar Drago Ametista di Terrore | 10 | 13 | Le tue carte [Adiacenti] non subiscono vantaggi di colore. | `shielded` |
+| `02_PURPLE` | Adgjar Drago Ametista di Terrore | 11 | 13 | Le tue carte [Adiacenti] non subiscono vantaggi di colore. | `shielded` |
 | `03_PURPLE` | Lupa Effimera | 1 | 4 | **Effimera.** Se questa carta perde lo scontro, riprendi in mano una carta "Lupo" dai tuoi scarti. | `after_fight` |
 | `04_PURPLE` | Ispettore Goblin di Qualità | 3 | 3 | Il Valore di base delle tue carte "Goblin" Adiacenti è almeno 6. | `value` |
 | `05_PURPLE` | Cuoco di Atelassyan | 4 | 4 | Le altre tue carte "Atelassyan" hanno +3 Valore. | `value` |

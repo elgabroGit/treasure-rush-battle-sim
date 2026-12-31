@@ -17,7 +17,7 @@ File: [core/card_db.gd](../../core/card_db.gd), [data/cards.json](../../data/car
 | Campo | Uso nel gioco |
 |---|---|
 | Codice (`26_BLUE`) | Identifica la carta ovunque: effetti, mazzi, immagini, rete |
-| `nome` | Si legge, ma **conta anche nelle regole**: certi effetti cercano "Lupo", "Goblin", ".EXE" nel nome |
+| `nome` | Si legge, ma **conta anche nelle regole**: certi effetti cercano "Lupo", "Goblin", ".EXE" nel nome. Le eccezioni stanno in `ALSO` di `core/card.gd`: Lupa Effimera conta come "Lupo" |
 | `costo`, `valore`, `colore` | Regole |
 | `effetto` | Solo testo |
 | `keywords` | "Vendetta" ed "Effimera" sono lette dal motore; le altre descrivono |
