@@ -1,21 +1,21 @@
 {
  "start": ["01_BLUE", "11_BLUE", "08_BLUE", "12_BLUE", "21_BLUE", "27_RED", "08_RED", "22_RED", "12_RED", "28_RED", "05_GREEN", "12_GREEN", "13_GREEN", "21_GREEN", "25_GREEN"],
  "intro": [
-  "Si racconta che sotto un vecchio forte, in riva al mare, sia nascosto un tesoro. Chi lo cerca non lo trova con la pala: lo trova con le carte.",
-  "Una sera ricevi una busta senza mittente. Dentro ci sono mezza mappa, quindici carte consumate e un biglietto: \"Ventuno duelli. Un solo vincitore.\"",
-  "Per partire ti servono altre dieci carte. Apri cinque bustine, scegli bene e componi un mazzo da venticinque. Poi sali, un duello alla volta."
+  "Si racconta che sotto un vecchio forte, in cima ai monti, sia nascosto un tesoro. Chi lo cerca dovrà affrontare impegnative sfide.",
+  "Una sera ricevi una busta da un misterioso mittente, chiamato DM. Dentro ci sono mezza mappa, quindici carte consumate e un biglietto: \"Raggiungi il picco del monte Cavallo, ti attendono 21 sfide.\"",
+  "Apri cinque bustine, scegli bene e componi un mazzo da venticinque. Le carte non scelte saranno disponibili nella tua collezione fra i vari duelli."
  ],
  "ending": [
-  "Olam'Akhel posa le carte sul tavolo. Il segnalino si ferma, e per la prima volta il forte è silenzioso.",
+  "Olam'Akhel svanisce dalla tua vista. Qualcosa dentro di te è cambiato. Sei salito fino in cima.",
   "Lo scrigno non è chiuso a chiave. Dentro non ci sono monete: c'è una busta senza mittente, con mezza mappa e quindici carte consumate.",
   "Adesso sai chi le spedisce. E sai anche a chi toccherà la prossima."
  ],
  "stages": [
   {
    "name": "Il Guardaboschi",
-   "place": "Il sentiero nel bosco",
+   "place": "La salita per il Forte",
    "before": "La mappa comincia tra gli alberi fuori dalle mura. Un guardaboschi ti sbarra il passo: \"Chi entra qui deve saper duellare.\"",
-   "after": "Il guardaboschi si toglie il cappello. \"Il forte è lassù. Non fidarti di chi sorride.\"",
+   "after": "Il guardaboschi si toglie il cappello. \"Il forte è lassù. Non toccare le mie pecore!\"",
    "goal": 3,
    "grow": 10,
    "boss": false,
@@ -24,10 +24,10 @@
    "face": "01_GREEN"
   },
   {
-   "name": "Il Capitano della Tempesta",
+   "name": "Il Capitano",
    "place": "La scogliera",
    "before": "Un marinaio fradicio esce dalla pioggia. Cerca lo stesso tesoro, e la sua ciurma non ama la concorrenza.",
-   "after": "La tempesta si calma. In fondo alla scogliera si apre un passaggio verso le mura.",
+   "after": "La tempesta si calma. Continuando a salire, si staglia il cortile esterno.",
    "goal": 3,
    "grow": 10,
    "boss": false,
@@ -36,10 +36,10 @@
    "face": "12_BLUE"
   },
   {
-   "name": "Il Piccolo Flagello",
+   "name": "Il Roditore",
    "place": "Il cortile esterno",
-   "before": "Sembra un bambino dispettoso. Ha già fatto scappare tre cacciatori di tesori prima di te.",
-   "after": "\"Uffa! La prossima volta vinco io!\" Scappa, e gli cade di tasca una chiave arrugginita.",
+   "before": "Sembra un roditore dispettoso. Ha già fatto scappare tre cacciatori di tesori prima di te.",
+   "after": "\"AAAAAAAAAAAAAAAAAAAAH\" Scappa, e gli cade una chiave arrugginita che portava sulla schiena.",
    "goal": 3,
    "grow": 10,
    "boss": false,
@@ -50,8 +50,8 @@
   {
    "name": "La Custode del Vuoto",
    "place": "Il pozzo asciutto",
-   "before": "La chiave apre una grata. Sotto non c'è acqua: c'è un buio che respira, e qualcuno che lo sorveglia.",
-   "after": "Il buio si ritira di un passo. Da qui in poi i duelli si fanno più lunghi, e il segnalino corre più in fretta.",
+   "before": "La chiave apre una grata. Inizi a scendere, ma arrivato in fondo, cadi in un profondo sonno...",
+   "after": "Ti risvegli e il buio si ritira di un passo. Da qui in poi i duelli si fanno più lunghi, e il segnalino corre più in fretta.",
    "goal": 4,
    "grow": 8,
    "boss": false,
@@ -60,9 +60,9 @@
    "face": "05_RED"
   },
   {
-   "name": "Programma .EXE",
+   "name": "Terminale",
    "place": "La sala delle macchine",
-   "before": "Uno schermo si accende da solo. \"UTENTE NON AUTORIZZATO. AVVIO PROCEDURA DI DUELLO.\"",
+   "before": "Camminando nel buio, entri in una stanza di monitoraggio piena di computer. \"UTENTE NON AUTORIZZATO. AVVIO PROCEDURA DI DUELLO.\"",
    "after": "\"ERRORE. ERRORE. Accesso consentito.\" Una porta di ferro scorre di lato.",
    "goal": 4,
    "grow": 8,
@@ -75,7 +75,7 @@
    "name": "Il Re dei Goblin",
    "place": "La dispensa",
    "before": "Dietro la porta c'è una festa. I goblin hanno svuotato le cantine del forte e non intendono dividere niente.",
-   "after": "La festa continua anche senza corona. Un goblin ti indica le scale: \"Sotto è bagnato. Molto bagnato.\"",
+   "after": "La festa continua anche se i goblin perdono! Un goblin ti indica le scale: \"Sarà meglio che ti porti un costume da bagno, sfigato!\"",
    "goal": 4,
    "grow": 8,
    "boss": false,
@@ -85,9 +85,9 @@
   },
   {
    "name": "L'Ammiraglia di Atelassyan",
-   "place": "La cisterna allagata",
-   "before": "L'acqua ti arriva alle ginocchia. Qualcosa di enorme nuota in cerchio, e una voce ti dà il benvenuto ad Atelassyan.",
-   "after": "La marea scende e scopre una scala. Sui gradini qualcuno si è addormentato.",
+   "place": "La cisterna",
+   "before": "Entri in un'enorme cisterna, che ti conduce ad un mondo impossibile sottomarino: Atelassyan!",
+   "after": "Risali la cisterna dopo il punto più alto del palazzo. Una nuova stanza con un solo tavolino, e nessuna porta.",
    "goal": 5,
    "grow": 6,
    "boss": false,
@@ -99,7 +99,7 @@
    "name": "Il Sognatore",
    "place": "La stanza che dorme",
    "before": "Appena ti siedi, il tavolo cambia forma. Forse questo duello lo stai solo sognando. Perderlo farebbe male lo stesso.",
-   "after": "Ti svegli con una carta in mano. Era un sogno? La carta è vera.",
+   "after": "Ti svegli con una carta in mano. Era un sogno? Però la carta è vera. Dal nulla, compare una porta che dà su un bosco.",
    "goal": 5,
    "grow": 6,
    "boss": false,
@@ -120,10 +120,10 @@
    "face": "21_GREEN"
   },
   {
-   "name": "Pinzimonio l'Arrabbiato",
-   "place": "L'orto murato",
+   "name": "Benvenuto al Sud",
+   "place": "L'orto",
    "before": "Dentro le mura c'è un orto. Il suo padrone ha perso la pazienza molti anni fa e non l'ha più ritrovata.",
-   "after": "Pinzimonio ti lancia una carota. È il suo modo di dire che puoi passare.",
+   "after": "Il Pinzimonio ti lancia una carota. È il suo modo di dire che puoi passare. Ti fa ciao con la mano.",
    "goal": 6,
    "grow": 5,
    "boss": false,
@@ -134,7 +134,7 @@
   {
    "name": "Il Becchino",
    "place": "Il cimitero dei soldati",
-   "before": "Le lapidi non hanno nomi, solo Valori. Il becchino scava senza guardarti: \"Ne preparo una anche per te?\"",
+   "before": "Le lapidi non hanno nomi. Il becchino scava senza guardarti: \"Quella che sto preparando è per te.\"",
    "after": "\"Peccato. Era una bella buca.\" Ti lascia una lanterna per la strada.",
    "goal": 6,
    "grow": 5,
@@ -146,8 +146,8 @@
   {
    "name": "L'Ingannatore",
    "place": "Il corridoio degli specchi",
-   "before": "Tre porte, tre te stesso, tre mani di carte. Nulla resta dove l'hai messo.",
-   "after": "Gli specchi vanno in frantumi. Dietro l'ultimo ululano i lupi.",
+   "before": "Non si vede la fine di questa follia. Rifletti su te stesso, a quanto pare.",
+   "after": "Gli specchi vanno in frantumi. Dietro l'ultimo, ti avvolge la neve del forte.",
    "goal": 6,
    "grow": 5,
    "boss": false,
@@ -157,9 +157,9 @@
   },
   {
    "name": "La Regina del Branco",
-   "place": "Il passo innevato",
+   "place": "Picchi del Forte",
    "before": "Oltre le mura è sempre inverno. Il branco ti segue da ore. Adesso si è fermato davanti a te.",
-   "after": "I lupi si fanno da parte. In cima al passo brillano le insegne di Zuundarya.",
+   "after": "I lupi si fanno da parte. In cima al passo brillano le insegne della rovinata Zuundarya.",
    "goal": 7,
    "grow": 4,
    "boss": false,
@@ -171,7 +171,7 @@
    "name": "Il Campione di Zuundarya",
    "place": "Le porte di Zuundarya",
    "before": "Gli eroi di Zuundarya proteggono il tesoro da secoli. Il loro campione estrae la spada e ti saluta con rispetto.",
-   "after": "\"Hai il cuore giusto. Ma i draghi non guardano il cuore.\"",
+   "after": "\"Hai il cuore giusto. Dovrai affrontare la Regina dei Draghi.\"",
    "goal": 7,
    "grow": 4,
    "boss": false,
@@ -180,10 +180,10 @@
    "face": "32_BLUE"
   },
   {
-   "name": "La Madre dei Draghi",
+   "name": "La Regina dei Draghi",
    "place": "Il nido",
    "before": "L'aria scotta. Sopra un mucchio di monete fuse, qualcosa apre un occhio grande come una porta.",
-   "after": "Il nido è vuoto, e il tesoro non è qui. Sotto le monete c'è un sigillo con sei nomi. Il primo è già stato graffiato via.",
+   "after": "Il nido è vuoto, e il tesoro non è qui. Sotto le monete c'è un sigillo con sei nomi. Il primo è già stato graffiato via.\nPreparati per la caccia...",
    "goal": 7,
    "grow": 4,
    "boss": false,
@@ -193,9 +193,9 @@
   },
   {
    "name": "Judas",
-   "place": "Primo sigillo: il traditore",
-   "before": "\"Siamo amici, no?\" Judas ti sorride e mescola. Ha venduto tutti quelli arrivati fin qui.",
-   "after": "\"Niente di personale\", dice Judas. Ti volta le spalle e il primo sigillo si spezza.",
+   "place": "Primo sigillo: il protettore",
+   "before": "Difenderò il pianeta a costo della mia stessa vita. Preparati!!!",
+   "after": "\"Oh! Mi ricordi un mio amico forzuto con un occhio solo che viene dallo spazio!\"",
    "goal": 8,
    "grow": 3,
    "boss": true,
@@ -206,8 +206,8 @@
   {
    "name": "Mr. President",
    "place": "Secondo sigillo: il potere",
-   "before": "Guardie, bandiere, un discorso già scritto sulla tua sconfitta. Mr. President non ha mai perso un'elezione.",
-   "after": "Il discorso finisce nel cestino. Il secondo sigillo si spezza.",
+   "before": "\"... Sono Mr. President...\"",
+   "after": "\"... Ero Mr. President...\"",
    "goal": 8,
    "grow": 3,
    "boss": true,
@@ -218,7 +218,7 @@
   {
    "name": "Val'Kes'Tar",
    "place": "Terzo sigillo: la torre",
-   "before": "Il cielo sopra la torre è pieno di crepe. Val'Kes'Tar e Wulfred ti aspettano fianco a fianco.",
+   "before": "Il distruttore di Zuundarya e il suo animaletto. Val'Kes'Tar e Wulfred ti aspettano fianco a fianco.",
    "after": "La torre trema. Dalle crepe, per un attimo, qualcosa ti ha guardato. Il terzo sigillo si spezza.",
    "goal": 8,
    "grow": 3,
@@ -230,7 +230,7 @@
   {
    "name": "Vyxion",
    "place": "Quarto sigillo: la corsa",
-   "before": "Vyxion non ha bisogno di batterti: gli basta arrivare prima di te. Il segnalino sta già tremando.",
+   "before": "\"Osi sfidare un mago del mio calibro, mortale?! Accelererò giusto un pochino la tua fine!\"",
    "after": "Per la prima volta Vyxion resta indietro. Il quarto sigillo si spezza.",
    "goal": 9,
    "grow": 2,
@@ -242,8 +242,8 @@
   {
    "name": "Il Re Oltre la Soglia",
    "place": "Quinto sigillo: la soglia",
-   "before": "Dietro la porta non c'è una stanza, c'è un trono. Il Re non si alza. Non si alza per nessuno.",
-   "after": "Il Re si alza. \"Allora sei tu.\" Il quinto sigillo si spezza, e la soglia si apre.",
+   "before": "Il Re ti osserva muto sul suo trono. Provagli la tua maestria.",
+   "after": "Il Re si alza. \"Ti attendevamo.\" Il quinto sigillo si spezza, e la soglia si apre. Il Re ti lascia lo spazio per avvicinarti.",
    "goal": 9,
    "grow": 2,
    "boss": true,
@@ -254,7 +254,7 @@
   {
    "name": "Olam'Akhel",
    "place": "Ultimo sigillo: il tesoro",
-   "before": "Il tesoro ha un custode, e il custode ha un nome che non si pronuncia. Se la carta Olam'Akhel batte una delle tue, hai perso all'istante. E a ogni turno il segnalino corre di più.",
+   "before": "Oltre la Soglia, vi è il nulla: Olam'Akhel.",
    "after": "",
    "goal": 10,
    "grow": 1,
@@ -267,7 +267,7 @@
  "dark": {
   "intro": [
    "Questa carta non ha nome, né costo, né Valore. La giri: il retro è uguale. Quando rialzi gli occhi, le candele sono spente.",
-   "Sulla mappa le strade sono le stesse, ma vanno al contrario. Dove c'era il forte adesso c'è un buco, e qualcuno ci è seduto dentro.",
+   "Sulla mappa le strade sono le stesse, ma vanno al contrario. Dove c'era il forte adesso c'è un buco, e qualcuno ci è seduto dentro. Ricominci il viaggio da dove lo hai lasciato: in cima al forte, con le nuove carte in mano. Sei di nuovo te stesso.",
    "\"Ventuno duelli ti hanno portato al tesoro. Dieci ti portano sotto.\" La voce viene dal mazzo. Scegli le tue carte, finché le vedi."
   ],
   "ending": [
@@ -278,7 +278,7 @@
   "gift": "Tra le tue carte ce n'è un pacchetto che non hai mai comprato. È freddo. Chi gioca quaggiù ne ha bisogno.",
   "stages": [
    {
-    "name": "Il Guardaboschi Spento",
+    "name": "L'Ex Guardaboschi",
     "place": "Il bosco rovesciato",
     "before": "Lo conosci. Una volta si toglieva il cappello. Adesso non ha occhi, e gli alberi crescono verso il basso.",
     "after": "\"Mi avevi già battuto\", dice piano. \"Allora perché sei tornato?\"",
@@ -293,7 +293,7 @@
    {
     "name": "Snatcher",
     "place": "Prima ombra: il ladro di duelli",
-    "before": "Non ruba l'oro. Ruba i duelli prima che comincino, e tu resti lì con la carta in mano.",
+    "before": "\"...\"",
     "after": "Snatcher apre il mantello: dentro ci sono tutti i duelli che nessuno ha mai finito. Il tuo non c'è.",
     "tokens": 16,
     "goal": 4,
@@ -306,8 +306,8 @@
    {
     "name": "La Ciurma Annegata",
     "place": "La scogliera senza mare",
-    "before": "Il mare se n'è andato e ha lasciato giù la ciurma. Remano ancora. Non sanno di essere arrivati.",
-    "after": "Uno alla volta posano i remi. Dal fondo della scogliera sale una luce viola.",
+    "before": "Il mare se n'è andato e ha lasciato giù la ciurma. Continuano a remare, pur essendo già arrivati.",
+    "after": "Dal fondo della scogliera sale una luce viola.",
     "tokens": 18,
     "goal": 5,
     "grow": 7,
@@ -359,7 +359,7 @@
     "name": "La Cenere dei Draghi",
     "place": "Il nido spento",
     "before": "Le uova si sono schiuse al buio. Quello che ne è uscito non sputa fuoco: lo respira.",
-    "after": "La cenere si posa. Sotto ci sono solo ossa, falciate tutte alla stessa altezza.",
+    "after": "La cenere si posa.",
     "tokens": 26,
     "goal": 7,
     "grow": 4,
@@ -371,8 +371,8 @@
    {
     "name": "Mietitore",
     "place": "Quarta ombra: il raccolto",
-    "before": "Non ha fretta. Quando arriva lui il campo si svuota, e a ogni turno ti chiede di pagare con qualcosa di tuo.",
-    "after": "La falce cade e resta in piedi da sola. \"Il prossimo\", dice il Mietitore, e per la prima volta indietreggia.",
+    "before": "Il destino che tocca a tutti. Anche la morte, col passare di strani eoni, può morire.",
+    "after": "\"Il prossimo\", dice il Mietitore, e per la prima volta indietreggia.",
     "tokens": 28,
     "goal": 8,
     "grow": 3,
