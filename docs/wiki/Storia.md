@@ -90,7 +90,7 @@ Le pari sono i boss: Snatcher, Vakoou, Compagna di morte, Mietitore e Zjerdonich
 
 **Difficoltà:** stesso simulatore descritto sopra, con un giocatore finto che compone il mazzo da solo. Vince circa il 98% dei duelli alla prima ombra, l'80% a metà e il 55% contro Zjerdonich. Tutte di fila gli riescono circa una volta su 14.
 
-**Atmosfera:** il parametro `dark` di `nebula.gdshader` spegne lo sfondo e aggiunge vene viola; `Audio.deep()` suona le canzoni della Storia più lente e più gravi.
+**Atmosfera:** il parametro `dark` di `nebula.gdshader` spegne lo sfondo e aggiunge vene viola; le canzoni sono sue (`dark_...` in `ui/playlist.gd`, dalla 2.16). Nella pagina delle canzoni compaiono solo a chi ci è già entrato, per non svelarla.
 
 **Salvataggio:** la fase si scrive con `segreta:` davanti. Una versione del gioco che non conosce la Storia Segreta la rifiuta e chiede di aggiornare, invece di leggerla come una sfida normale.
 

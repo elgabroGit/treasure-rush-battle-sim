@@ -241,8 +241,6 @@ func _swap(to: Control) -> void:
 	in_expert = false
 	if screen is Admin:
 		Tuning.apply()   # le modifiche in prova valgono solo dentro il pannello
-	if not (to is StoryScreen or to is DuelScreen):
-		Audio.deep(false)
 	if not (to is StoryScreen or (to is DuelScreen and to.story)):
 		sync.close()   # uscito dalla Storia: si puo' aprire altrove
 	if screen != null:
@@ -521,7 +519,7 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 
 func _story_song(n: int) -> String:
 	if StoryScreen.Story.is_dark(n):
-		return "story_final" if n == StoryScreen.Story.stages().size() - 1 else ("story_boss" if StoryScreen.Story.is_boss(n) else "story_battle_b")
+		return "dark_final" if n == StoryScreen.Story.stages().size() - 1 else ("dark_boss" if StoryScreen.Story.is_boss(n) else "dark_battle")
 	return "story_final" if n == 20 else ("story_boss" if StoryScreen.Story.is_boss(n) else ("story_battle_a" if n < 7 else "story_battle_b"))
 
 

@@ -185,7 +185,8 @@ func fit() -> void:
 # ---------------------------------------------------------------- pezzi comuni
 
 func _new_page(title: String, music := "story_map") -> void:
-	Audio.deep(story.dark)
+	if story.dark:   # la Storia Segreta ha le sue canzoni
+		music = music.replace("story_", "dark_")
 	Audio.music(Playlist.or_else(music, "menu"))
 	_night(1.0 if story.dark else 0.0)
 	composer = null

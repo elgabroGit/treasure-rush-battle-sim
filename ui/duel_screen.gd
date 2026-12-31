@@ -147,7 +147,6 @@ func _ready() -> void:
 	_static_ui()
 	theme_song = Playlist.or_else(theme_song, "battle")
 	mood = theme_song
-	Audio.deep(dark)
 	Audio.music(theme_song)
 	if net != null:
 		_start_online()

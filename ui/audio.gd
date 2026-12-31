@@ -23,8 +23,6 @@ var last := {}             # ultima canzone suonata per ogni momento
 var previewing := ""       # canzone in anteprima dalle Opzioni
 var held: Array = ["", 0.0]   # canzone interrotta dall'anteprima e punto in cui era
 var fade: Tween
-var slow := false          # Storia Segreta: le stesse canzoni, piu' lente e gravi
-const SLOW := 0.86
 var volume := {"Musica": 0.6, "Effetti": 0.8}
 var muted := {"Musica": false, "Effetti": false}   # spenti senza perdere il volume scelto
 
@@ -124,14 +122,6 @@ static func music(group: String) -> void:
 			me._next()
 
 
-static func deep(on: bool) -> void:
-	if me == null or me.slow == on:
-		return
-	me.slow = on
-	if me.now != "" and me.previewing == "" and not me.once:
-		me.create_tween().tween_property(me.decks[me.live], "pitch_scale", SLOW if on else 1.0, 1.5)
-
-
 ## Fine partita: una sola canzone, senza ripetere. Se non si puo' sentire suona l'effetto sintetizzato.
 static func finale(group: String, fallback: String) -> void:
 	if me == null:
@@ -210,7 +200,6 @@ func _start(song: String, time := 1.2, from := 0.0) -> void:
 		else:
 			new.stream = Playlist.stream(song)
 		new.volume_db = -30.0
-		new.pitch_scale = SLOW if slow and previewing == "" and not once else 1.0
 		new.play(from)
 		fade.tween_property(new, "volume_db", _gain(), time)
 	fade.tween_property(old, "volume_db", -50.0, minf(time + 0.2, 1.4))

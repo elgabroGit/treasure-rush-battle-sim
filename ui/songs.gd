@@ -2,6 +2,7 @@
 extends "res://ui/options.gd"
 
 const Playlist := preload("res://ui/playlist.gd")
+const Story := preload("res://core/story.gd")
 
 var listen := {}      # canzone -> pulsante Ascolta/Ferma
 var toggles := {}     # canzone -> interruttore
@@ -33,8 +34,12 @@ func fill() -> void:
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pages.add_theme_constant_override("separation", 50)
 	scroll.add_child(pages)
-	for groups in [["battle", "winning", "losing", "story_battle_a", "story_battle_b", "story_boss", "story_final"],
-			["menu", "deck", "victory", "gameover", "story_intro", "story_map", "story_packs", "story_ending"]]:
+	var lists := [["battle", "winning", "losing", "story_battle_a", "story_battle_b", "story_boss", "story_final"],
+			["menu", "deck", "victory", "gameover", "story_intro", "story_map", "story_packs", "story_ending"]]
+	if _knows_dark():
+		lists[0] += ["dark_battle", "dark_boss", "dark_final"]
+		lists[1] += ["dark_intro", "dark_map", "dark_packs", "dark_ending"]
+	for groups in lists:
 		var side := VBoxContainer.new()
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		side.add_theme_constant_override("separation", int(Style.px(8, 10)))
@@ -50,6 +55,12 @@ func fill() -> void:
 	col.add_child(row)
 	Audio.me.preview_changed.connect(_names)
 	_names()
+
+
+## Le canzoni della Storia Segreta compaiono solo a chi ci e' gia' entrato, per non svelarla.
+func _knows_dark() -> bool:
+	var s := Story.new()
+	return Story.dark_open or (s.restore() and s.dark_tries > 0)
 
 
 func _song(side: Control, song: String) -> void:

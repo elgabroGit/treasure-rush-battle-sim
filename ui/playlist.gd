@@ -32,6 +32,16 @@ const GROUPS := {
 		"Story_Boss": ["Boss 1", 1, -2.0], "Story_Boss2": ["Boss 2", 2, -2.0]}],
 	"story_final": ["Storia: boss finale", "Sfida 21, per tutto il duello", {"Story_FinalBoss": ["Olam'Akhel", 1, -2.2]}],
 	"story_ending": ["Storia: finale", "Quando trovi il tesoro", {"Story_Ending": ["Il tesoro", 1, -2.1]}],
+	# Storia Segreta. File gia' portati a -17 LUFS: gli originali erano troppo bassi, e nel browser il volume si puo' solo abbassare.
+	"dark_intro": ["Storia Segreta: presentazione", "Quando si scende", {"Dark_Intro_1": ["La carta nera 1", 1, 0.0], "Dark_Intro_2": ["La carta nera 2", 1, 0.0]}],
+	"dark_map": ["Storia Segreta: la discesa", "Tra un'ombra e l'altra", {"Dark_Map_1": ["La mappa rovesciata 1", 1, 0.0], "Dark_Map_2": ["La mappa rovesciata 2", 1, 0.0]}],
+	"dark_packs": ["Storia Segreta: bustine", "Bustine e scelta delle carte", {"Dark_Packs_1": ["Il dono 1", 1, 0.0], "Dark_Packs_2": ["Il dono 2", 1, 0.0]}],
+	"dark_battle": ["Storia Segreta: sfide", "Durante il duello", {"Dark_Battle_1": ["Ombra 1", 1, 0.0], "Dark_Battle_2": ["Ombra 2", 1, 0.0]}],
+	"dark_boss": ["Storia Segreta: ombre", "Per tutto il duello", {
+		"Dark_Boss_1": ["Ombra antica 1", 1, 0.0], "Dark_Boss_2": ["Ombra antica 2", 1, 0.0],
+		"Dark_Boss2_1": ["Valzer funebre 1", 2, 0.0], "Dark_Boss2_2": ["Valzer funebre 2", 2, 0.0]}],
+	"dark_final": ["Storia Segreta: ultima ombra", "Per tutto il duello", {"Dark_Final_1": ["Zjerdonich 1", 1, 0.0], "Dark_Final_2": ["Zjerdonich 2", 1, 0.0]}],
+	"dark_ending": ["Storia Segreta: finale", "Quando si riaccendono le candele", {"Dark_Ending_1": ["Le candele 1", 1, 0.0], "Dark_Ending_2": ["Le candele 2", 1, 0.0]}],
 }
 
 

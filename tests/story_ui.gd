@@ -156,7 +156,7 @@ func _dark() -> void:
 	await until("Avanti")
 	await wait(1.2)
 	await shot("segreta_intro")
-	ok(main.screen.story.dark and find("Salta") == null, "si entra nella Storia Segreta")
+	ok(main.screen.story.dark and find("Salta") == null and load("res://ui/audio.gd").me.now.begins_with("Dark_Intro"), "si entra nella Storia Segreta")
 	await click("Avanti")
 	await wait(0.2)
 	await click("Avanti")
@@ -178,7 +178,7 @@ func _dark() -> void:
 	await click("Combatti")
 	await wait(1.2)
 	var d = main.screen
-	ok(d.dark and d.foe_name == Story.stages()[21].name and load("res://ui/audio.gd").me.slow, "duello segreto")
+	ok(d.dark and d.foe_name == Story.stages()[21].name and load("res://ui/audio.gd").me.now.begins_with("Dark_Battle"), "duello segreto: " + load("res://ui/audio.gd").me.now)
 	await shot("segreta_duello")
 	d._finish(0)
 	await until("Continua")

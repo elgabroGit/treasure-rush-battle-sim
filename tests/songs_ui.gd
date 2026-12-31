@@ -49,6 +49,9 @@ func _run() -> void:
 	var Settings = load("res://ui/settings.gd")
 	Settings.file = "user://impostazioni_test_%d.cfg" % OS.get_process_id()
 	load("res://ui/updater.gd").source = "no"
+	var Story = load("res://core/story.gd")
+	Story.file = "user://storia_test_canzoni_%d.json" % OS.get_process_id()
+	load("res://net/account.gd").file = "user://account_test_canzoni.cfg"
 	var P = load("res://ui/playlist.gd")
 	var Audio = load("res://ui/audio.gd")
 
@@ -57,7 +60,7 @@ func _run() -> void:
 		for s in P.GROUPS[g][2]:
 			total += 1
 			ok(P.stream(s) != null and P.stream(s).get_length() > 5.0, "canzone " + s)
-	ok(total == 27, "27 canzoni")
+	ok(total == 43, "43 canzoni")
 	ok(P.duel_group(0, 5, "story_boss", "story_boss") == "story_boss", "la Storia ha la sua musica")
 	var song := ""
 	var seen := {}
@@ -109,6 +112,22 @@ func _run() -> void:
 	var page = o.songs
 	ok(page != null and page.listen.size() == 27, "si apre la pagina delle canzoni")
 	ok(Rect2(0, 0, 1920, 1080).encloses(page.get_child(0).get_global_rect()), "la pagina sta nello schermo: %s" % page.get_child(0).get_global_rect())
+	page.close()   # chi e' entrato nella Storia Segreta trova anche le sue
+	await wait(0.1)
+	var tale = Story.new()
+	tale.begin()
+	tale.dark_tries = 1
+	tale.save()
+	await click(o.songs_btn)
+	page = o.songs
+	ok(page.listen.size() == 43 and page.listen.has("Dark_Final_1"), "canzoni della Storia Segreta: %d" % page.listen.size())
+	page.close()
+	Story.erase()
+	await wait(0.1)
+	await click(o.songs_btn)
+	page = o.songs
+	ok(page.listen.size() == 27, "senza esserci entrati non si vedono")
+	ok(range(21, 31).map(main._story_song) == ["dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_final"] and main._story_song(20) == "story_final", "ogni ombra ha la sua musica")
 	var before: String = a.now
 	await click(page.listen.Battle_2)
 	ok(a.previewing == "Battle_2" and a.now == "Battle_2" and page.listen.Battle_2.text == "Ferma", "anteprima")
