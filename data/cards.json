@@ -1250,6 +1250,16 @@
   "keywords": [],
   "rarita": "Comune (2)"
  },
+ "07_PURPLE": {
+  "nome": "Bughunter .exe",
+  "colore": "PURPLE",
+  "costo": 8,
+  "valore": 2,
+  "effetto": "Tutte le tue carte il cui Costo supera il Valore almeno un punto guadagnano [Supremazia] finché questa carta è in campo.",
+  "note": "",
+  "keywords": [],
+  "rarita": "Non Comune"
+ },
  "01_VOID": {
   "nome": "Carta Vuoto",
   "colore": "VOID",

@@ -47,6 +47,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - **Ispettore Goblin**: chi ha già 6 o più non cambia. I bonus e il vantaggio si aggiungono dopo.
 - **Cuoco di Atelassyan**: vale per tutto il suo lato, non per sé. Due Cuochi si aiutano a vicenda.
 - **CronJob .EXE**: conta il numero del turno della partita (2, 4, 6...).
+- **Bughunter .exe**: Supremazia a tutte le carte del suo lato che costano più di quanto valgono, lui compreso, ma non alle Carte Vuoto. Contano Costo e Valore stampati, non bonus e sconti. Vaelor lo annulla. Kida, che inverte l'esito, con la Supremazia perde.
 - **Ad Block .exe**: se vince il proprio scontro, nel turno dopo l'avversario non può usare gli slot rimasti liberi. Le carte già in campo restano. Vale anche se batte una Carta Vuoto. Conta come carta ".EXE". Dopo aver vinto lo scontro esce dalla partita a fine turno (dalla 2.9.1), e il Blocco resta. Se non ha una carta di fronte non c'è scontro: niente Blocco, e rimane in campo. Vaelor lo annulla.
 - **Don Sbrocco**: Vendetta a tutte le carte del suo lato, lui compreso, ma non alle Carte Vuoto. Non funziona contro chi vince per Supremazia.
 - **Chimera**: l'effetto è facoltativo; le adiacenti diventano Vuoto solo se si scambia.

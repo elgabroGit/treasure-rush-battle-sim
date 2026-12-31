@@ -382,6 +382,23 @@ func _purple_cards() -> void:
 	var foe := put(d, 1, 2, "14_BLUE", true)
 	ok(d.value(cook) == 4 and d.value(king) == 11 and d.value(foe) == 8, "Cuoco: +3 agli altri")
 	ok(d.value(put(d, 0, 1, "05_PURPLE", true)) == 7 and d.value(cook) == 7 and d.value(king) == 14, "due Cuochi si aiutano")
+	# Bughunter: Supremazia a chi costa piu' di quanto vale, lui compreso; contano i numeri stampati
+	d = duel({"goal": 9})
+	var bug := put(d, 0, 1, "07_PURPLE", true)
+	var judas := put(d, 0, 0, "23_BLUE", true)
+	judas.bonus = 50
+	var plain := put(d, 0, 2, "19_BLUE", true)
+	for i in 3:
+		put(d, 1, i, "01_RED", true).fixed_value = 90
+	ok(d.compare(bug, d.facing(bug)) == 1 and d.compare(judas, d.facing(judas)) == 1, "Bughunter: Supremazia a se' stesso e a Judas, anche col bonus")
+	ok(d.compare(plain, d.facing(plain)) == -1, "Bughunter: non a chi vale piu' del costo")
+	put(d, 1, 0, "23_BLUE", true).fixed_value = 90
+	ok(d.compare(judas, d.facing(judas)) == 1, "Bughunter: non aiuta le carte avversarie")
+	ok(d.compare(put(d, 0, 2, "01_VOID", true), d.facing(plain) if d.facing(plain) != null else d.sides[1].slots[2]) == -1, "Bughunter: non alle Carte Vuoto")
+	put(d, 1, 1, "32_BLUE", true)
+	ok(d.compare(judas, d.facing(judas)) == -1, "Vaelor annulla Bughunter")
+	d.sides[0].slots[1] = null
+	ok(d.compare(judas, d.facing(judas)) == -1, "Bughunter: solo finche' e' in campo")
 	# CronJob: turni pari
 	d = duel({"goal": 9})
 	var cron := put(d, 0, 0, "06_PURPLE", true)

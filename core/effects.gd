@@ -241,6 +241,9 @@ static func supremacy(d, c: Card, vs: Card) -> bool:
 			"02_WHITE":
 				if f in _adjacent(d, c):
 					return true
+			"07_PURPLE":  # Bughunter: contano i numeri stampati, non bonus e sconti
+				if not c.voidlike() and int(c.data.costo) > int(c.data.valore):
+					return true
 	return false
 
 
