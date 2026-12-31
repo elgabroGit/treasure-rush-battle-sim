@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_broken()
 	_old_save()
 	_opponents()
+	_dark()
 	await _resume()
 	await _duels()
 	Story.erase()
@@ -267,7 +268,7 @@ func _old_save() -> void:
 	ok(t.found.size() == t.owned.size() and t.found.slice(-5) == s.fresh, "ordine ricostruito, le nuove per ultime")
 
 func _opponents() -> void:
-	ok(Story.stages().size() == 21 and Story.stages().filter(func(x): return x.boss).size() == 6, "15 avversari e 6 boss")
+	ok(Story.main_count() == 21 and Story.stages().slice(0, 21).filter(func(x): return x.boss).size() == 6, "15 avversari e 6 boss")
 	ok(Story.rules(0).tokens == 10 and Story.rules(20).tokens == 30, "da 10 a 30 Token")
 	for n in 21:
 		var x: Dictionary = Story.stages()[n]
@@ -280,10 +281,106 @@ func _opponents() -> void:
 			var b := Story.rules(n)
 			ok(b.tokens == a.tokens + 1 and b.goal >= a.goal and b.escalate <= a.escalate and b.escalate > 0, "la sfida %d non e' piu' corta della precedente" % (n + 1))
 
+## Storia Segreta: chi puo' entrarci, bustine, scala, salvataggio, e mazzi oscuri.
+func _dark() -> void:
+	var to_draft := func(s: Story) -> void:
+		s.begin()
+		while s.open_pack():
+			pass
+		s.packs_done()
+	var s := Story.new()
+	to_draft.call(s)
+	ok(not s.enter_dark() and not s.dark, "chiusa a chi non ha vinto")
+	# Si guadagna vincendo la Storia, e resta fino alla caccia dopo
+	s.draft(s.draft_cards().slice(0, 10))
+	for n in 21:
+		ok(not s.dark_key, "niente carta nera prima dell'ultima sfida")
+		s.win()
+		while s.open_pack():
+			pass
+		s.packs_done()
+	ok(s.phase == "end" and s.dark_key, "vinta la Storia, la carta nera aspetta")
+	s.restart()
+	to_draft.call(s)
+	var t := Story.new()
+	ok(t.restore() and t.dark_unlocked(), "carta nera salvata")
+	# Chi la lascia deve vincere di nuovo
+	t.skip_dark()
+	t = Story.new()
+	ok(t.restore() and not t.enter_dark() and t.phase == "draft" and t.best == 21, "lasciata: non torna")
+	# Un salvataggio di prima della 2.14 con la Storia vinta la trova
+	var old := Story.read(Story.path())
+	old.erase("dark_key")
+	Story.write(old)
+	ok(s.restore() and s.dark_unlocked(), "chi aveva gia' vinto la trova")
+	ok(s.enter_dark() and not s.enter_dark() and s.dark_tries == 1, "aperta a chi ha vinto")
+	var again := Story.new()
+	ok(again.restore() and again.dark and again.phase == "draft" and again.best == 21, "si resta nella Storia Segreta anche riaprendo")
+	var raw: Dictionary = Story.read(Story.path())
+	ok(raw.phase == "segreta:draft", "le versioni vecchie rifiutano il salvataggio")
+	ok(s.draft(s.draft_cards().slice(0, 10)) and s.phase == "reward", "dopo la scelta arriva il dono")
+	var gift := s.open_pack()
+	ok(gift.any(func(id): return id.ends_with("BLACK")), "nel dono c'e' una Nera")
+	s.packs_done()
+	ok(s.phase == "ladder" and s.fresh.size() == 30, "nuove: le 25 e il dono")
+	for n in 10:
+		ok(s.here() == 21 + n and s.fight().stage.deck == Story.stages()[21 + n].deck, "ombra %d" % (n + 1))
+		s.win()
+		again = Story.new()
+		ok(again.restore() and again.dark and again.step == n + 1 and again.best == 21 and again.dark_best == n + 1, "ombra %d salvata" % (n + 1))
+		if n < 9:
+			ok(s.phase == "reward" and s.open_pack().size() == 5, "bustina segreta")
+			s.packs_done()
+	ok(s.phase == "end", "finita")
+	s.restart()
+	ok(not s.dark and s.dark_best == 10 and s.phase == "intro", "si torna alla Storia normale, col record")
+	to_draft.call(s)
+	ok(not s.enter_dark(), "anche dopo aver vinto la Segreta va guadagnata di nuovo")
+	s.dark_key = true
+	raw.phase = "segreta:draft"
+	for d in [{"phase": "segreta:packs"}, {"phase": "segreta:ladder", "step": 11.0}, {"phase": 3}, {"phase": "segreta:ladder", "step": 10.0}]:
+		var bad := raw.duplicate()
+		bad.merge(d, true)
+		ok(not Story._valid(bad), "salvataggio segreto rovinato: %s" % [d])
+	# Chi perde torna su
+	s.enter_dark()
+	s.draft(s.draft_cards().slice(0, 10))
+	s.open_pack()
+	s.packs_done()
+	s.lose()
+	again = Story.new()
+	ok(again.restore() and again.dark and again.phase == "over", "sconfitta segreta salvata")
+	again.restart()
+	to_draft.call(again)
+	ok(not again.enter_dark(), "persa la Segreta, si deve rivincere la Storia")
+	# Bustine: Nere, mai Bianche, Viola piu' spesso
+	var by := {}
+	s = Story.new()
+	s.rng.seed = 3
+	s.step = 23
+	for i in 6000:
+		for id in s.new_pack({}):
+			var k: String = id.get_slice("_", 1)
+			by[k] = by.get(k, 0) + 1
+	ok(not by.has("WHITE") and absf(by.BLACK / 6000.0 - 0.3) < 0.03, "bustine segrete: %s" % by)
+	# Avversari
+	var whole := Story.stages().slice(21)
+	ok(whole.size() == 10 and whole.filter(func(x): return x.boss).size() == 5, "dieci ombre, cinque boss")
+	for n in 10:
+		var x: Dictionary = whole[n]
+		ok(x.deck.size() == 25 and DB.over_limit(x.deck) == "" and x.deck.any(func(id): return id.ends_with("BLACK")), "mazzo dell'ombra %d" % (n + 1))
+		ok(x.name != "" and x.place != "" and x.before != "" and (x.after != "" or n == 9) and DB.cards().has(x.face), "testi dell'ombra %d" % (n + 1))
+		if n > 0:
+			var a := Story.rules(20 + n)
+			var b := Story.rules(21 + n)
+			ok(b.tokens > a.tokens and b.goal >= a.goal and b.escalate <= a.escalate, "l'ombra %d non e' piu' corta" % (n + 1))
+	Story.erase()
+
+
 ## Ogni avversario, con le regole vere della sua sfida, contro l'avversario prima di lui.
 func _duels() -> void:
 	var turns: Array = []
-	for n in 21:
+	for n in Story.stages().size():
 		var sum := 0
 		for g in 4:
 			var d := Duel.new(Story.stages()[maxi(n - 1, 0)].deck, Story.stages()[n].deck, Story.rules(n), n * 10 + g)

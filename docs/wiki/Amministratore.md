@@ -22,8 +22,10 @@ Il codice del gioco è pubblico, quindi una password controllata lì dentro si p
 | Linguetta | Valori |
 |---|---|
 | Sfide | Token, passi, crescita del passo, carte in mano, Carte Vuoto, distrazione e mazzo dell'avversario. "Prova questa sfida" la fa giocare subito, con qualunque mazzo e volendo con il debug |
-| Bustine | Per ognuna delle 21 fasi: carte sicure e pesi delle carte a sorpresa. Si può aprirne una, o 2000 per vedere le frequenze vere |
+| Bustine | Per ogni fase, comprese quelle della Storia Segreta: carte sicure e pesi delle carte a sorpresa. Si può aprirne una, o 2000 per vedere le frequenze vere |
 | Carte | Quanto spesso esce ogni carta, in tutte le fasi o in una sola. 100% è il normale, 0 vuol dire mai |
+
+Le sfide della [Storia Segreta](Storia.md#la-storia-segreta) sono in fondo agli elenchi ("Ombra 1"...). Nella loro pagina un interruttore la apre su questo dispositivo anche a chi non ha vinto.
 
 I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca la caccia salvata.
 

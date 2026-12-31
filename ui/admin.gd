@@ -8,6 +8,8 @@ const Story := preload("res://core/story.gd")
 const Tuning := preload("res://net/tuning.gd")
 const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
+const Settings := preload("res://ui/settings.gd")
+const StoryScreen := preload("res://ui/story.gd")
 const Audio := preload("res://ui/audio.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Stepper := preload("res://ui/stepper.gd")
@@ -357,11 +359,11 @@ func _list(names: Array, now: int, changed: Dictionary, action: Callable) -> voi
 func _stages() -> void:
 	var n: int = state.stage
 	var all := Story.stages()
-	_list(range(all.size()).map(func(i): return "%d · %s%s" % [i + 1, all[i].name, "  (boss)" if Story.is_boss(i) else ""]), n, Story.tuning.get("stages", {}), func(i):
+	_list(range(all.size()).map(func(i): return "%s · %s%s" % [_stage_number(i), all[i].name, "  (boss)" if Story.is_boss(i) else ""]), n, Story.tuning.get("stages", {}), func(i):
 		state.stage = i
 		_open(0))
 	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), Style.touch())
-	col.add_child(Style.label("%d · %s" % [n + 1, all[n].name], int(Style.px(34, 40)), Style.GOLD))
+	col.add_child(Style.label("%s · %s" % [_stage_number(n), all[n].name], int(Style.px(34, 40)), Style.GOLD))
 	for x in Story.STAGE_NUMBERS:
 		var usual := Story.normal(n, x[0])
 		var changes: Dictionary = Story.tuning.get("stages", {}).get(str(n), {})
@@ -378,6 +380,12 @@ func _stages() -> void:
 				return
 			_edit("stages", str(n), "deck", decks[names[i]], null)
 		_open(0))
+	if Story.is_dark(n):
+		var open := CheckButton.new()
+		open.text = "Storia Segreta aperta su questo dispositivo, anche senza aver vinto"
+		open.button_pressed = StoryScreen.open_to_all()
+		open.toggled.connect(func(on): Settings.save("storia", "segreta", on))
+		col.add_child(open)
 	col.add_child(HSeparator.new())
 	state.mine = clampi(state.mine, 0, decks.size() - 1)
 	_pick(col, "Provala con il mazzo", decks.keys(), state.mine, func(i): state.mine = i)
@@ -396,6 +404,10 @@ func _stages() -> void:
 	go.custom_minimum_size.y = Style.px(76, 100)
 
 
+static func _stage_number(n: int) -> String:
+	return "Ombra %d" % (n - Story.main_count() + 1) if Story.is_dark(n) else str(n + 1)
+
+
 ## I mazzi tra cui scegliere: quello della Storia, se c'e', e tutti quelli dell'editor.
 func _decks() -> Dictionary:
 	var out := {}
@@ -409,6 +421,8 @@ func _decks() -> Dictionary:
 # ---------------------------------------------------------------- bustine
 
 static func _phase_name(n: int) -> String:
+	if Story.is_dark(n):
+		return "Segreta: il dono all'ingresso" if n == Story.main_count() else "Segreta: premio dell'ombra %d" % (n - Story.main_count())
 	return "Inizio: le prime 5 bustine" if n == 0 else "Premio della sfida %d" % n
 
 
@@ -452,7 +466,7 @@ func _phases() -> void:
 
 func _shares(n: int) -> String:
 	var o := Story.odds(n)
-	var free := maxi(0, Story.PACK_SIZE - o.sure_common - o.sure_uncommon)
+	var free := maxi(0, Story.PACK_SIZE - o.sure_common - o.sure_uncommon - o.sure_secret)
 	var total := 0.0
 	for r in Story.SURPRISE:
 		total += o[r]
@@ -598,7 +612,7 @@ func _fill() -> void:
 		var c: Dictionary = DB.cards()[id]
 		var tuned: Dictionary = Story.tuning.get("cards", {})
 		# In una fase sola, "normale" e' cio' che vale per tutte le fasi.
-		var usual: int = Story.normal_chance(id) if key == "all" else tuned.get("all", {}).get(id, Story.normal_chance(id))
+		var usual: int = Story.normal_chance(id) if key == "all" else tuned.get("all", {}).get(id, Story.normal_chance(id, state.scope))
 		var st := Stepper.new()
 		st.setup(tuned.get(key, {}).get(id, usual) / 10, 0, 100, words)
 		var row := HBoxContainer.new()
@@ -658,8 +672,9 @@ func _share(id: String, n: int) -> float:
 	var sum := 0.0
 	for k in Story.SURPRISE:
 		sum += o[k]
-	var common := mini(o.sure_common, Story.PACK_SIZE)
-	var uncommon := mini(o.sure_uncommon, Story.PACK_SIZE - common)
-	var slots: float = (Story.PACK_SIZE - common - uncommon) * (o[r] / sum if sum > 0.0 else float(r == "Comune"))
-	slots += common if r == "Comune" else (uncommon if r == "Non Comune" else 0)
+	var secret := mini(o.sure_secret, Story.PACK_SIZE)
+	var common := mini(o.sure_common, Story.PACK_SIZE - secret)
+	var uncommon := mini(o.sure_uncommon, Story.PACK_SIZE - secret - common)
+	var slots: float = (Story.PACK_SIZE - secret - common - uncommon) * (o[r] / sum if sum > 0.0 else float(r == "Comune"))
+	slots += {"Comune": common, "Non Comune": uncommon, "Segreta": secret}.get(r, 0)
 	return slots * weights[id] / total if total > 0.0 else 0.0

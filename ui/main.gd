@@ -241,6 +241,8 @@ func _swap(to: Control) -> void:
 	in_expert = false
 	if screen is Admin:
 		Tuning.apply()   # le modifiche in prova valgono solo dentro il pannello
+	if not (to is StoryScreen or to is DuelScreen):
+		Audio.deep(false)
 	if not (to is StoryScreen or (to is DuelScreen and to.story)):
 		sync.close()   # uscito dalla Storia: si puo' aprire altrove
 	if screen != null:
@@ -491,7 +493,7 @@ func _story_lost(label: String) -> void:
 
 
 func start_story_duel(story: StoryScreen.Story) -> void:
-	var foe: Dictionary = story.stages()[story.step]
+	var foe: Dictionary = story.stages()[story.here()]
 	var s := DuelScreen.new()
 	var game := story.fight()
 	var bout := story.bout()
@@ -501,7 +503,8 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 	s.story = true
 	s.seed_number = int(game.seed)
 	s.moves = game.moves
-	s.theme_song = _story_song(story.step)
+	s.theme_song = _story_song(story.here())
+	s.dark = story.dark
 	s.slips = bout.slips
 	s.moved.connect(story.save)
 	s.ended.connect(func(winner: int):  # si salva subito, anche se il gioco si chiude durante la festa
@@ -517,6 +520,8 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 
 
 func _story_song(n: int) -> String:
+	if StoryScreen.Story.is_dark(n):
+		return "story_final" if n == StoryScreen.Story.stages().size() - 1 else ("story_boss" if StoryScreen.Story.is_boss(n) else "story_battle_b")
 	return "story_final" if n == 20 else ("story_boss" if StoryScreen.Story.is_boss(n) else ("story_battle_a" if n < 7 else "story_battle_b"))
 
 
@@ -536,6 +541,7 @@ func start_trial(n: int, deck: Array, bout: Dictionary, peek: bool) -> void:
 	s.slips = bout.slips
 	s.foe_name = StoryScreen.Story.stages()[n].name
 	s.theme_song = _story_song(n)
+	s.dark = StoryScreen.Story.is_dark(n)
 	s.debug = peek
 	s.quit_to_menu.connect(show_admin)
 	s.rematch.connect(start_trial.bind(n, deck, bout, peek))

@@ -102,7 +102,7 @@ func click(text: String) -> void:
 	if b != null:
 		await tap(b)
 
-func until(text: String, most := 8.0) -> void:
+func until(text: String, most := 15.0) -> void:
 	while find(text) == null and most > 0.0:
 		await wait(0.1)
 		most -= 0.1
@@ -115,6 +115,101 @@ func cards(side := -1) -> Array:
 func open_one() -> void:
 	await wait(0.3)
 	await tap(cards()[0])
+
+## Dopo la vittoria: la carta nera, la discesa, un duello e il finale segreto.
+func _dark() -> void:
+	var s = main.screen.story
+	while not s.open_pack().is_empty():
+		pass
+	s.packs_done()
+	main.show_story()
+	await wait(2.0)
+	var black: Button = main.screen.page.find_child("CartaNera", true, false)
+	ok(black != null, "compare la carta nera")
+	if black == null:
+		return
+	await shot("nera")
+	await click("Lasciala dov'è")
+	await wait(0.3)
+	await shot("nera_lascia")
+	await click("Annulla")
+	await wait(0.3)
+	ok(main.screen.page.find_child("CartaNera", true, false) != null, "ci si puo' ripensare")
+	await click("Lasciala dov'è")
+	await wait(0.3)
+	await click("Lasciala")
+	await wait(0.3)
+	ok(cards().size() == 25 and not main.screen.story.dark, "si puo' ignorare")
+	main.show_story()
+	await wait(0.4)
+	ok(main.screen.page.find_child("CartaNera", true, false) == null, "lasciata, non torna")
+	main.screen.story.dark_key = true   # come dopo un'altra vittoria
+	main.screen.story.save()
+	main.show_story()
+	await wait(0.4)
+	await tap(main.screen.page.find_child("CartaNera", true, false))
+	await wait(0.9)
+	await shot("nera_scelta")
+	await until("Avanti")
+	await wait(1.2)
+	await shot("segreta_intro")
+	ok(main.screen.story.dark and find("Salta") == null, "si entra nella Storia Segreta")
+	await click("Avanti")
+	await wait(0.2)
+	await click("Avanti")
+	await wait(0.2)
+	await click("Scegli le carte")
+	await wait(0.3)
+	for i in 10:
+		await tap(cards()[i * 2])
+	await shot("segreta_scelta")
+	await click("Conferma")
+	await wait(0.4)
+	await shot("segreta_dono")
+	await open_one()
+	await until("Continua", 14.0)
+	await shot("segreta_bustina")
+	await click("Continua")
+	await wait(0.5)
+	await shot("segreta_scala")
+	await click("Combatti")
+	await wait(1.2)
+	var d = main.screen
+	ok(d.dark and d.foe_name == Story.stages()[21].name and load("res://ui/audio.gd").me.slow, "duello segreto")
+	await shot("segreta_duello")
+	d._finish(0)
+	await until("Continua")
+	await click("Continua")
+	await wait(0.4)
+	s = main.screen.story
+	ok(s.step == 1 and s.phase == "reward" and s.dark, "ombra vinta")
+	while s.step < 9:
+		s.open_pack()
+		s.packs_done()
+		s.win()
+	s.open_pack()
+	s.packs_done()
+	main.show_story()
+	await wait(1.8)
+	await shot("segreta_ultima")
+	s = main.screen.story
+	s.lose()
+	main.show_story()
+	await wait(0.4)
+	await shot("segreta_persa")
+	s = main.screen.story
+	s.phase = "ladder"
+	s.win()
+	main.show_story()
+	await wait(0.4)
+	await click("Salta")
+	await wait(1.8)
+	await shot("segreta_fine")
+	await click("Ricomincia la storia")
+	await click("Ricomincia")
+	await wait(0.4)
+	ok(not main.screen.story.dark and main.screen.story.dark_best == 10, "di nuovo alla luce")
+
 
 func _go() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -382,6 +477,7 @@ func _go() -> void:
 	await click("Salta")
 	await wait(0.3)
 	ok(main.screen.story.phase == "packs" and main.screen.story.best == 21, "da capo, col record")
+	await _dark()
 	main.screen.back()
 	await wait(0.3)
 	ok(find("Storia") != null, "Indietro torna al menu")

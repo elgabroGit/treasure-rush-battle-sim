@@ -10,8 +10,10 @@ const CardView := preload("res://ui/card_view.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const StoryDeck := preload("res://ui/story_deck.gd")
 const Fx := preload("res://ui/fx.gd")
+const Settings := preload("res://ui/settings.gd")
 const Playlist := preload("res://ui/playlist.gd")
 const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
+const NIGHT := Color("a24bff")     # il viola della Storia Segreta
 const ORDER := ["BLUE", "RED", "GREEN", "WHITE", "PURPLE", "BLACK"]
 
 var main: Node
@@ -19,6 +21,7 @@ var story := Story.new()
 var page: Control             # la schermata di adesso
 var fx: Fx
 var draft: Array = []         # posti scelti tra le carte delle bustine
+var passed := false          # carta nera lasciata dov'era
 var composer: StoryDeck       # l'editor del mazzo, se e' aperto
 
 
@@ -29,6 +32,7 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
+	Story.dark_open = open_to_all()
 	if main.sync.on():
 		if main.sync.active():
 			_begin()
@@ -46,6 +50,13 @@ func _begin() -> void:
 		if story.opened >= story.packs.size():
 			story.packs_done()   # il gioco si era chiuso dopo l'ultima bustina
 	show_phase()
+
+
+## Il pannello amministratore puo' aprire la Storia Segreta su questo dispositivo, per provarla senza aver vinto.
+static func open_to_all() -> bool:
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.file)
+	return cfg.get_value("storia", "segreta", false) == true
 
 
 # ---------------------------------------------------------------- Storia nell'account
@@ -106,6 +117,8 @@ static func _where(label: String) -> String:
 
 
 static func _describe(d: Dictionary) -> String:
+	if d.phase.begins_with(Story.DARK):
+		return "Storia Segreta, " + ("completata" if d.phase.ends_with("end") else "ombra %d%s" % [int(d.step) + 1, " (persa)" if d.phase.ends_with("over") else ""])
 	if d.phase in ["intro", "packs", "draft"]:
 		return "caccia n. %d, appena cominciata" % maxi(1, int(d.get("tries", 1)))
 	if d.phase == "end":
@@ -133,13 +146,19 @@ func show_phase() -> void:
 			_show_pack()
 		"draft":
 			draft = []
-			_show_draft()
+			if story.dark or passed or not story.dark_unlocked():
+				_show_draft()
+			else:
+				_show_black_card()
 		"ladder":
 			_show_ladder()
 		"over":
 			_show_over()
 		"end":
-			_tale("Il tesoro", story.data().ending, "Fine", _show_end, "story_ending", true)
+			if story.dark:
+				_tale("Sotto il trono", story.data().dark.ending, "Fine", _show_end, "story_ending", true)
+			else:
+				_tale("Il tesoro", story.data().ending, "Fine", _show_end, "story_ending", true)
 
 
 ## Tasto Indietro di Android.
@@ -166,7 +185,9 @@ func fit() -> void:
 # ---------------------------------------------------------------- pezzi comuni
 
 func _new_page(title: String, music := "story_map") -> void:
+	Audio.deep(story.dark)
 	Audio.music(Playlist.or_else(music, "menu"))
+	_night(1.0 if story.dark else 0.0)
 	composer = null
 	if page != null:   # mai free(): puo' contenere il pulsante appena premuto
 		page.hide()
@@ -181,6 +202,16 @@ func _new_page(title: String, music := "story_map") -> void:
 	page.add_child(fx)
 	page.modulate.a = 0.0
 	page.create_tween().tween_property(page, "modulate:a", 1.0, 0.25)
+
+
+## Quanto e' scuro lo sfondo. Sui telefoni lo disegna un nodo a parte, messo da ui/main.gd.
+func _night(to: float, time := 1.5) -> void:
+	var sky: ShaderMaterial = material if material != null else get_child(0, true).material
+	var from: Variant = sky.get_shader_parameter("dark")
+	if from == null:
+		from = 0.0
+	if from != to:
+		create_tween().tween_method(func(x: float): sky.set_shader_parameter("dark", x), from, to, time)
 
 
 func _text(t: String, px: int, r: Rect2, c := Color.WHITE, title := false) -> Label:
@@ -247,22 +278,75 @@ func _tale(title: String, lines: Array, last: String, then: Callable, music: Str
 	_button("Menu", Rect2(60, 980, 220, 72), main.show_menu)
 
 
+# ---------------------------------------------------------------- la carta nera
+
+## Dopo le bustine, nella caccia che segue una vittoria: una carta tutta nera. Chi la tocca entra nella Storia Segreta,
+## chi la lascia gioca la Storia normale. In ogni caso per rivederla bisogna vincere di nuovo.
+func _show_black_card() -> void:
+	_new_page("", "story_packs")
+	_night(0.7, 3.0)
+	var here := page
+	var l := _text("Le bustine sono finite.\nSul tavolo, però, è rimasta una carta.", int(Style.px(36, 42)), Rect2(260, 70, 1400, 120), Color("cbbfe0"))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var middle := Vector2(960, 530)
+	var table := Control.new()
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(table)
+	_aura(middle, NIGHT, 0.0, table)
+	var card := Button.new()
+	card.name = "CartaNera"
+	for k in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color.BLACK
+		box.set_corner_radius_all(18)
+		box.set_border_width_all(3)
+		box.border_color = Color(NIGHT, 0.75 if k in ["hover", "pressed"] else 0.16)
+		card.add_theme_stylebox_override(k, box)
+	card.size = Vector2(400, 583)
+	card.pivot_offset = card.size / 2.0
+	card.position = middle - card.size / 2.0
+	page.add_child(card)
+	var float_ := card.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	float_.tween_property(card, "position:y", card.position.y - 10.0, 1.8)
+	float_.tween_property(card, "position:y", card.position.y + 10.0, 1.8)
+	var leave := _button("Lasciala dov'è", Rect2(760, 930, 400, 90), func():
+		if await Inspector.confirm(self, "Lasci la carta sul tavolo e giochi la Storia normale?\nPer rivederla dovrai vincerla di nuovo.", "Lasciala", "Annulla") and here == page and not card.disabled:
+			passed = true
+			story.skip_dark()
+			show_phase())
+	card.pressed.connect(func():
+		card.disabled = true
+		leave.hide()
+		l.hide()
+		_night(1.0, 1.6)
+		Audio.play("attack_cosmic_charge")
+		fx.gather(middle, NIGHT, 130, 460.0, 1.6)
+		fx.cosmic(middle, 3.2)
+		card.create_tween().tween_property(card, "scale", Vector2.ONE * 1.18, 1.6).set_trans(Tween.TRANS_SINE)
+		await _pause(1.76)
+		if not is_instance_valid(here) or here != page or not story.enter_dark():
+			return
+		Audio.play("attack_cosmic")
+		_tale("La Storia Segreta", story.data().dark.intro, "Scegli le carte", show_phase, "story_intro", story.dark_tries > 1))
+
+
 # ---------------------------------------------------------------- bustine
 
 func _show_pack() -> void:
 	var first := story.phase == "packs"
-	_new_page("Bustina %d di %d" % [story.opened + 1, story.packs.size()] if first else "Il tuo premio", "story_packs")
+	_new_page("Bustina %d di %d" % [story.opened + 1, story.packs.size()] if first else ("Un dono dal buio" if story.dark and story.step == 0 else "Il tuo premio"), "story_packs")
 	var note := _text("Tocca la bustina per aprirla" if Style.touch() else "Clicca la bustina per aprirla", 32, Rect2(0, 900, 1920, 60), Style.GOLD)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not first:
-		var won: Dictionary = story.stages()[story.step - 1]
-		_text(won.after, int(Style.px(30, 34)), Rect2(260, 118, 1400, 130), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var gift: bool = story.dark and story.step == 0
+		_text(story.data().dark.gift if gift else story.stages()[story.here() - 1].after, int(Style.px(30, 34)), Rect2(260, 118, 1400, 130), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var pack := CardView.new(400)
-	pack.show_back(Style.GOLD)
-	pack.outline(Style.GOLD, 5)
+	var tint: Color = NIGHT if story.dark else Style.GOLD
+	pack.show_back(tint)
+	pack.outline(tint, 5)
 	pack.position = Vector2(760, 285)
 	page.add_child(pack)
-	var name := Style.label("5 carte", 54, Color("ffe9b0"), true)
+	var name := Style.label("5 carte", 54, Color("dcc4ff") if story.dark else Color("ffe9b0"), true)
 	name.size = Vector2(400, 90)
 	name.position = Vector2(0, 470)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -300,7 +384,7 @@ func _open_pack(first: bool) -> void:
 	var views: Array = []
 	for i in ids.size():
 		var v := _card(ids[i], 340)
-		v.show_back(Style.GOLD)
+		v.show_back(NIGHT if story.dark else Style.GOLD)
 		v.outline(Color.TRANSPARENT)
 		v.place(middle, 0.6)
 		v.go(Vector2(222 + i * 369, 550), 1.0, 0.45)
@@ -482,15 +566,21 @@ func _show_cards(title: String, ids: Array) -> void:
 # ---------------------------------------------------------------- la scala
 
 func _show_ladder() -> void:
-	var n := story.step
+	var n := story.here()
 	var all := story.stages()
+	var first := n - story.step   # la scala di adesso: da qui, per count() sfide
 	var foe: Dictionary = all[n]
 	var rules: Dictionary = story.bout().rules   # di un duello in pausa valgono quelle di quando e' cominciato
-	_new_page("Boss finale" if n == all.size() - 1 else ("Boss %d di 6" % (n - all.size() + 7) if story.is_boss(n) else "Sfida %d di %d" % [n + 1, all.size()]))
+	if story.dark:
+		_new_page("L'ultima ombra" if story.step == story.count() - 1 else "Ombra %d di %d" % [story.step + 1, story.count()])
+	else:
+		_new_page("Boss finale" if n == story.count() - 1 else ("Boss %d di 6" % (n - story.count() + 7) if story.is_boss(n) else "Sfida %d di %d" % [n + 1, story.count()]))
 	# Il cammino: battuti, quello di adesso, ancora coperti
-	for i in all.size():
+	var veiled: Color = Color("5a4a72") if story.dark else Style.CYAN
+	for k in story.count():
+		var i := first + k
 		var now := i == n
-		var v := CardView.new(78)
+		var v := CardView.new(118 if story.dark else 78)
 		v.small = true
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if i <= n:
@@ -498,12 +588,12 @@ func _show_ladder() -> void:
 			v.set_look(0.0 if now else 1.0, 1.0 if now else 0.55)
 			v.show_tag("" if now else "VINTA")
 		else:
-			v.show_back(Style.PINK if story.is_boss(i) else Style.CYAN)
-		v.outline(Style.GOLD if now else (Color(Style.PINK, 0.7) if story.is_boss(i) else Color(1, 1, 1, 0.2)), 4 if now else 2)
-		v.place(Vector2(60 + i * 90, 236 - i * 2), 1.2 if now else 0.95)
+			v.show_back(Style.PINK if story.is_boss(i) and not story.dark else (NIGHT if story.is_boss(i) else veiled))
+		v.outline(Style.GOLD if now else (Color(NIGHT if story.dark else Style.PINK, 0.7) if story.is_boss(i) else Color(1, 1, 1, 0.2)), 4 if now else 2)
+		v.place(Vector2(150 + k * 180, 232) if story.dark else Vector2(60 + k * 90, 236 - k * 2), 1.2 if now else 0.95)
 		v.z_index = 1 if now else 0
 		page.add_child(v)
-	var hot := Style.PINK if story.is_boss(n) else Style.CYAN
+	var hot := (NIGHT.lightened(0.25) if story.dark else Style.PINK) if story.is_boss(n) else (Color("b9a6d8") if story.dark else Style.CYAN)
 	var panel := Panel.new()
 	panel.add_theme_stylebox_override("panel", Style.box(Style.INK, Color(hot, 0.6), 2, 14, 14))
 	panel.position = Vector2(60, 350)
@@ -512,6 +602,8 @@ func _show_ladder() -> void:
 	var big := _card(foe.face, 420)
 	big.position = Vector2(90, 388)
 	big.outline(hot, 4)
+	if story.dark and not story.is_boss(n):   # ombre di qualcuno gia' incontrato: colori spenti
+		big.set_look(0.75, 0.7)
 	big.clicked.connect(func(): Inspector.zoom(self, foe.face, big))
 	page.add_child(big)
 	_text(foe.place, int(Style.px(28, 32)), Rect2(550, 380, 750, 44), hot)
@@ -533,27 +625,30 @@ func _show_ladder() -> void:
 	var total := 0
 	for k in story.owned.values():
 		total += k
-	_text("%s\nLe tue carte: %d\nCaccia n. %d   ·   Record: %d vinte\n%s" % ["Duello in pausa: mazzo bloccato" if paused else "Se perdi, ricominci da capo",
-		total, story.tries, story.best, "Salvata nel tuo account" if main.sync.active() else ("Senza connessione: da mandare all'account" if main.sync.offline else "Salvata su questo dispositivo")],
+	_text(("%s\nLe tue carte: %d\n" + ("Discesa" if story.dark else "Caccia") + " n. %d   ·   Record: %d vinte\n%s") % ["Duello in pausa: mazzo bloccato" if paused else "Se perdi, ricominci da capo",
+		total, story.dark_tries if story.dark else story.tries, story.dark_best if story.dark else story.best, "Salvata nel tuo account" if main.sync.active() else ("Senza connessione: da mandare all'account" if main.sync.offline else "Salvata su questo dispositivo")],
 		int(Style.px(26, 28)), Rect2(x, 896, 520, 150), Color(1, 1, 1, 0.75))
 
 
 func _restart() -> void:
-	if await Inspector.confirm(self, "Vuoi ricominciare da capo?\nPerdi le carte trovate e le sfide vinte.", "Ricomincia", "Annulla"):
+	if await Inspector.confirm(self, "Vuoi ricominciare da capo?\nPerdi le carte trovate e le sfide vinte." + ("\nPer tornare qui dovrai vincere di nuovo la Storia." if story.dark and story.phase != "end" else ""), "Ricomincia", "Annulla"):
 		_again()
 
 
 ## Una caccia nuova, dalla presentazione: altre bustine, altro mazzo. Il record resta.
 func _again() -> void:
+	passed = false
 	story.restart()
 	show_phase()
 
 
 func _show_over() -> void:
-	var foe: Dictionary = story.stages()[story.step]
-	_new_page("La caccia finisce qui")
-	var l := _text("%s ti ha fermato alla sfida %d di %d.\n\nLe carte tornano nella busta, ma la mappa la ricordi ancora.\nIl tuo record: %s." % [
-		foe.name, story.step + 1, story.stages().size(), "1 sfida vinta" if story.best == 1 else "%d sfide vinte" % story.best],
+	var foe: Dictionary = story.stages()[story.here()]
+	var best := story.dark_best if story.dark else story.best
+	_new_page("Il buio ti rimanda su" if story.dark else "La caccia finisce qui")
+	var l := _text(("%s ti ha fermato all'ombra %d di %d.\n\nTi risvegli nel bosco, con le tasche vuote.\nPer ritrovare la carta nera dovrai vincere di nuovo la Storia.\nIl tuo record: %s." if story.dark else
+		"%s ti ha fermato alla sfida %d di %d.\n\nLe carte tornano nella busta, ma la mappa la ricordi ancora.\nIl tuo record: %s.") % [
+		foe.name, story.step + 1, story.count(), "1 sfida vinta" if best == 1 else "%d sfide vinte" % best],
 		int(Style.px(44, 50)), Rect2(200, 200, 1520, 520))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -577,10 +672,11 @@ func _show_composer() -> void:
 # ---------------------------------------------------------------- finale
 
 func _show_end() -> void:
-	_new_page("Storia completata", "story_ending")
+	_new_page("Storia Segreta completata" if story.dark else "Storia completata", "story_ending")
 	for i in 5:
-		fx.burst(Vector2(400 + i * 280, 420), [Style.GOLD, Style.CYAN, Style.VOID][i % 3], 90, 700.0)
-	var l := _text("Hai vinto tutti i %d duelli.\nCi sei riuscito alla caccia n. %d." % [story.stages().size(), story.tries], 46, Rect2(260, 300, 1400, 300))
+		fx.burst(Vector2(400 + i * 280, 420), [NIGHT if story.dark else Style.GOLD, Style.CYAN, Style.VOID][i % 3], 90, 700.0)
+	var l := _text("Hai vinto tutti i %d duelli nel buio.\nCi sei riuscito alla discesa n. %d." % [story.count(), story.dark_tries] if story.dark else
+		"Hai vinto tutti i %d duelli.\nCi sei riuscito alla caccia n. %d.\n\nNella prossima caccia, guarda bene cosa resta sul tavolo dopo le bustine." % [story.count(), story.tries], 46, Rect2(260, 300, 1400, 300))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_button("Torna al menu", Rect2(460, 760, 480, 110), main.show_menu, true)

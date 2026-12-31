@@ -66,6 +66,34 @@ I primi 15 avversari usano i mazzi di base, con qualche carta cambiata. Gli ulti
 
 I mazzi sono stati tarati con un simulatore: un giocatore finto apre le bustine, compone il mazzo e affronta il computer. Un giocatore bravo vince circa il 95% dei duelli all'inizio, l'85% verso la quindicesima sfida, l'80% contro i primi boss e il 60% contro l'ultimo. Tutti di fila gli riescono circa una volta su 40. Cambiare le probabilità delle bustine sposta molto questi numeri: poi gli avversari vanno ritarati.
 
+## La Storia Segreta
+
+Chi vince la Storia trova, nella caccia dopo, una carta tutta nera alla fine delle cinque bustine iniziali. Può lasciarla dov'è e giocare la Storia normale, oppure toccarla: `enter_dark()` accende `dark` e da lì la scala è un'altra, con **10 ombre** e mazzi pieni di Nere. Si sceglie il mazzo dalle stesse bustine. 
+
+**Vale una volta sola** (`dark_key`): si guadagna vincendo la Storia e si consuma lasciando la carta (`skip_dark()`) o entrando. Dopo una sconfitta, o anche una vittoria nella Segreta, bisogna vincere di nuovo la Storia normale.
+
+**Un solo elenco.** Le ombre stanno in `data/story.json` sotto `dark`, ma `data()` le accoda alle 21 sfide. `here()` dà la posizione nell'elenco (sfide vinte, più 21 se `dark`) e vale anche come fase delle bustine. Così regole, pannello amministratore, prove e duelli in pausa non hanno bisogno di casi a parte.
+
+| Ombra | Token a testa | Passi per vincere | Il passo cresce ogni |
+|---|---|---|---|
+| 1-2 | 14, 16 | 4 | 8 turni |
+| 3-4 | 18, 20 | 5 | 7, 6 turni |
+| 5-6 | 22, 24 | 6 | 5 turni |
+| 7 | 26 | 7 | 4 turni |
+| 8 | 28 | 8 | 3 turni |
+| 9 | 30 | 9 | 2 turni |
+| 10 | 34 | 10 | turno |
+
+Le pari sono i boss: Snatcher, Vakoou, Compagna di morte, Mietitore e Zjerdonich.
+
+**Bustine:** una Comune, una Non Comune e tre a sorpresa (50% Non Comune, 40% Rara, 10% Segreta). Le Segrete sono solo Nere, le Viola escono il doppio. Il dono all'ingresso e il premio della quinta ombra hanno una Nera sicura (`sure_secret`). In una discesa completa si trovano in media 4 delle 5 Nere.
+
+**Difficoltà:** stesso simulatore descritto sopra, con un giocatore finto che compone il mazzo da solo. Vince circa il 98% dei duelli alla prima ombra, l'80% a metà e il 55% contro Zjerdonich. Tutte di fila gli riescono circa una volta su 14.
+
+**Atmosfera:** il parametro `dark` di `nebula.gdshader` spegne lo sfondo e aggiunge vene viola; `Audio.deep()` suona le canzoni della Storia più lente e più gravi.
+
+**Salvataggio:** la fase si scrive con `segreta:` davanti. Una versione del gioco che non conosce la Storia Segreta la rifiuta e chiede di aggiornare, invece di leggerla come una sfida normale.
+
 ## Pausa a metà duello
 
 In un duello della Storia "Abbandona" diventa "Pausa". Il duello si salva a ogni risposta, quindi si riprende anche se il gioco è stato chiuso di colpo.

@@ -263,5 +263,150 @@
    "deck": ["01_BLUE", "01_BLUE", "01_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "11_BLUE", "11_BLUE", "11_BLUE", "16_BLUE", "16_BLUE", "16_BLUE", "25_BLUE", "25_BLUE", "25_BLUE", "27_BLUE", "31_BLUE", "31_BLUE", "31_BLUE", "29_GREEN", "32_RED", "36_RED", "36_RED", "01_WHITE", "02_WHITE"],
    "face": "01_WHITE"
   }
- ]
+ ],
+ "dark": {
+  "intro": [
+   "Questa carta non ha nome, né costo, né Valore. La giri: il retro è uguale. Quando rialzi gli occhi, le candele sono spente.",
+   "Sulla mappa le strade sono le stesse, ma vanno al contrario. Dove c'era il forte adesso c'è un buco, e qualcuno ci è seduto dentro.",
+   "\"Ventuno duelli ti hanno portato al tesoro. Dieci ti portano sotto.\" La voce viene dal mazzo. Scegli le tue carte, finché le vedi."
+  ],
+  "ending": [
+   "Il bicchiere cade e non fa rumore. Zjerdonich guarda il trono vuoto, poi guarda te, come se il posto fosse già deciso.",
+   "Le candele si riaccendono una alla volta. Sul tavolo c'è una busta senza mittente. Questa volta la calligrafia è la tua.",
+   "La carta nera è ancora nella tua mano. È diventata leggera. Da qualche parte, sotto, qualcun altro la sta già cercando."
+  ],
+  "gift": "Tra le tue carte ce n'è un pacchetto che non hai mai comprato. È freddo. Chi gioca quaggiù ne ha bisogno.",
+  "stages": [
+   {
+    "name": "Il Guardaboschi Spento",
+    "place": "Il bosco rovesciato",
+    "before": "Lo conosci. Una volta si toglieva il cappello. Adesso non ha occhi, e gli alberi crescono verso il basso.",
+    "after": "\"Mi avevi già battuto\", dice piano. \"Allora perché sei tornato?\"",
+    "tokens": 14,
+    "goal": 4,
+    "grow": 8,
+    "boss": false,
+    "slips": 0.05,
+    "deck": ["08_GREEN", "08_GREEN", "08_GREEN", "12_GREEN", "12_GREEN", "12_GREEN", "21_GREEN", "21_GREEN", "25_GREEN", "25_GREEN", "32_GREEN", "32_GREEN", "32_GREEN", "31_GREEN", "31_GREEN", "31_GREEN", "05_GREEN", "05_GREEN", "34_GREEN", "34_GREEN", "03_GREEN", "03_GREEN", "11_GREEN", "11_GREEN", "04_BLACK"],
+    "face": "08_GREEN"
+   },
+   {
+    "name": "Snatcher",
+    "place": "Prima ombra: il ladro di duelli",
+    "before": "Non ruba l'oro. Ruba i duelli prima che comincino, e tu resti lì con la carta in mano.",
+    "after": "Snatcher apre il mantello: dentro ci sono tutti i duelli che nessuno ha mai finito. Il tuo non c'è.",
+    "tokens": 16,
+    "goal": 4,
+    "grow": 8,
+    "boss": true,
+    "slips": 0.1,
+    "deck": ["04_BLACK", "18_GREEN", "18_GREEN", "17_GREEN", "04_BLUE", "04_BLUE", "19_GREEN", "19_GREEN", "23_RED", "23_RED", "23_RED", "25_BLUE", "25_BLUE", "25_BLUE", "24_RED", "24_RED", "24_RED", "34_RED", "34_RED", "06_PURPLE", "06_PURPLE", "22_RED", "22_RED", "12_RED", "12_RED"],
+    "face": "04_BLACK"
+   },
+   {
+    "name": "La Ciurma Annegata",
+    "place": "La scogliera senza mare",
+    "before": "Il mare se n'è andato e ha lasciato giù la ciurma. Remano ancora. Non sanno di essere arrivati.",
+    "after": "Uno alla volta posano i remi. Dal fondo della scogliera sale una luce viola.",
+    "tokens": 18,
+    "goal": 5,
+    "grow": 7,
+    "boss": false,
+    "slips": 0.12,
+    "deck": ["12_BLUE", "12_BLUE", "12_BLUE", "08_BLUE", "08_BLUE", "08_BLUE", "14_BLUE", "14_BLUE", "29_BLUE", "29_BLUE", "30_BLUE", "30_BLUE", "31_BLUE", "31_BLUE", "31_BLUE", "07_BLUE", "07_BLUE", "07_BLUE", "16_BLUE", "16_BLUE", "05_PURPLE", "05_PURPLE", "17_BLUE", "17_BLUE", "02_BLACK"],
+    "face": "30_BLUE"
+   },
+   {
+    "name": "Vakoou",
+    "place": "Seconda ombra: il guardiano dei lumi",
+    "before": "In ogni lanterna c'è una magia che qualcuno credeva sua. Quando Vakoou ne accende una, le tue carte dimenticano cosa sanno fare.",
+    "after": "Una lanterna si rompe. Per un momento, da qualche parte, qualcuno si ricorda di un incantesimo.",
+    "tokens": 20,
+    "goal": 5,
+    "grow": 6,
+    "boss": true,
+    "slips": 0.35,
+    "deck": ["05_BLACK", "21_BLUE", "21_BLUE", "21_BLUE", "19_BLUE", "19_BLUE", "19_BLUE", "28_GREEN", "28_GREEN", "28_GREEN", "21_RED", "21_RED", "21_RED", "22_RED", "22_RED", "22_RED", "12_GREEN", "12_GREEN", "01_GREEN", "01_GREEN", "01_GREEN", "11_BLUE", "11_BLUE", "27_RED", "27_RED"],
+    "face": "05_BLACK"
+   },
+   {
+    "name": "Il Sogno che Non Finisce",
+    "place": "Il pozzo, dall'altra parte",
+    "before": "Sei già stato in questo pozzo, ma da sopra. Da sotto si vede chi guardava te.",
+    "after": "Ti svegli. Poi ti svegli ancora. Alla terza volta c'è una donna velata ai piedi del letto.",
+    "tokens": 22,
+    "goal": 6,
+    "grow": 5,
+    "boss": false,
+    "slips": 0.0,
+    "deck": ["05_RED", "05_RED", "05_RED", "06_RED", "06_RED", "06_RED", "13_RED", "13_RED", "13_RED", "15_RED", "15_RED", "15_RED", "17_RED", "18_RED", "18_RED", "18_RED", "20_RED", "20_RED", "20_RED", "21_RED", "21_RED", "22_RED", "22_RED", "04_BLACK", "02_BLACK"],
+    "face": "20_RED"
+   },
+   {
+    "name": "Compagna di morte",
+    "place": "Terza ombra: la sposa",
+    "before": "Aspetta all'altare da più tempo di quanto esista l'altare. Tutto quello che non spendi, se lo prende lei.",
+    "after": "Solleva il velo e ti ringrazia. Sotto il velo non c'è niente, e sorride.",
+    "tokens": 24,
+    "goal": 6,
+    "grow": 5,
+    "boss": true,
+    "slips": 0.5,
+    "deck": ["02_BLACK", "03_PURPLE", "03_PURPLE", "03_PURPLE", "02_BLUE", "02_BLUE", "02_BLUE", "13_BLUE", "13_BLUE", "13_BLUE", "19_BLUE", "19_BLUE", "19_BLUE", "07_PURPLE", "07_PURPLE", "11_BLUE", "11_BLUE", "01_BLUE", "01_BLUE", "01_BLUE", "03_BLUE", "03_BLUE", "25_RED", "25_RED", "04_BLACK"],
+    "face": "02_BLACK"
+   },
+   {
+    "name": "La Cenere dei Draghi",
+    "place": "Il nido spento",
+    "before": "Le uova si sono schiuse al buio. Quello che ne è uscito non sputa fuoco: lo respira.",
+    "after": "La cenere si posa. Sotto ci sono solo ossa, falciate tutte alla stessa altezza.",
+    "tokens": 26,
+    "goal": 7,
+    "grow": 4,
+    "boss": false,
+    "slips": 0.08,
+    "deck": ["02_PURPLE", "02_PURPLE", "27_BLUE", "29_GREEN", "29_GREEN", "32_RED", "20_BLUE", "20_BLUE", "20_BLUE", "18_BLUE", "18_BLUE", "01_BLUE", "01_BLUE", "01_BLUE", "31_BLUE", "31_BLUE", "31_BLUE", "08_RED", "08_RED", "28_GREEN", "28_GREEN", "28_GREEN", "03_BLACK", "25_RED", "25_RED"],
+    "face": "02_PURPLE"
+   },
+   {
+    "name": "Mietitore",
+    "place": "Quarta ombra: il raccolto",
+    "before": "Non ha fretta. Quando arriva lui il campo si svuota, e a ogni turno ti chiede di pagare con qualcosa di tuo.",
+    "after": "La falce cade e resta in piedi da sola. \"Il prossimo\", dice il Mietitore, e per la prima volta indietreggia.",
+    "tokens": 28,
+    "goal": 8,
+    "grow": 3,
+    "boss": true,
+    "slips": 0.15,
+    "deck": ["01_BLACK", "04_BLACK", "20_BLUE", "20_BLUE", "20_BLUE", "07_PURPLE", "07_PURPLE", "07_PURPLE", "32_BLUE", "32_BLUE", "09_RED", "09_RED", "27_RED", "27_RED", "27_RED", "22_RED", "22_RED", "22_RED", "11_BLUE", "11_BLUE", "11_BLUE", "25_RED", "25_RED", "25_RED", "02_BLUE"],
+    "face": "01_BLACK"
+   },
+   {
+    "name": "La Corte Vuota",
+    "place": "La sala del trono",
+    "before": "Le sedie sono apparecchiate per ventuno. Ci sono tutti quelli che hai battuto, seduti composti, senza faccia.",
+    "after": "Si alzano insieme e fanno un inchino. Non a te: a chi hai dietro.",
+    "tokens": 30,
+    "goal": 9,
+    "grow": 2,
+    "boss": false,
+    "slips": 0.1,
+    "deck": ["26_BLUE", "26_BLUE", "10_GREEN", "10_GREEN", "05_BLUE", "05_BLUE", "33_RED", "33_RED", "30_BLUE", "30_BLUE", "05_BLACK", "01_BLACK", "32_GREEN", "32_GREEN", "32_GREEN", "31_GREEN", "31_GREEN", "31_GREEN", "09_RED", "09_RED", "18_BLUE", "18_BLUE", "20_BLUE", "20_BLUE", "20_BLUE"],
+    "face": "10_GREEN"
+   },
+   {
+    "name": "Zjerdonich",
+    "place": "Ultima ombra: il trono",
+    "before": "\"Siediti.\" Versa da bere e non ti guarda. Ogni carta che cade lo consuma un poco. Il problema è arrivarci.",
+    "after": "",
+    "tokens": 34,
+    "goal": 10,
+    "grow": 1,
+    "boss": true,
+    "slips": 0.15,
+    "deck": ["01_BLACK", "02_BLACK", "03_BLACK", "04_BLACK", "05_BLACK", "20_BLUE", "20_BLUE", "20_BLUE", "18_BLUE", "18_BLUE", "07_PURPLE", "07_PURPLE", "07_PURPLE", "28_GREEN", "28_GREEN", "02_PURPLE", "02_PURPLE", "19_BLUE", "19_BLUE", "19_BLUE", "01_BLUE", "01_BLUE", "01_BLUE", "31_BLUE", "31_BLUE"],
+    "face": "03_BLACK"
+   }
+  ]
+ }
 }

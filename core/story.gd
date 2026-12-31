@@ -4,6 +4,9 @@
 ## Fasi: "intro" -> "packs" (bustine iniziali) -> "draft" (scegli 10 carte) -> "ladder" (la scala)
 ##       -> "reward" (bustina dopo una vittoria) -> "ladder" ... -> "end"
 ## Chi perde un duello passa a "over": la caccia ricomincia da capo, con bustine nuove.
+##
+## Storia Segreta ("dark"): chi ha appena vinto la Storia, nella caccia dopo e prima della scelta delle carte, puo' entrare in un'altra scala.
+## Le sue sfide stanno in fondo allo stesso elenco di stages(), dopo le 21 normali: vedi here().
 extends RefCounted
 
 const DB := preload("res://core/card_db.gd")
@@ -21,6 +24,7 @@ const SURPRISE := {"Comune": 0, "Non Comune": 73, "Rara": 25, "Segreta": 2}   # 
 const SECRET_FROM := 11               # sfide vinte prima di trovare le Segrete (Bianche e Nere): cosi' escono solo per le ultime 10 sfide
 const WEIGHT := 10                    # peso di una carta normale
 const DOUBLE := 20                    # le "Comune (2)" esistono in doppia copia: escono il doppio delle altre Comuni
+const DARK_PURPLE := 200              # nella Storia Segreta le Viola escono il doppio, e le Segrete sono solo Nere
 const STRONG := 60                    # le carte piu' forti nelle simulazioni escono un po' meno: 60%
 const STRONG_CARDS := ["05_BLUE", "23_BLUE", "30_BLUE", "33_RED", "25_RED", "20_RED", "18_BLUE", "03_RED", "24_GREEN", "20_BLUE", "02_BLUE", "30_GREEN"]
 
@@ -28,6 +32,7 @@ static var file := "user://storia.json"   # la Storia di chi gioca senza account
 static var who := ""                      # con l'account: di chi e' la copia tenuta su questo dispositivo
 static var on_save := Callable()          # riceve ogni salvataggio, per mandarlo all'account (net/story_sync.gd)
 static var _data := {}
+static var dark_open := false             # aperta dal pannello amministratore anche a chi non ha vinto
 static var _pools := {}
 
 var phase := "intro"
@@ -40,6 +45,10 @@ var opened := 0               # quante di "packs" sono gia' state aperte
 var step := 0                 # sfide vinte: e' anche l'indice della prossima
 var tries := 0                # quante cacce sono state cominciate
 var best := 0                 # record: sfide vinte in una sola caccia
+var dark := false             # si sta giocando la Storia Segreta
+var dark_key := false         # la carta nera aspetta: si guadagna vincendo la Storia, e vale una volta sola
+var dark_tries := 0           # quante volte ci si e' entrati
+var dark_best := 0            # record nella Storia Segreta
 var duel := {}                # duello in corso: numero della partita e risposte date, per riprenderlo
 var rng := RandomNumberGenerator.new()
 
@@ -51,7 +60,49 @@ func _init() -> void:
 static func data() -> Dictionary:
 	if _data.is_empty():
 		_data = JSON.parse_string(FileAccess.get_file_as_string("res://data/story.json"))
+		_data.first = _data.stages.size()
+		_data.stages.append_array(_data.dark.stages)
 	return _data
+
+
+## Quante sono le sfide della Storia normale: da questo numero in poi stages() ha quelle segrete.
+static func main_count() -> int:
+	return data().first
+
+
+static func is_dark(n: int) -> bool:
+	return n >= main_count()
+
+
+## Quante sfide ha la scala di adesso.
+func count() -> int:
+	return stages().size() - main_count() if dark else main_count()
+
+
+## La prossima sfida, come posizione in stages(). E' anche la fase delle bustine.
+func here() -> int:
+	return step + (main_count() if dark else 0)
+
+
+func dark_unlocked() -> bool:
+	return dark_key or dark_open
+
+
+## La carta nera lasciata sul tavolo: per rivederla bisogna vincere di nuovo la Storia.
+func skip_dark() -> void:
+	dark_key = false
+	save()
+
+
+## La carta nera: si sceglie dalle stesse bustine, ma poi si scende. Comunque vada, la prossima va guadagnata di nuovo.
+func enter_dark() -> bool:
+	if phase != "draft" or dark or not dark_unlocked():
+		return false
+	dark = true
+	dark_key = false
+	dark_tries += 1
+	save()
+	return true
 
 
 # ---------------------------------------------------------------- valori cambiati dal pannello amministratore
@@ -71,6 +122,7 @@ const STAGE_NUMBERS := [
 const PHASE_NUMBERS := [
 	["sure_common", "Comuni sicure", 0, 5, {}],
 	["sure_uncommon", "Non Comuni sicure", 0, 5, {}],
+	["sure_secret", "Segrete sicure", 0, 5, {}],
 	["Comune", "Comune", 0, 1000, {}],
 	["Non Comune", "Non Comune", 0, 1000, {}],
 	["Rara", "Rara", 0, 1000, {}],
@@ -133,7 +185,7 @@ static func good_deck(d: Variant) -> bool:
 		and d.all(func(id): return id is String and DB.cards().has(id) and not id.ends_with("VOID"))
 
 
-## Le 21 sfide, con le modifiche.
+## Tutte le sfide, con le modifiche: le 21 della Storia e poi quelle segrete.
 static func stages() -> Array:
 	if _stages.is_empty():
 		for n in data().stages.size():
@@ -150,7 +202,7 @@ static func normal(n: int, key: String) -> int:
 	var s: Dictionary = data().stages[n]
 	match key:
 		"tokens":
-			return FIRST_TOKENS + n
+			return int(s.get("tokens", FIRST_TOKENS + n))
 		"slips":
 			return roundi(s.get("slips", 0.0) * 100.0)
 	return int(s.get(key, {"foe_tokens": -1, "step": 1, "hand": 6, "voids": 5}.get(key, 0)))
@@ -164,7 +216,11 @@ static func odds(phase_n: int) -> Dictionary:
 
 
 static func normal_odds(phase_n: int) -> Dictionary:
-	var out := {"sure_common": 3, "sure_uncommon": 1}
+	var out := {"sure_common": 3, "sure_uncommon": 1, "sure_secret": 0}
+	if is_dark(phase_n):   # la prima e' il dono all'ingresso; una Nera sicura li' e a meta' strada
+		var gift: bool = (phase_n - main_count()) % 5 == 0
+		return {"sure_common": 1, "sure_uncommon": 1, "sure_secret": 1 if gift else 0,
+			"Comune": 0, "Non Comune": 50, "Rara": 40, "Segreta": 10}
 	out.merge(SURPRISE)
 	if phase_n < SECRET_FROM:   # senza Bianche, la loro parte va alle Non Comuni
 		out["Non Comune"] += out.Segreta
@@ -175,10 +231,15 @@ static func normal_odds(phase_n: int) -> Dictionary:
 ## Quanto spesso esce una carta rispetto al normale, in percentuale. Vale la fase, poi "tutte le fasi", poi il normale.
 static func chance(id: String, phase_n: int) -> int:
 	var c := _part(tuning, "cards")
-	return _part(c, str(phase_n)).get(id, _part(c, "all").get(id, normal_chance(id)))
+	return _part(c, str(phase_n)).get(id, _part(c, "all").get(id, normal_chance(id, phase_n)))
 
 
-static func normal_chance(id: String) -> int:
+static func normal_chance(id: String, phase_n := 0) -> int:
+	if is_dark(phase_n):
+		if id.ends_with("WHITE"):
+			return 0
+		if id.ends_with("PURPLE"):
+			return DARK_PURPLE
 	return STRONG if id in STRONG_CARDS else 100
 
 
@@ -218,18 +279,21 @@ func _draw(weights: Dictionary) -> String:
 	return ""
 
 
-## Cinque carte diverse, con le probabilita' della fase "step". Non escono carte di cui si hanno gia' tutte le copie
+## Cinque carte diverse, con le probabilita' della fase "here()". Non escono carte di cui si hanno gia' tutte le copie
 ## giocabili: sarebbero sprecate. "have" sono le carte gia' possedute, comprese quelle di altre bustine ancora chiuse.
 func new_pack(have: Dictionary) -> Array:
 	var out: Array = []
-	var o := odds(step)
+	var o := odds(here())
+	var secret: int = mini(o.sure_secret, PACK_SIZE)   # le ultime, cosi' si scoprono alla fine
 	var surprise := {}
 	for r in SURPRISE:
 		if o[r] > 0:
 			surprise[r] = o[r]
 	for i in PACK_SIZE:
 		var r := "Comune"
-		if i >= o.sure_common:
+		if i >= PACK_SIZE - secret:
+			r = "Segreta"
+		elif i >= o.sure_common:
 			r = "Non Comune" if i < o.sure_common + o.sure_uncommon else _draw(surprise)
 		if r == "":   # tutti i pesi a zero
 			r = "Comune"
@@ -238,7 +302,7 @@ func new_pack(have: Dictionary) -> Array:
 		# una bustina con meno di cinque carte bloccherebbe la scelta iniziale.
 		for spent in [false, true]:
 			for k in [r, "Rara", "Non Comune", "Comune"]:
-				var from := pool(k, step)
+				var from := pool(k, here())
 				for id in from:
 					if (from[id] > 0 or spent) and not id in out and have.get(id, 0) < DB.max_copies(id):
 						can[id] = from[id]
@@ -269,6 +333,7 @@ func restart() -> void:
 	fresh = []
 	opened = 0
 	step = 0
+	dark = false
 	duel = {}
 	phase = "intro"
 	save()
@@ -284,6 +349,7 @@ func begin() -> void:
 	fresh = []
 	opened = 0
 	step = 0
+	dark = false
 	duel = {}
 	tries += 1
 	var have := owned.duplicate()
@@ -322,7 +388,7 @@ func packs_done() -> void:
 		phase = "draft"
 	elif phase == "reward":
 		phase = "ladder"
-		fresh = draft_cards()
+		fresh = (fresh if step == 0 else []) + draft_cards()   # il dono segreto arriva insieme alle prime carte
 		packs = []
 		opened = 0
 	save()
@@ -344,9 +410,9 @@ func draft(picks: Array) -> bool:
 		return false
 	deck = now
 	fresh = draft_cards()
-	packs = []
+	packs = [new_pack(owned)] if dark else []
 	opened = 0
-	phase = "ladder"
+	phase = "reward" if dark else "ladder"
 	save()
 	return true
 
@@ -401,14 +467,18 @@ static func is_boss(n: int) -> bool:
 
 ## Sfida vinta: la bustina premio e' gia' decisa e salvata, anche se il gioco si chiude adesso.
 func win() -> void:
-	if phase != "ladder" or step >= stages().size():
+	if phase != "ladder" or step >= count():
 		return
 	step += 1
-	best = maxi(best, step)
+	if dark:
+		dark_best = maxi(dark_best, step)
+	else:
+		best = maxi(best, step)
 	fresh = []
 	duel = {}
-	if step >= stages().size():
+	if step >= count():
 		phase = "end"
+		dark_key = dark_key or not dark
 	else:
 		packs = [new_pack(owned)]
 		opened = 0
@@ -435,10 +505,10 @@ func draw() -> void:
 ## chiudere il gioco non serve a cambiare le carte pescate ne' a evitare una sconfitta.
 func fight() -> Dictionary:
 	if duel.is_empty():
-		duel = {"seed": rng.randi_range(0, 999999), "moves": [], "stage": setup_of(step)}
+		duel = {"seed": rng.randi_range(0, 999999), "moves": [], "stage": setup_of(here())}
 	elif int(duel.get("game", 0)) != _game():   # carte o regole possono essere cambiate: si rigioca dall'inizio
 		duel.moves = []
-		duel.stage = setup_of(step)
+		duel.stage = setup_of(here())
 	duel.game = _game()
 	save()
 	return duel
@@ -448,7 +518,7 @@ func fight() -> Dictionary:
 func bout() -> Dictionary:
 	var b: Variant = duel.get("stage")
 	if not b is Dictionary or not good_deck(b.get("deck")) or not b.get("rules") is Dictionary:
-		return setup_of(step)
+		return setup_of(here())
 	var numbers := {}
 	for k in b.rules:   # dal file tornano tutti con la virgola
 		numbers[k] = int(b.rules[k])
@@ -460,6 +530,11 @@ static func _game() -> int:
 
 
 # ---------------------------------------------------------------- salvataggio
+
+## Nella Storia Segreta la fase si salva con questo davanti: una versione del gioco che non la conosce
+## rifiuta il salvataggio e chiede di aggiornare, invece di scambiarla per la Storia normale.
+const DARK := "segreta:"
+
 
 static func path() -> String:
 	return file if who == "" else "%s_%s.json" % [file.trim_suffix(".json"), who.to_lower()]
@@ -488,7 +563,7 @@ static func read(from: String) -> Dictionary:
 
 
 func save() -> void:
-	var d := {"version": 1, "phase": phase, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
+	var d := {"version": 1, "phase": (DARK if dark else "") + phase, "dark_key": dark_key, "dark_tries": dark_tries, "dark_best": dark_best, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
 		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}
 	write(d)
 	if on_save.is_valid():
@@ -503,7 +578,10 @@ func restore() -> bool:
 	if d.is_empty():
 		DirAccess.rename_absolute(path(), path() + ".rovinato")
 		return false
-	phase = d.phase
+	dark = d.phase.begins_with(DARK)
+	phase = d.phase.trim_prefix(DARK)
+	dark_tries = int(d.get("dark_tries", 0))
+	dark_best = int(d.get("dark_best", 0))
 	owned = {}
 	for id in d.owned:
 		owned[id] = int(d.owned[id])
@@ -518,21 +596,27 @@ func restore() -> bool:
 	opened = int(d.opened)
 	step = int(d.step)
 	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
-	best = maxi(step, int(d.get("best", 0)))
+	best = maxi(0 if dark else step, int(d.get("best", 0)))
+	dark_key = d.get("dark_key", best >= main_count()) == true   # prima della 2.14 non c'era: chi ha gia' vinto la trova
 	var pending: Variant = d.get("duel", {})
 	duel = pending if pending is Dictionary and phase == "ladder" and pending.get("seed") is float and pending.get("moves") is Array else {}
 	return true
 
 
 static func _valid(d: Variant) -> bool:
-	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step"]):
+	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step"]) or not d.phase is String:
 		return false
-	if not d.phase in ["intro", "packs", "draft", "ladder", "reward", "over", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
+	var below: bool = d.phase.begins_with(DARK)
+	var now: String = d.phase.trim_prefix(DARK)
+	var most := stages().size() - main_count() if below else main_count()
+	if below and now in ["intro", "packs"]:
+		return false
+	if not now in ["intro", "packs", "draft", "ladder", "reward", "over", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
 		return false
 	for n in ["opened", "step"]:
 		if not d[n] is float or d[n] < 0:
 			return false
-	if d.step > stages().size() or (d.step == stages().size()) != (d.phase == "end"):
+	if d.step > most or (d.step == most) != (now == "end"):
 		return false
 	if not d.get("fresh", []) is Array or not d.get("found", []) is Array:
 		return false

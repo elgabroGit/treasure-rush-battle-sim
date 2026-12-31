@@ -1,7 +1,8 @@
 // Sfondo: nebulosa animata con stelle. "mood": rosso cupo che pulsa se stai perdendo, oro e luce se vinci.
-// Con mood = 0 e' identico al fondo di "intro".
+// Con mood e dark = 0 e' identico al fondo di "intro".
 shader_type canvas_item;
 uniform float mood : hint_range(-1.0, 1.0) = 0.0;
+uniform float dark : hint_range(0.0, 1.0) = 0.0;   // Storia Segreta: quasi tutto nero, con vene viola
 uniform float aspect = 1.7778;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -40,5 +41,9 @@ void fragment() {
 	col *= 1.0 - smoothstep(0.35, 1.15, length(p)) * 0.8;
 	col *= 1.0 - lose * (0.5 - 0.4 * beat);
 	col += vec3(0.62, 0.0, 0.03) * lose * (0.2 + 0.8 * beat) * smoothstep(0.35, 1.05, length(p)) * n * n;
+	float light = dot(col, vec3(0.35, 0.4, 0.25));
+	float vein = pow(1.0 - abs(2.0 * n - 0.95), 22.0) * (0.5 + 0.5 * sin(TIME * 0.7 + m * 9.0));
+	vec3 night = mix(vec3(0.50, 0.40, 0.62) * light, col, 0.22) * 0.62 + vec3(0.34, 0.06, 0.62) * vein * 0.30;
+	col = mix(col, night, dark);
 	COLOR = vec4(col, 1.0);
 }

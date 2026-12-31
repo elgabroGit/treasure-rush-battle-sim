@@ -129,6 +129,7 @@ var view_btn := Button.new()
 var debug := false
 var guide = null                   # partita guidata: ui/tutorial.gd
 var story := false                 # sfida della Storia: "Pausa" al posto di "Abbandona", e a fine partita solo "Continua"
+var dark := false                  # Storia Segreta: sfondo e musica piu' cupi
 var moves: Array = []              # Storia: risposte gia' date, per riprendere un duello lasciato a meta'
 var theme_song := "battle"         # musica normale di questo duello (vedi ui/playlist.gd)
 var slips := 0.0                   # Storia: quanto si distrae l'avversario
@@ -146,6 +147,7 @@ func _ready() -> void:
 	_static_ui()
 	theme_song = Playlist.or_else(theme_song, "battle")
 	mood = theme_song
+	Audio.deep(dark)
 	Audio.music(theme_song)
 	if net != null:
 		_start_online()
@@ -296,6 +298,7 @@ func _net_gone() -> void:
 
 func _static_ui() -> void:
 	sky = Style.bleed(Style.shader_rect("nebula", Style.full()))
+	sky.material.set_shader_parameter("dark", 1.0 if dark else 0.0)
 	add_child(sky)
 	motes = Fx.motes(GOLD)
 	sky.add_child(motes)

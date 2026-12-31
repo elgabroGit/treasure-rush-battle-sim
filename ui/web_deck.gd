@@ -9,6 +9,11 @@ var volume_db := -60.0:
 	set(v):
 		volume_db = v
 		refresh()
+var pitch_scale := 1.0:
+	set(v):
+		pitch_scale = v
+		el.preservesPitch = false
+		el.playbackRate = v
 var playing: bool:
 	get: return el != null and not el.paused
 var el: JavaScriptObject
@@ -33,6 +38,8 @@ func refresh() -> void:
 func play(from := 0.0) -> void:
 	el.src = "canzoni/%s.mp3" % song
 	el.currentTime = from
+	el.defaultPlaybackRate = pitch_scale   # cambiando canzone il browser torna a questa velocita'
+	el.playbackRate = pitch_scale
 	el.play()
 
 
