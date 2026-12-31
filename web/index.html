@@ -5,10 +5,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <meta name="theme-color" content="#02040f">
-<title>Treasure Rush</title>
-<meta name="description" content="Treasure Rush: duelli di carte contro il computer e online, direttamente nel browser.">
+<title>Treasure Rush - Gioco di carte online gratis</title>
+<meta name="description" content="Treasure Rush è un gioco di carte gratuito: duelli contro il computer, una modalità Storia e partite online con gli amici, direttamente nel browser.">
+<link rel="canonical" href="https://treasurerushgame.elgabroweb.it/">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="icona-192.png" sizes="192x192">
+<!-- Anteprima dei link su WhatsApp, Instagram e gli altri: l'indirizzo dell'immagine dev'essere completo. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Treasure Rush">
+<meta property="og:locale" content="it_IT">
+<meta property="og:url" content="https://treasurerushgame.elgabroweb.it/">
 <meta property="og:title" content="Treasure Rush">
-<meta property="og:description" content="Duelli di carte contro il computer e online, direttamente nel browser.">
+<meta property="og:description" content="Duelli di carte contro il computer e online, gratis e direttamente nel browser.">
+<meta property="og:image" content="https://treasurerushgame.elgabroweb.it/anteprima.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Il titolo Treasure Rush sopra quattro carte del gioco">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Treasure Rush", "url": "https://treasurerushgame.elgabroweb.it/", "image": "https://treasurerushgame.elgabroweb.it/anteprima.jpg",
+ "description": "Treasure Rush è un gioco di carte gratuito: duelli contro il computer, una modalità Storia e partite online con gli amici, direttamente nel browser.", "inLanguage": "it", "genre": "Gioco di carte", "applicationCategory": "GameApplication", "operatingSystem": "Browser, Windows, Android",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}
+</script>
 $GODOT_HEAD_INCLUDE
 <style>
 @font-face { font-family: Metal; src: url(titolo.ttf); font-display: block; }
@@ -22,7 +41,8 @@ button { font: inherit; font-size: 26px; padding: 16px 70px; color: #fff1c9; bac
 button:hover { background: #40300f; }
 #barra { width: min(420px, 80vw); height: 10px; border: 1px solid #29d9ff88; border-radius: 6px; overflow: hidden; }
 #barra div { height: 100%; width: 0; background: linear-gradient(90deg, #145cff, #b06bff); }
-#stato { min-height: 1.4em; margin: 0; }
+#stato { min-height: 1.4em; }
+p { margin: 0; }
 small, a { color: #8fa3d6; }
 [hidden] { display: none !important; }
 #gira { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: #02040fee; font-size: 24px; text-align: center; }
@@ -33,6 +53,7 @@ small, a { color: #8fa3d6; }
 <canvas id="canvas" tabindex="-1">Il tuo browser non può mostrare il gioco.</canvas>
 <div id="avvio">
   <h1>Treasure Rush</h1>
+  <p>Duelli di carte contro il computer e online, gratis nel browser</p>
   <button id="gioca">Gioca</button>
   <div id="barra" hidden><div></div></div>
   <p id="stato"></p>

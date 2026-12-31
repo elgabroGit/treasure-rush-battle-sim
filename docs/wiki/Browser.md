@@ -31,3 +31,11 @@ Quando la scheda viene nascosta, la musica si mette in pausa.
 ## Il ponte con JavaScript
 
 `WebDeck` parla con gli elementi audio della pagina tramite `JavaScriptBridge`. Un dettaglio da ricordare: la funzione data al browser va tenuta in una variabile, altrimenti Godot la elimina e il browser chiama qualcosa che non c'è più.
+
+## Anteprima dei link, icona e Google
+
+- `web/anteprima.jpg` è l'immagine che WhatsApp, Instagram e gli altri mostrano quando si condivide il link. La indicano le righe `og:` di `web/index.html`, con l'indirizzo completo.
+- `web/favicon.ico` e `web/icona-192.png` sono l'icona della scheda, ricavata da `icon.png`.
+- Le tre immagini si rifanno con `python tools/make_web_images.py` (servono Pillow e Chrome). Le carte dell'anteprima si scelgono in `CARDS`.
+- `web/robots.txt` e `web/sitemap.xml` dicono ai motori di ricerca quali pagine leggere. Il gioco è disegnato in un riquadro che Google non sa leggere: contano solo i testi della pagina iniziale.
+- `web/.gdignore` impedisce a Godot di mettere questi file nel pacchetto del gioco.
