@@ -42,6 +42,7 @@ var vincitore := await d.run()
 | `aborted` | Partita interrotta da fuori |
 | `blocked`, `next_blocked` | Slot bloccati ora e nel prossimo turno, come `[lato, slot]` |
 | `blue_supremacy` | In questo turno tutte le Blu hanno Supremazia (Commodoro Pomodoro) |
+| `cancelled` | Slot in cui questo turno non si combatte (Snatcher). Arriva anche al client online |
 | `rng` | L'unica fonte di casualità |
 
 ### `Board`
@@ -128,7 +129,8 @@ Queste funzioni non cambiano nulla e si possono chiamare quando si vuole.
 | `facing(c)`, `neighbour(c, dir)` | Chi ha di fronte? E a destra o a sinistra? |
 | `field(p)` | Quali carte scoperte ci sono? |
 | `active(c)` | Il suo effetto funziona? No se è coperta, Vuoto o annullata |
-| `silenced(c)` | Qualcuno annulla il suo effetto? |
+| `silenced(c)` | Vaelor, di fronte, annulla il suo effetto? |
+| `hushed(c)` | Vakoou, da qualsiasi lato, annulla il suo effetto? Vale più di Vaelor |
 | `colour(c)`, `cost_of(p, c)`, `value(c, contro)` | Colore, costo e Valore **adesso** |
 | `compare(a, b)` | Chi vincerebbe? 1, 0 o -1 |
 | `forecast(p)` | Quanto è messo bene p con questo tavolo? |

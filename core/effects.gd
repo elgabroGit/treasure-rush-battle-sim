@@ -6,9 +6,10 @@ extends RefCounted
 const Card := preload("res://core/card.gd")
 
 const VAELOR := "32_BLUE"
+const VAKOOU := "05_BLACK"
 const MOVERS := ["05_BLUE", "06_BLUE", "17_RED", "18_GREEN"]
 const ON_REVEAL := ["05_BLUE", "18_GREEN", "17_RED", "06_BLUE", "09_BLUE", "18_BLUE", "20_BLUE", "26_BLUE", "36_BLUE", "37_BLUE",
-	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN", "37_GREEN", "01_BLACK"]
+	"04_RED", "06_RED", "19_RED", "20_RED", "09_GREEN", "17_GREEN", "30_GREEN", "35_GREEN", "36_GREEN", "37_GREEN", "01_BLACK", "02_BLACK"]
 const PERMS := [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
 
@@ -18,7 +19,7 @@ static func id_of(c: Card) -> String:
 
 ## Il Bastardo di Strada copia la carta piu' a destra del proprio lato.
 static func prepare(d, c: Card) -> void:
-	if c.id != "04_GREEN" or c.voidlike():
+	if c.id != "04_GREEN" or c.voidlike() or d.hushed(c):
 		return
 	var p: int = d.side_of(c)
 	if p < 0:
@@ -57,6 +58,8 @@ static func cost(d, p: int, c: Card) -> int:
 
 ## Token aggiuntivi pagati al momento dell'evocazione.
 static func on_pay(d, p: int, c: Card) -> void:
+	if d.hushed(c):
+		return
 	var avail: int = d.sides[p].avail
 	match c.id:
 		"25_RED":
@@ -339,15 +342,31 @@ static func on_reveal(d, p: int, c: Card) -> void:
 				for x in d.sides[q].slots.duplicate():
 					if x != null and x != c:
 						d.leave_field(x, true)
+		"02_BLACK":  # Compagna di morte: Token spesi, non persi. L'avversario li recupera come gli altri
+			var n: int = maxi(0, foe.avail - 1)
+			d.pay(1 - p, n)
+			c.bonus += n
+			await d.emit("choice", {"p": p, "card": c, "label": "Token consumati all'avversario: %d" % n})
+
+
+## Una carta e' stata sconfitta: Zjerdonich perde 1 Valore per ognuna, di qualsiasi lato, Vuoto comprese.
+static func on_defeat(d, c: Card) -> void:
+	for f in d.field():
+		if f != c and id_of(f) == "03_BLACK" and d.active(f):
+			f.bonus -= 1
 
 
 ## Effetti che si ripetono a ogni turno, dopo le rivelazioni e prima degli scontri.
 static func every_turn(d) -> void:
 	for p in d.turn_order():
 		for c in d.field(p):
-			if d.where(c).is_empty() or id_of(c) != "01_BLACK" or not d.active(c):
+			if d.where(c).is_empty() or not d.active(c):
 				continue
-			await _reap(d, p, c)
+			match id_of(c):
+				"01_BLACK":
+					await _reap(d, p, c)
+				"04_BLACK":
+					await _snatch(d, p, c)
 			if d.over():
 				return
 
@@ -369,6 +388,32 @@ static func _reap(d, p: int, c: Card) -> void:
 		d.leave_field(mine[k - 1], true)
 		await d.emit("state")
 		await d.move_marker(p, 1)
+
+
+## Snatcher: annulla uno scontro, anche il suo, e poi puo' eliminare la propria carta di quello scontro.
+## Lo slot resta fuori dal turno: chi era di fronte non colpisce nemmeno se rimane scoperto.
+static func _snatch(d, p: int, c: Card) -> void:
+	var options: Array = [{"label": "Nessuno", "score": d.forecast(p)}]
+	var fights: Array = []
+	for i in 3:
+		var foe: Card = d.sides[1 - p].slots[i]
+		if i in d.cancelled or foe == null or d.sides[p].slots[i] == null:
+			continue
+		d.cancelled.append(i)
+		options.append({"label": "Slot %d avversario (%s)" % [_slot_number(p, i), foe.data.nome], "score": d.forecast(p)})
+		d.cancelled.erase(i)
+		fights.append(i)
+	var k: int = await _ask(d, p, c, "Snatcher: quale combattimento annulli?", options)
+	if k == 0 or d.over():
+		return
+	d.cancelled.append(fights[k - 1])
+	await d.emit("state")
+	var mine: Card = d.sides[p].slots[fights[k - 1]]
+	k = await _ask(d, p, c, "Snatcher: elimini dalla partita %s, che doveva combattere?" % mine.data.nome, [
+		{"label": "No", "score": 1.0}, {"label": "Si'", "score": 0.0}])
+	if k == 1 and not d.over():
+		d.leave_field(mine, true)
+		await d.emit("state")
 
 
 ## Inizio del turno: il Mietitore gia' in campo perde 3 Valore, e a 0 esce dalla partita.

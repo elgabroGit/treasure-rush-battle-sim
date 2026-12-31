@@ -49,6 +49,8 @@ func _score(d, p: int, card, slot: int) -> float:
 		c.face_up = true
 	s.slots[slot] = card
 	card.face_up = true
+	var gain: int = maxi(0, d.sides[1 - p].avail - 1) if card.id == "02_BLACK" and d.active(card) else 0  # Compagna di morte
+	card.bonus += gain
 	var sc := 0.0
 	if foe != null and foe.face_up:
 		var r: int = d.compare(card, foe)
@@ -57,6 +59,9 @@ func _score(d, p: int, card, slot: int) -> float:
 			sc = 0.2
 	else:
 		sc = clampf(d.value(card) / 12.0, 0.0, 1.0) + 0.15
+	if card.id == "04_BLACK" and d.active(card):  # Snatcher vale 0, ma ferma uno scontro a ogni turno
+		sc = maxf(sc, 0.5)
+	card.bonus -= gain
 	card.face_up = false
 	s.slots[slot] = null
 	for c in hidden:

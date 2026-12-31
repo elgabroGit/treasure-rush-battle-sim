@@ -45,6 +45,7 @@ var aborted := false
 var blocked: Array = []       # [lato, slot] bloccati in questo turno
 var next_blocked: Array = []
 var blue_supremacy := false    # Commodoro Pomodoro: in questo turno le carte Blu di tutti hanno Supremazia
+var cancelled: Array = []      # Snatcher: slot in cui questo turno non si combatte
 var _summon_depth := 0
 
 
@@ -125,6 +126,7 @@ func turn_order() -> Array:
 
 func _begin_turn() -> void:
 	blue_supremacy = false
+	cancelled = []
 	blocked = []
 	for b in next_blocked:
 		if sides[b[0]].slots[b[1]] == null:  # se e' occupato, il Blocco decade
@@ -330,14 +332,25 @@ func field(p := -1) -> Array:
 
 
 func active(card: Card) -> bool:
-	return card.face_up and not card.voidlike() and not silenced(card)
+	return card.face_up and not card.voidlike() and not silenced(card) and not hushed(card)
 
 
 ## Vaelor annulla la carta di fronte. Due Vaelor non si annullano a vicenda.
 func silenced(card: Card) -> bool:
 	var f := facing(card)
 	return f != null and f.face_up and not f.voidlike() \
-		and Effects.id_of(f) == Effects.VAELOR and Effects.id_of(card) != Effects.VAELOR
+		and Effects.id_of(f) == Effects.VAELOR and Effects.id_of(card) != Effects.VAELOR and not hushed(f)
+
+
+## Vakoou annulla gli effetti di tutte le altre carte, anche di Vaelor. Il Valore non cambia.
+func hushed(card: Card) -> bool:
+	if card.voidlike() or Effects.id_of(card) == Effects.VAKOOU:
+		return false
+	for s in sides:
+		for c in s.slots:
+			if c != null and c.face_up and Effects.id_of(c) == Effects.VAKOOU and not c.voidlike():
+				return true
+	return false
 
 
 func colour(card: Card) -> String:
@@ -386,6 +399,8 @@ func compare(a: Card, b: Card) -> int:
 func forecast(p: int) -> float:
 	var total := 0.0
 	for i in 3:
+		if i in cancelled:
+			continue
 		var a: Card = sides[p].slots[i]
 		var b: Card = sides[1 - p].slots[i]
 		if a != null and not a.face_up:
@@ -419,6 +434,8 @@ func _combat_phase() -> void:
 
 
 func _resolve_slot(i: int) -> void:
+	if i in cancelled:
+		return
 	var a: Card = sides[0].slots[i]
 	var b: Card = sides[1].slots[i]
 	if a != null and b != null:
@@ -453,9 +470,9 @@ func fight(a: Card, b: Card, sub0 := false, sub1 := false) -> void:
 		return
 	if res == 0:
 		if not sub0:
-			a.defeated = true
+			_defeat(a)
 		if not sub1:
-			b.defeated = true
+			_defeat(b)
 		await emit("state")
 		return
 	var win: Card = a if res > 0 else b
@@ -463,9 +480,9 @@ func fight(a: Card, b: Card, sub0 := false, sub1 := false) -> void:
 	if (sub1 if res > 0 else sub0):
 		return
 	var wp := side_of(win)
-	lose.defeated = true
+	_defeat(lose)
 	if Effects.revenge(self, lose, win):
-		win.defeated = true
+		_defeat(win)
 		await emit("revenge", {"card": lose})
 	elif not lose.voidlike():
 		await move_marker(wp, 1)
@@ -473,6 +490,11 @@ func fight(a: Card, b: Card, sub0 := false, sub1 := false) -> void:
 		return
 	await Effects.after_fight(self, wp, win, lose)
 	await emit("state")
+
+
+func _defeat(c: Card) -> void:
+	c.defeated = true
+	Effects.on_defeat(self, c)
 
 
 ## Quanto vale un passo in questo turno: 1 nei turni 1-10, 2 negli 11-20...

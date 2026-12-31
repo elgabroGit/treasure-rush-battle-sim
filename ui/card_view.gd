@@ -217,8 +217,10 @@ func show_state(duel, card) -> void:
 		t = "RESTA" if card.stay else "SCONFITTA"
 	elif card.as_void:
 		t = "VUOTO"
-	elif duel.silenced(card):
+	elif duel.silenced(card) or duel.hushed(card):
 		t = "ANNULLATA"
+	elif not duel.where(card).is_empty() and duel.where(card)[1] in duel.cancelled:
+		t = "NON COMBATTE"
 	show_tag(t)
 
 

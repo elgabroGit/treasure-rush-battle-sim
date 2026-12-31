@@ -72,6 +72,41 @@ func _master_k(s) -> void:
 	await create_timer(0.5).timeout
 
 
+## Snatcher: lo scontro da annullare si sceglie toccando la carta avversaria, poi si decide se eliminare la propria.
+func _snatcher(s) -> void:
+	var UI = load("res://ui/settings.gd")
+	var before: Array = [s.duel.sides[0].slots.duplicate(), s.duel.sides[1].slots.duplicate()]
+	for y in [[0, 0, "04_BLACK"], [0, 1, "01_RED"], [0, 2, ""], [1, 0, "14_BLUE"], [1, 1, "12_RED"], [1, 2, "14_BLUE"]]:
+		var k = null
+		if y[2] != "":
+			k = Card.new(y[2], DB.cards()[y[2]], y[0])
+			k.face_up = true
+		s.duel.sides[y[0]].slots[y[1]] = k
+	UI.confirm = true
+	s._refresh()
+	s.duel.Effects._snatch(s.duel, 0, s.duel.sides[0].slots[0])
+	await create_timer(0.5).timeout
+	await click(s._at(s._slot_pos(1, 2)))
+	ok(s.spot == -1, "Snatcher: contro uno slot vuoto non c'e' scontro")
+	await click(s._at(s._slot_pos(1, 1)))
+	await shot("snatcher1")
+	await press(s, "Conferma")
+	await create_timer(0.6).timeout
+	ok(s.duel.cancelled == [1], "Snatcher: scontro annullato %s" % [s.duel.cancelled])
+	await shot("snatcher2")
+	await press(s, "Si'")
+	await press(s, "Conferma")
+	await create_timer(0.8).timeout
+	ok(s.duel.sides[0].slots[1] == null and s.duel.sides[0].removed.size() == 1 and not s.modal.visible, "Snatcher: carta eliminata")
+	s.duel.cancelled = []
+	s.duel.sides[0].removed.clear()
+	for p in 2:
+		for i in 3:
+			s.duel.sides[p].slots[i] = before[p][i]
+	UI.confirm = false
+	s._refresh()
+
+
 func _initialize() -> void:
 	await preload("res://tests/window.gd").fit(root, Vector2i(1600, 900))
 	root.mouse_passthrough = true  # il mouse vero non disturba la prova
@@ -155,6 +190,7 @@ func _initialize() -> void:
 		await create_timer(0.3).timeout
 		ok(s.duel.next_blocked == [[x[0], x[1]]] and s.spots.is_empty(), "bloccato %s: %s" % [x, s.duel.next_blocked])
 	await _master_k(s)
+	await _snatcher(s)
 	s.duel.next_blocked = []
 	UI.confirm = false
 	s.duel.Effects._block(s.duel, 0, c["06_BLUE"])

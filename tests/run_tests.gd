@@ -483,6 +483,81 @@ func _black() -> void:
 	ok(d.marker == 0 and reaper.bonus == 0, "Vaelor annulla il Mietitore")
 
 
+## Compagna di morte, Zjerdonich, Snatcher, Vakoou.
+func _black_cards() -> void:
+	for p in 2:
+		# Compagna di morte: consuma tutto meno uno, e l'avversario poi lo recupera
+		var d := duel({"goal": 9})
+		var bride := put(d, p, 0, "02_BLACK")
+		d.sides[1 - p].avail = 8
+		d.sides[1 - p].spent = 2
+		await d._reveal_phase()
+		ok(d.value(bride) == 7 and d.sides[1 - p].avail == 1 and d.sides[1 - p].spent == 9, "Compagna: vale %d" % d.value(bride))
+		await d._reveal_phase()
+		ok(d.value(bride) == 7, "Compagna: solo quando si rivela")
+		# Zjerdonich: ogni sconfitta dei due lati, Vuoto comprese, pareggi e turni dopo
+		d = duel({"goal": 9})
+		var z := put(d, p, 0, "03_BLACK")
+		put(d, 1 - p, 0, "01_RED")
+		put(d, p, 1, "01_VOID")
+		put(d, 1 - p, 1, "19_BLUE")
+		put(d, p, 2, "01_BLUE")
+		put(d, 1 - p, 2, "01_BLUE")
+		await battle(d)
+		ok(d.value(z) == 26, "Zjerdonich: 4 sconfitte, vale %d" % d.value(z))
+		put(d, 1 - p, 0, "01_VOID")
+		await battle(d)
+		ok(d.value(z) == 25, "Zjerdonich: continua nei turni dopo, vale %d" % d.value(z))
+		# Snatcher: k=0 niente, k=1 annulla lo scontro ed elimina la propria carta
+		for k in 2:
+			d = duel({"goal": 9})
+			var who := Fixed.new()
+			who.k = k
+			d.agents[p] = who
+			var thief := put(d, p, 0, "04_BLACK")
+			var foe := put(d, 1 - p, 0, "19_BLUE")
+			put(d, 1 - p, 1, "01_VOID")
+			await battle(d)
+			ok(who.asked[0].size() == 2, "Snatcher: solo gli scontri veri %s" % [who.asked])
+			ok(d.marker == (0 if k == 1 else (-1 if p == 0 else 1)), "Snatcher: segnalino %d con %d" % [d.marker, k])
+			ok((thief in d.sides[p].removed) == (k == 1) and (thief in d.sides[p].discard) == (k == 0) and d.sides[1 - p].slots[0] == foe, "Snatcher: elimina se' stesso solo se scelto")
+			d._begin_turn()
+			ok(d.cancelled.is_empty(), "Snatcher: lo scontro torna nel turno dopo")
+		# L'IA annulla lo scontro che perderebbe e tiene la carta
+		d = duel({"goal": 9})
+		var kept := put(d, p, 2, "04_BLACK")
+		put(d, 1 - p, 2, "19_BLUE")
+		await battle(d)
+		ok(d.marker == 0 and d.sides[p].slots[2] == kept, "Snatcher: l'IA si salva")
+	# Vakoou: niente effetti, da nessun lato
+	var d := duel({"goal": 9})
+	var v := put(d, 0, 0, "05_BLACK")
+	var vaelor := put(d, 1, 0, "32_BLUE", true)
+	var vyx := put(d, 1, 1, "36_BLUE")
+	var copy := put(d, 0, 1, "04_GREEN")
+	put(d, 0, 2, "03_WHITE", true)
+	await d._reveal_phase()
+	ok(d.marker == 0 and not d.active(vyx), "Vakoou: Vyxion non avanza")
+	ok(d.active(v) and d.value(v) == 8 and not d.silenced(v), "Vakoou: nemmeno Vaelor lo annulla, vale %d" % d.value(v))
+	ok(copy.copied_id == "" and d.value(copy) == copy.data.valore, "Vakoou: il Bastardo non copia e la Bianca non aiuta")
+	ok(d.value(vaelor) == vaelor.data.valore, "Vakoou: i Valori stampati restano")
+	d.sides[0].slots[0] = null
+	ok(d.active(vyx) and d.value(copy) == copy.data.valore + 10, "tolto Vakoou gli effetti tornano")
+	d = duel({"goal": 9})
+	put(d, 0, 0, "05_BLACK", true)
+	var butcher := put(d, 0, 1, "25_RED")
+	var agent := Fixed.new()
+	d.agents[0] = agent
+	await Effects.on_pay(d, 0, butcher)
+	ok(agent.asked.is_empty(), "Vakoou: niente Token extra da pagare")
+	var ven := put(d, 1, 0, "01_RED", true)
+	ven.data = ven.data.duplicate()
+	ven.data.keywords = ["Vendetta"]
+	ok(not Effects.revenge(d, ven, d.sides[0].slots[0]), "Vakoou: annulla la Vendetta")
+	var story := preload("res://core/story.gd")
+	ok(["01", "02", "03", "04", "05"].all(func(n): return story.rarity(n + "_BLACK") == "Segreta"), "Storia: le Nere sono Segrete")
+
+
 func _run() -> void:
 	await _run_tools()
 	await _expansion()
@@ -490,6 +565,7 @@ func _run() -> void:
 	await _purple()
 	await _purple_cards()
 	await _black()
+	await _black_cards()
 	await _butcher()
 	var d := duel({"goal": 9})
 	# Colori

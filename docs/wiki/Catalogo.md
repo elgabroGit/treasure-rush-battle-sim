@@ -151,11 +151,15 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `06_PURPLE` | CronJob .EXE | 4 | 3 | Nei turni pari questa carta ha +4 Valore. | `value` |
 | `07_PURPLE` | Bughunter .exe | 8 | 2 | Tutte le tue carte il cui Costo supera il Valore almeno un punto guadagnano [Supremazia] finché questa carta è in campo. | `supremacy` |
 
-## Nere (1)
+## Nere (5)
 
 | Codice | Nome | Costo | Valore | Testo | Dove agisce |
 |---|---|---|---|---|---|
 | `01_BLACK` | Mietitore | 15 | 15 | Elimina tutte le carte in campo. Ogni turno, puoi eliminare una carta dal tuo lato del campo per fare avanzare di uno il segnalino. Perde 3 valore ogni turno. A 0, rimuovi Mietitore. | `on_reveal`, `every_turn`, `wear_out` |
+| `02_BLACK` | Compagna di morte | 15 | 0 | L'avversario consuma tutti i suoi Token rimanenti meno uno. Questa carta ottiene valore pari a quel consumo. | `on_reveal` |
+| `03_BLACK` | Zjerdonich | 30 | 30 | Questa carta perde 1 Valore per ogni carta sconfitta in campo. | `on_defeat` |
+| `04_BLACK` | Snatcher | 7 | 0 | Annulla un qualsiasi combattimento prima che si svolga. Puoi eliminare la tua carta che doveva combattere. Ripete ogni turno. | `every_turn` |
+| `05_BLACK` | Vakoou | 10 | 8 | Annulla tutti gli effetti in campo, eccetto questa carta. | `silenced` |
 
 ## Carte Vuoto
 
