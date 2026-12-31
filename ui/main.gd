@@ -28,6 +28,9 @@ const AccountScreen := preload("res://ui/account.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
 
+const Thinker := preload("res://core/thinker.gd")
+const FOES := ["Facile (mosse casuali)", "Normale", "Spietata (pensa in avanti)", "Cheater (vede le tue carte)"]
+
 const GOALS := P.GOALS
 const ESCALATE := P.ESCALATE
 const TOKENS := P.TOKENS
@@ -39,7 +42,7 @@ var sync := StorySync.new(account)   # la Storia nell'account
 var nick := ""
 var in_lobby := false
 var in_expert := false
-var opts := {"mine": 0, "foe": 0, "easy": 0, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
+var opts := {"mine": 0, "foe": 0, "brain": 1, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
 var admin := {}             # pannello amministratore: accesso e modifiche, solo finche' il gioco e' aperto
 var expert := {}            # valori della Modalita' esperto
 var three := false          # tavolo in 3D
@@ -316,7 +319,7 @@ func show_menu() -> void:
 	opts.foe = mini(opts.foe, decks.size() - 1)
 	_option(col, "Il tuo mazzo", "mine", decks)
 	_option(col, "Mazzo avversario", "foe", decks)
-	_option(col, "Avversario", "easy", ["Normale", "Facile (mosse casuali)"])
+	_option(col, "Avversario", "brain", FOES)
 	_rule_options(col)
 	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = 64
 	var line: Container = col
@@ -380,7 +383,7 @@ func _touch_menu(root: Control) -> void:
 	for b in [_button(top, "Storia", show_story), _button(top, "Inizia duello", start_duel), _button(top, "Gioca online", show_online)]:
 		_golden(b).custom_minimum_size.y = 190
 	var picks := _row(col)
-	for o in [["Il tuo mazzo", "mine", decks], ["Mazzo avversario", "foe", decks], ["Avversario", "easy", ["Normale", "Facile"]]]:
+	for o in [["Il tuo mazzo", "mine", decks], ["Mazzo avversario", "foe", decks], ["Avversario", "brain", Thinker.LEVELS]]:
 		var side := VBoxContainer.new()
 		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		side.add_child(Style.label(o[0], 32, Style.GOLD))
@@ -438,7 +441,8 @@ func start_duel(free := false) -> void:
 			return
 	var s := DuelScreen.new()
 	s.decks = [decks[names[opts.mine]], decks[names[opts.foe]]]
-	s.easy = opts.easy == 1
+	s.brain = opts.brain
+	s.declared = true
 	s.rules = Expert.rules_of(expert) if free else _rules()
 	if free:
 		s.debug = expert.debug
@@ -501,9 +505,11 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 	s.story = true
 	s.seed_number = int(game.seed)
 	s.moves = game.moves
+	s.foe_moves = game.foe_moves
 	s.theme_song = _story_song(story.here())
 	s.dark = story.dark
 	s.slips = bout.slips
+	s.brain = bout.brain
 	s.moved.connect(story.save)
 	s.ended.connect(func(winner: int):  # si salva subito, anche se il gioco si chiude durante la festa
 		if winner == 0:
@@ -537,6 +543,7 @@ func start_trial(n: int, deck: Array, bout: Dictionary, peek: bool) -> void:
 	s.decks = [deck, bout.deck]
 	s.rules = bout.rules
 	s.slips = bout.slips
+	s.brain = bout.brain
 	s.foe_name = StoryScreen.Story.stages()[n].name
 	s.theme_song = _story_song(n)
 	s.dark = StoryScreen.Story.is_dark(n)

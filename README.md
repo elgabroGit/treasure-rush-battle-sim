@@ -272,7 +272,7 @@ sequenceDiagram
     W-->>M: finito, continua
 ```
 
-Gli agenti sono tre: `ui/duel_screen.gd` (l'umano), `core/ai_agent.gd` (l'IA) e `Player` dentro `net/server.gd` (chi gioca online).
+Gli agenti sono tre: `ui/duel_screen.gd` (l'umano), `core/ai_agent.gd` (l'IA, con `core/thinker.gd` per i livelli più forti) e `Player` dentro `net/server.gd` (chi gioca online).
 
 ### L'IA
 
@@ -281,7 +281,9 @@ Usa solo ciò che vedrebbe un giocatore al tavolo: la propria mano, le carte sco
 - **Per giocare una carta** la mette davvero nello slot, chiama `compare` o `value`, la toglie e assegna un voto. Conta anche il costo, e premia l'arrivare a zero Token esatti, perché li fa recuperare tutti.
 - **Per le scelte degli effetti** non conosce le singole carte. È l'effetto che, preparando le opzioni, prova ognuna sul tavolo, la valuta con `forecast()` e la annulla. Ogni opzione porta così un `score`, e l'IA prende il più alto.
 
-Il risultato: **chi aggiunge una carta con una scelta scrive anche il voto delle opzioni, e l'IA sa già usarla.** L'IA guarda una mossa per volta e non pianifica i turni successivi. Il livello facile sceglie a caso.
+Il risultato: **chi aggiunge una carta con una scelta scrive anche il voto delle opzioni, e l'IA sa già usarla.** L'IA normale guarda una mossa per volta e non pianifica i turni successivi. Il livello facile sceglie a caso.
+
+Due livelli più forti stanno in `core/thinker.gd`. Copiano il duello (`d.copy()`), provano ogni mossa decine di volte facendo giocare l'IA normale da entrambe le parti, e scelgono quella che finisce meglio. La **Spietata** si immagina a caso le carte che non vede; il **Cheater** le conosce, e lo dichiara.
 
 ---
 
@@ -398,6 +400,7 @@ sequenceDiagram
 | Partite casuali | `run_tests.gd -- fuzz 0 500` | Centinaia di partite tra IA, senza errori |
 | Controlli sul duello | `core/checker.gd` | Nessuna carta duplicata o persa, Token mai creati dal nulla, segnalino nei limiti |
 | Bilanciamento | `tests/simulate.gd` | Chi vince tra mazzi diversi |
+| IA che ragiona | `tests/brain_test.gd` | La copia del duello è fedele, la Spietata non vede le carte coperte |
 | Rete | `tests/net_test.gd` | Partite intere, rientri, segreti rispettati |
 | Interfaccia | `tests/*_ui.gd` | Clic e trascinamenti veri, con schermate |
 | Account | `account/test_server.py`, `tests/account_ui.gd` | Accessi, codici, privacy, risultati |

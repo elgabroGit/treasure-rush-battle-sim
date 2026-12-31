@@ -62,7 +62,9 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 I primi 15 avversari usano i mazzi di base, con qualche carta cambiata. Gli ultimi 6 sono i boss, e solo gli ultimi tre hanno una o due Bianche.
 
-`slips` dice quanto spesso l'avversario si distrae e gioca una mossa a caso: dal 55% della prima sfida al 15% dei boss.
+`slips` dice quanto spesso l'avversario si distrae e gioca una mossa a caso: dal 55% della prima sfida al 15% dei boss. `brain`, se c'è, è il livello dell'IA (0 Facile, 1 Normale, 2 Spietata, 3 Cheater): di base tutte le sfide usano la Normale.
+
+Chi perde trova il codice del proprio mazzo, da copiare o da salvare tra i mazzi per i duelli liberi (`_keep_deck` in `ui/story.gd`).
 
 I mazzi sono stati tarati con un simulatore: un giocatore finto apre le bustine, compone il mazzo e affronta il computer. Un giocatore bravo vince circa il 95% dei duelli all'inizio, l'85% verso la quindicesima sfida, l'80% contro i primi boss e il 60% contro l'ultimo. Tutti di fila gli riescono circa una volta su 40. Cambiare le probabilità delle bustine sposta molto questi numeri: poi gli avversari vanno ritarati.
 

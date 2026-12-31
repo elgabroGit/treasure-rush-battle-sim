@@ -110,7 +110,15 @@ LA STORIA
 - Ogni vittoria regala una bustina da 5 carte. Tra una sfida e l'altra puoi cambiare il mazzo.
 - Più sali, più Token avete tutti e due, più passi servono e più in fretta cresce il passo.
 - Se perdi un duello ricominci da capo, con bustine e mazzo nuovi. Resta il tuo record.
+  Prima però il gioco ti dà il codice del tuo mazzo: puoi copiarlo, o salvarlo per i duelli liberi.
 - Puoi fermarti quando vuoi, anche a metà duello con "Pausa": tutto si salva da solo su quel dispositivo.
+
+
+L'AVVERSARIO
+Nei duelli liberi scegli quanto è bravo il computer:
+- Facile gioca a caso, Normale sceglie la mossa migliore del momento.
+- Spietata prova ogni mossa in anticipo. Non vede le tue carte.
+- Cheater fa lo stesso, ma vede la tua mano e le tue carte coperte. Almeno lo ammette.
 
 
 CONSIGLI

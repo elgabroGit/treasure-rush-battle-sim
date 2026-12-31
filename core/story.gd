@@ -116,6 +116,7 @@ const STAGE_NUMBERS := [
 	["step", "Passi per ogni scontro vinto", 1, 10, {}],
 	["hand", "Carte in mano", 1, 12, {}],
 	["voids", "Carte Vuoto", 0, 30, {}],
+	["brain", "Bravura dell'avversario", 0, 3, {0: "Facile", 1: "Normale", 2: "Spietata", 3: "Cheater"}],   # core/thinker.gd
 	["slips", "Distrazione dell'avversario (su 100)", 0, 100, {0: "Mai"}],
 ]
 ## Numeri di una fase: carte sicure nella bustina, poi il peso di ogni rarita' nelle carte a sorpresa.
@@ -205,7 +206,7 @@ static func normal(n: int, key: String) -> int:
 			return int(s.get("tokens", FIRST_TOKENS + n))
 		"slips":
 			return roundi(s.get("slips", 0.0) * 100.0)
-	return int(s.get(key, {"foe_tokens": -1, "step": 1, "hand": 6, "voids": 5}.get(key, 0)))
+	return int(s.get(key, {"foe_tokens": -1, "step": 1, "hand": 6, "voids": 5, "brain": 1}.get(key, 0)))
 
 
 ## I numeri delle bustine in una fase.
@@ -458,7 +459,7 @@ static func rules(n: int) -> Dictionary:
 ## Tutto cio' che serve per giocare la sfida n contro il suo avversario.
 static func setup_of(n: int) -> Dictionary:
 	var s: Dictionary = stages()[n]
-	return {"rules": rules(n), "deck": s.deck, "slips": s.get("slips", 0.0)}
+	return {"rules": rules(n), "deck": s.deck, "slips": s.get("slips", 0.0), "brain": int(s.get("brain", 1))}
 
 
 static func is_boss(n: int) -> bool:
@@ -505,10 +506,13 @@ func draw() -> void:
 ## chiudere il gioco non serve a cambiare le carte pescate ne' a evitare una sconfitta.
 func fight() -> Dictionary:
 	if duel.is_empty():
-		duel = {"seed": rng.randi_range(0, 999999), "moves": [], "stage": setup_of(here())}
+		duel = {"seed": rng.randi_range(0, 999999), "moves": [], "foe_moves": [], "stage": setup_of(here())}
 	elif int(duel.get("game", 0)) != _game():   # carte o regole possono essere cambiate: si rigioca dall'inizio
 		duel.moves = []
+		duel.foe_moves = []
 		duel.stage = setup_of(here())
+	if not duel.get("foe_moves") is Array:   # prima della 2.19 non c'era
+		duel.foe_moves = []
 	duel.game = _game()
 	save()
 	return duel
@@ -522,7 +526,7 @@ func bout() -> Dictionary:
 	var numbers := {}
 	for k in b.rules:   # dal file tornano tutti con la virgola
 		numbers[k] = int(b.rules[k])
-	return {"rules": numbers, "deck": b.deck, "slips": float(b.get("slips", 0.0))}
+	return {"rules": numbers, "deck": b.deck, "slips": float(b.get("slips", 0.0)), "brain": clampi(int(b.get("brain", 1)), 0, 3)}
 
 
 static func _game() -> int:

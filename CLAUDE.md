@@ -16,7 +16,7 @@ Prima di lavorare leggi quello che serve:
 ## Com'è fatto
 - `core/duel.gd` è l'arbitro: turni, Token, scontri, segnalino. Non conosce la grafica.
 - `core/effects.gd` dice cosa fa ogni carta, cercandola per id (es. `"23_BLUE"`). Il motore lo interroga in momenti precisi: `value`, `cost`, `colour`, `on_pay`, `on_reveal`, `supremacy`, `substitute`, `after_fight`, `revenge`...
-- `core/ai_agent.gd`: l'IA. Umano, IA e giocatore online sono "agenti" con le stesse quattro domande: `choose_voids`, `choose_play`, `choose`, `arrange`.
+- `core/ai_agent.gd`: l'IA. Umano, IA e giocatore online sono "agenti" con le stesse quattro domande: `choose_voids`, `choose_play`, `choose`, `arrange`. `core/thinker.gd`: i livelli Spietata e Cheater, che provano le mosse su `d.copy()`. Un nuovo stato in `core/duel.gd` o `core/card.gd` va aggiunto anche a `copy()`.
 - Il motore avvisa la grafica con `emit()`, che chiama `on_event` del watcher (`ui/duel_screen.gd`).
 - I Valori non vengono mai salvati: si ricalcolano a ogni richiesta.
 - `net/server.gd` fa girare la partita sulla VPS e manda a ciascuno solo ciò che può vedere (`net/protocol.gd`: `View` sul server, `Mirror` nel client). `net/lobby.gd` riceve l'elenco delle partite.

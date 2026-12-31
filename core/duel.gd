@@ -46,6 +46,7 @@ var blocked: Array = []       # [lato, slot] bloccati in questo turno
 var next_blocked: Array = []
 var blue_supremacy := false    # Commodoro Pomodoro: in questo turno le carte Blu di tutti hanno Supremazia
 var cancelled: Array = []      # Snatcher: slot in cui questo turno non si combatte
+var passed := [false, false]    # chi ha finito di posizionare in questo turno
 var _summon_depth := 0
 
 
@@ -104,7 +105,14 @@ func play_turn() -> void:
 		await _draw_phase(p)
 		if over():
 			return
-	await _placement_phase()
+	passed = [false, false]
+	await finish_turn(0)
+
+
+## Dal posizionamento in poi. "from" e' il posto nell'ordine di turno da cui riprendere:
+## core/thinker.gd parte da meta' posizionamento, su una copia del duello.
+func finish_turn(from: int) -> void:
+	await _placement_phase(from)
 	if over():
 		return
 	await _reveal_phase()
@@ -172,37 +180,45 @@ func recover(p: int) -> void:
 	sides[p].spent = 0
 
 
-func _placement_phase() -> void:
-	var done := [false, false]
+func _placement_phase(from := 0) -> void:
 	var order := turn_order()
-	while not (done[0] and done[1]):
-		for p in order:
-			if done[p]:
+	while not (passed[0] and passed[1]):
+		for k in range(from, 2):
+			var p: int = order[k]
+			if passed[p]:
 				continue
 			if legal_plays(p).is_empty():
-				done[p] = true
+				passed[p] = true
 				continue
 			var play: Variant = await agents[p].choose_play(self, p)
 			if over():
 				return
 			if play == null or not can_play(p, play.card, play.slot):
-				done[p] = true
+				passed[p] = true
 				await emit("pass", {"p": p})
 				continue
-			var s: Board = sides[p]
-			pay(p, price(p, play.card, play.slot))
-			s.hand.erase(play.card)
-			var old: Card = s.slots[play.slot]
-			if old != null:   # Goblin Francone prende il posto di Goblin Franchino
-				await emit("choice", {"p": p, "card": old, "label": "scartato, al suo posto arriva una carta coperta"})
-				leave_field(old)
-			s.slots[play.slot] = play.card
-			await Effects.on_pay(self, p, play.card)
+			await place(p, play.card, play.slot)
 			if over():
 				return
-			await emit("place", {"p": p, "slot": play.slot})
+		from = 0
 	for p in 2:
 		sides[p].rested = sides[p].spent_this_turn == 0
+
+
+## Paga la carta e la mette coperta nello slot.
+func place(p: int, card: Card, slot: int) -> void:
+	var s: Board = sides[p]
+	pay(p, price(p, card, slot))
+	s.hand.erase(card)
+	var old: Card = s.slots[slot]
+	if old != null:   # Goblin Francone prende il posto di Goblin Franchino
+		await emit("choice", {"p": p, "card": old, "label": "scartato, al suo posto arriva una carta coperta"})
+		leave_field(old)
+	s.slots[slot] = card
+	await Effects.on_pay(self, p, card)
+	if over():
+		return
+	await emit("place", {"p": p, "slot": slot})
 
 
 func can_play(p: int, card: Card, slot: int) -> bool:
@@ -304,6 +320,40 @@ func summon(p: int, card: Card, slot: int) -> void:
 		_summon_depth += 1
 		await trigger_reveals([card])
 		_summon_depth -= 1
+
+
+# ---------------------------------------------------------------- copia
+
+## Un duello uguale a questo ma separato, senza grafica: serve a provare una mossa senza farla davvero.
+func copy() -> RefCounted:
+	var bare := rules.duplicate()
+	bare.voids = 0
+	var d: RefCounted = get_script().new([], [], bare, 0)
+	d.rules = rules
+	for p in 2:
+		var from: Board = sides[p]
+		var to: Board = d.sides[p]
+		for pile in ["deck", "hand", "discard", "removed", "voids", "used_voids"]:
+			var cards: Array = to.get(pile)
+			for c in from.get(pile):
+				cards.append(Card.new(c.id, c.data, c.owner))   # fuori dal campo una carta non ha stato
+		for i in 3:
+			if from.slots[i] != null:
+				to.slots[i] = from.slots[i].copy()
+		to.avail = from.avail
+		to.spent = from.spent
+		to.spent_this_turn = from.spent_this_turn
+		to.rested = from.rested
+		to.half_cost = from.half_cost
+	d.marker = marker
+	d.turn = turn
+	d.winner = winner
+	d.blocked = blocked.duplicate(true)
+	d.next_blocked = next_blocked.duplicate(true)
+	d.blue_supremacy = blue_supremacy
+	d.cancelled = cancelled.duplicate()
+	d.passed = passed.duplicate()
+	return d
 
 
 # ---------------------------------------------------------------- lettura del campo

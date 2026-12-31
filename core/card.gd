@@ -47,6 +47,15 @@ func reset() -> void:
 	under = []
 
 
+## Stessa carta, stesso stato, ma un oggetto a parte (vedi copy() in core/duel.gd).
+func copy() -> RefCounted:
+	var c: RefCounted = get_script().new(id, data, owner)
+	for k in ["face_up", "defeated", "fought", "stay", "exile", "discard_end", "as_void", "bonus", "fixed_value", "void_value", "copied_id", "copied_value"]:
+		c.set(k, get(k))
+	c.under = under.map(func(u): return u.copy())
+	return c
+
+
 func voidlike() -> bool:
 	return is_void or as_void
 

@@ -59,7 +59,7 @@ func setup(m) -> void:
 	var decks: Array = DB.all_decks().keys()
 	main._option(left, "Il tuo mazzo", "mine", decks)
 	main._option(left, "Mazzo avversario", "foe", decks)
-	main._option(left, "Avversario", "easy", ["Normale", "Facile (mosse casuali)"])
+	main._option(left, "Avversario", "brain", main.FOES)
 	for n in NUMBERS:
 		if n[0] == "number":
 			_number_field(left, n)

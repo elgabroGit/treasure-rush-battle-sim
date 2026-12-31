@@ -650,11 +650,38 @@ func _show_over() -> void:
 	var l := _text(("%s ti ha fermato all'ombra %d di %d.\n\nTi risvegli nel bosco, con le tasche vuote.\nPer ritrovare la carta nera dovrai vincere di nuovo la Storia.\nIl tuo record: %s." if story.dark else
 		"%s ti ha fermato alla sfida %d di %d.\n\nLe carte tornano nella busta, ma la mappa la ricordi ancora.\nIl tuo record: %s.") % [
 		foe.name, story.step + 1, story.count(), "1 sfida vinta" if best == 1 else "%d sfide vinte" % best],
-		int(Style.px(44, 50)), Rect2(200, 200, 1520, 520))
+		int(Style.px(42, 48)), Rect2(200, 150, 1520, 420))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_button("Nuova caccia", Rect2(460, 800, 480, 110), _again, true)
-	_button("Torna al menu", Rect2(980, 800, 480, 110), main.show_menu)
+	_keep_deck(600.0)
+	_button("Nuova caccia", Rect2(460, 880, 480, 110), _again, true)
+	_button("Torna al menu", Rect2(980, 880, 480, 110), main.show_menu)
+
+
+## Il mazzo con cui si e' perso: il codice da copiare, o direttamente tra i propri mazzi per i duelli liberi.
+func _keep_deck(y: float) -> void:
+	var deck: Array = story.deck.duplicate()
+	if deck.is_empty() or DB.over_limit(deck) != "":
+		return
+	var name_ := "%s %d, %s %d" % (["Discesa", story.dark_tries, "ombra", story.step + 1] if story.dark else ["Caccia", story.tries, "sfida", story.step + 1])
+	var code := DB.deck_to_code(name_, deck)
+	var top := _text("Il tuo mazzo puoi riusarlo nei duelli liberi. Questo è il suo codice:", int(Style.px(28, 34)), Rect2(200, y, 1520, 50), Style.GOLD)
+	var line := _text(code, int(Style.px(18, 22)), Rect2(160, y + 54, 1600, 70), Color("9aa4c8"))
+	line.name = "Codice"
+	line.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	for t in [top, line]:
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var copy := _button("Copia il codice", Rect2(460, y + 140, 480, 84), func(): DisplayServer.clipboard_set(code))
+	copy.pressed.connect(func(): copy.text = "Copiato")
+	var keep := _button("Salva nei miei mazzi", Rect2(980, y + 140, 480, 84), func(): pass)
+	keep.pressed.connect(func():
+		var mine := DB.user_decks()
+		mine[DB.free_name(name_, DB.all_decks().keys())] = deck
+		if DB.save_user_decks(mine):
+			keep.text = "Salvato"
+			keep.disabled = true
+		else:
+			keep.text = "Non riesco a salvarlo")
 
 
 # ---------------------------------------------------------------- mazzo

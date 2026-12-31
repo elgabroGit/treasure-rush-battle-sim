@@ -20,6 +20,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `card.gd` | Una copia di una carta e il suo stato | [Motore](Motore.md) |
 | `effects.gd` | Cosa fa ogni carta | [Effetti](Effetti.md) |
 | `ai_agent.gd` | Il computer che gioca | [Agenti](Agenti-e-IA.md) |
+| `thinker.gd` | L'IA che ragiona: Spietata e Cheater | [Agenti](Agenti-e-IA.md) |
 | `card_db.gd` | Catalogo, mazzi, codici da condividere | [Carte e mazzi](Carte-e-mazzi.md) |
 | `replay_agent.gd` | Ripete le risposte salvate per riprendere un duello | [Storia](Storia.md) |
 | `story.gd` | Modalità Storia: bustine, collezione, scala, salvataggio | [Storia](Storia.md) |
@@ -100,7 +101,7 @@ Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, 
 
 ## `tests/`
 
-Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`, `admin_ui.gd`, `gallery_ui.gd`.
+Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `brain_test.gd`, `thinker_duel.gd`, `net_test.gd`, `play_ui.gd`, `flow_ui.gd`, `hover_ui.gd`, `drag_ui.gd`, `dolphin_ui.gd`, `attacks_ui.gd`, `deck_ui.gd`, `expert_ui.gd`, `story_test.gd`, `story_ui.gd`, `songs_ui.gd`, `intro_ui.gd`, `rules_ui.gd`, `confirm_ui.gd`, `window.gd`, `update_ui.gd`, `lobby_ui.gd`, `online_ui.gd`, `account_ui.gd`, `admin_ui.gd`, `gallery_ui.gd`.
 
 ## `tools/`: script da lanciare a mano
 

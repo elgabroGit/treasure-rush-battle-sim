@@ -10,6 +10,7 @@ signal ended(winner)       # appena la partita finisce, prima di "Vittoria" o "S
 const WHERE := ["a sinistra", "al centro", "a destra"]
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
+const Thinker := preload("res://core/thinker.gd")
 const Effects := preload("res://core/effects.gd")
 const Replay := preload("res://core/replay_agent.gd")
 const CardView := preload("res://ui/card_view.gd")
@@ -50,7 +51,12 @@ const DEEP_TOUCH := {"row": [752.0, 328.0], "track": 540.0, "deck": [Vector2(400
 
 var decks: Array
 var rules: Dictionary
-var easy := false
+var brain := Thinker.NORMAL       # bravura dell'IA (vedi LEVELS in core/thinker.gd)
+var declared := false             # il livello dell'IA si legge sul tavolo. Nella Storia no
+var foe_moves: Array = []         # Storia: mosse gia' fatte dall'IA che ragiona, per non ripensarle quando si riprende
+var thinker: Thinker = null
+var badge: Label = null           # livello dell'IA
+var peeks := 0                    # quante volte il Cheater ha guardato le carte
 var duel: Duel
 
 # Partita online: "duel" e' una copia allineata al server, gia' vista dal nostro lato.
@@ -154,8 +160,15 @@ func _ready() -> void:
 	if seed_number < 0:
 		seed_number = randi() % 1000000
 	duel = Duel.new(decks[0], decks[1], rules, seed_number)
-	var foe := AI.new(easy)
+	var foe := Thinker.make(brain)
 	foe.slips = slips
+	if foe is Thinker:
+		thinker = foe
+		foe.breath = _breathe
+		if declared:
+			foe.peeked = _peeked
+	if declared:
+		_badge()
 	if story:
 		track.material.set_shader_parameter("goal", float(duel.rules.goal))
 		_run_story(foe)
@@ -194,13 +207,52 @@ func _run_story(foe: AI) -> void:
 			Audio.music(mood)
 			_log("[b]— Duello ripreso dal turno %d —[/b]" % duel.turn)
 		_refresh()
-	duel.agents = [me, foe]
+	var other: Object = foe
+	if foe is Thinker:
+		other = Replay.new(foe, foe_moves)
+		other.noted = func(): moved.emit()
+	duel.agents = [me, other]
 	if moves.is_empty():
 		me.start()
 	await duel.run()
 	if not me.playing and not duel.aborted:   # le mosse salvate arrivavano gia' alla fine
 		me.live.call()
 		_finish(duel.winner)
+
+
+## L'IA che ragiona si ferma spesso, cosi' lo schermo continua a muoversi. Con i duelli veloci pensa meno.
+func _breathe() -> void:
+	thinker.budget = int(1100.0 / sqrt(speed))
+	await get_tree().process_frame
+
+
+## Contro l'IA si legge sempre che livello ha. Il Cheater lo ammette.
+func _badge() -> void:
+	badge = Style.label("IA " + Thinker.LEVELS[brain], int(Style.px(20, 28)), Style.PINK if brain >= 2 else Color("9aa4c8"))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.size = Vector2(220, Style.px(28, 38))
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stage.add_child(badge)
+	_put_badge()
+	if brain >= 2:
+		foe_name = Thinker.LEVELS[brain]
+		_log("[color=#ff5fa8]%s[/color]" % ("IA Cheater: vede la tua mano e le tue carte coperte. L'ordine dei mazzi no." if brain == 3 else "IA Spietata: prova ogni mossa in anticipo, ma non vede le tue carte."))
+
+
+## Sul tavolo, sotto VINCE LUI: dall'altra parte del numero del turno.
+func _put_badge() -> void:
+	badge.position = Vector2(MID - 600.0, lay.track + Style.px(14, 20))
+
+
+const PEEKS := ["sbircia la tua mano.", "guarda sotto le tue carte coperte.", "ha già letto quello che hai in mano.", "fa finta di niente. Ma ha visto tutto."]
+
+## Il Cheater guarda a ogni mossa: lo dice una volta a turno.
+func _peeked() -> void:
+	if peeks == duel.turn:
+		return
+	peeks = duel.turn
+	_log("[color=#ff5fa8]%s %s[/color]" % [foe_name, PEEKS[(peeks - 1) % PEEKS.size()]])
+	badge.create_tween().tween_property(badge, "modulate", Color.WHITE, 0.9).from(Color(2.2, 1.8, 2.2))
 
 
 func _pick_mood(now: String) -> void:
@@ -583,6 +635,8 @@ func _arrange_view() -> void:
 		l.position.y = lay.track - 13
 	step_label.position = Vector2(MID + 425.0, lay.track + 14)
 	turn_label.position = Vector2(MID + 405.0, lay.track - Style.px(46, 58))
+	if badge != null:
+		_put_badge()
 	flow.place([MID - SLOT_GAP, MID, MID + SLOT_GAP], lay.row, lay.track)
 	for p in 2:
 		token_bars[p].position = Vector2(lay.bar.x, lay.row[p] + lay.bar.y)

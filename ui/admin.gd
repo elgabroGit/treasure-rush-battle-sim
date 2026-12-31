@@ -362,7 +362,8 @@ func _stages() -> void:
 	_list(range(all.size()).map(func(i): return "%s · %s%s" % [_stage_number(i), all[i].name, "  (boss)" if Story.is_boss(i) else ""]), n, Story.tuning.get("stages", {}), func(i):
 		state.stage = i
 		_open(0))
-	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), Style.touch())
+	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), true)
+	col.add_theme_constant_override("separation", int(Style.px(3, 8)))
 	col.add_child(Style.label("%s · %s" % [_stage_number(n), all[n].name], int(Style.px(34, 40)), Style.GOLD))
 	for x in Story.STAGE_NUMBERS:
 		var usual := Story.normal(n, x[0])

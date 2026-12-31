@@ -21,6 +21,8 @@ flowchart TB
 |---|---|
 | `run_tests.gd` | Scontri, colori, Token, effetti di singole carte, passo, Blocco. Con `fuzz`, centinaia di partite |
 | `simulate.gd` | Non è una prova: stampa chi vince tra tutti i mazzi |
+| `brain_test.gd` | IA che ragiona: copia del duello, carte segrete, ripresa nella Storia |
+| `thinker_duel.gd` | Non è una prova: misura quanto vince l'IA che ragiona contro la normale |
 | `net_test.gd` | Partite intere, rivincita, rientro, tempo scaduto. Controlla ogni messaggio ricevuto in cerca di segreti |
 | `play_ui.gd` | Una partita completa attraverso lo schermo |
 | `hover_ui.gd` | Due partite col mouse che passa di continuo sulle carte |

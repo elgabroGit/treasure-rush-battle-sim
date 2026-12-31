@@ -21,7 +21,7 @@ Il codice del gioco è pubblico, quindi una password controllata lì dentro si p
 
 | Linguetta | Valori |
 |---|---|
-| Sfide | Token, passi, crescita del passo, carte in mano, Carte Vuoto, distrazione e mazzo dell'avversario. "Prova questa sfida" la fa giocare subito, con qualunque mazzo e volendo con il debug |
+| Sfide | Token, passi, crescita del passo, carte in mano, Carte Vuoto, bravura (Facile, Normale, Spietata, Cheater), distrazione e mazzo dell'avversario. "Prova questa sfida" la fa giocare subito, con qualunque mazzo e volendo con il debug |
 | Bustine | Per ogni fase, comprese quelle della Storia Segreta: carte sicure e pesi delle carte a sorpresa. Si può aprirne una, o 2000 per vedere le frequenze vere |
 | Carte | Quanto spesso esce ogni carta, in tutte le fasi o in una sola. 100% è il normale, 0 vuol dire mai |
 
