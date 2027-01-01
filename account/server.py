@@ -395,6 +395,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
         if not r: raise Bad('Giocatore non trovato.')
         show, rx = json.loads(r['shown']), self.rx(c); out = {'username': r['username'], 'name': words.veil(r['name'], rx), 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id'])}
+        if out['ladder']: del out['ladder']['tokens']   # Token, Frammenti e carte non si raccontano agli altri
         for k in ('bio', 'place', 'favorite'):
             if k in show: out[k] = words.veil(r[k], rx)
         if 'stats' in show: out['stats'] = self.stats(c, r['id'])

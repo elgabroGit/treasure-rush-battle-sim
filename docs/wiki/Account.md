@@ -199,6 +199,14 @@ Il servizio distribuisce anche i valori della Storia scelti dal [pannello ammini
 
 L'immagine del profilo è l'illustrazione di una carta: nel database c'è solo il suo numero, e il gioco la ritaglia tonda con `shaders/portrait.gdshader`. Così non servono file caricati dai giocatori.
 
+### Il profilo in una finestra
+
+Toccando l'immagine di un giocatore (elenco delle partite, richieste, classifica, Card Ban Phase, duello) si apre `ui/player_card.gd`. `PlayerCard.link(nodo, schermata, look, nome)` rende toccabile un nodo; `look.user`, il nome utente, arriva dal server insieme all'immagine.
+
+I dati sono quelli di `api_profile`, che toglie i Token e ciò che il giocatore ha scelto di nascondere. Il proprio profilo fa la stessa richiesta, quindi si vede esattamente come lo vedono gli altri. Di un bot si mostrano solo rank e punti.
+
+La carta preferita è un testo libero. Se coincide con il nome di una carta, la finestra mostra anche la carta.
+
 I premi li decide il server, mai il gioco: a ogni salvataggio della Storia `award()` controlla le condizioni di `AWARDS` e scrive la data di quelli nuovi. Un premio vinto non si toglie. Chi aveva già finito la Storia l'ha ricevuto quando la colonna è stata aggiunta.
 
 Il server di gioco riceve immagine e premi insieme al biglietto e li mette nell'elenco delle stanze (`looks`), nelle richieste e nel messaggio `start` (`look`). Le versioni vecchie del gioco li ignorano. Li disegna [ui/awards.gd](../../ui/awards.gd).

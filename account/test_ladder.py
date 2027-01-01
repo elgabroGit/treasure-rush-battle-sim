@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(lad('start', starter='WHITE')[0] == 400 and lad('start', starter=['x'])[0] == 400, 'mazzo di partenza inventato')
     s, r = lad('start', starter='BLUE'); ok(s == 200 and r['tokens'] == 10 and r['points'] == 0 and sum(r['pool'].values()) == ladder.POOL and len(r['decks'][r['chosen']]) == 25, 'si parte con 10 Token e 30 carte')
     ok(lad('start', starter='RED')[0] == 400, 'non si ricomincia')
-    ok(go('/api/me', token=M)[1]['me']['ladder']['points'] == 0 and go('/api/me', token=L)[1]['me']['ladder'] is None and go('/api/profile', token=L, username='Mario')[1]['profile']['ladder']['tokens'] == 10, 'rank nel profilo, per tutti')
+    ok(go('/api/me', token=M)[1]['me']['ladder']['points'] == 0 and set(go('/api/profile', token=L, username='Mario')[1]['profile']['ladder']) == {'points', 'best', 'won', 'lost', 'drawn', 'reached'} and go('/api/me', token=L)[1]['me']['ladder'] is None, 'rank nel profilo, per tutti, ma senza Token')
     # Token
     ok(lad('pack')[0] == 400 and lad()[1]['tokens'] == 10, 'i primi 10 Token non si spendono')
     put(1, tokens=15); ok(lad('pack')[0] == 400, 'con 15 una bustina da 6 non si compra')

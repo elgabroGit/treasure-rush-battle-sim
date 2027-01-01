@@ -6,6 +6,7 @@ const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const Lobby := preload("res://net/lobby.gd")
 const Awards := preload("res://ui/awards.gd")
+const PlayerCard := preload("res://ui/player_card.gd")
 const P := preload("res://net/protocol.gd")
 
 const VIS := ["Aperta: chi vuole chiede di entrare", "Solo su invito: in lista, serve il codice", "Nascosta: fuori dalla lista, serve il codice"]
@@ -258,6 +259,7 @@ func _on_waiting() -> void:
 	var look := P.clean_look(target.get("looks", [{}])[0])
 	if not look.is_empty():
 		wait_face.add_child(Awards.face(look, target.names[0], 180))
+		PlayerCard.link(wait_face.get_child(-1), self, look, target.names[0])
 	wait_text.text = "Richiesta mandata a %s.\nSe accetta, la partita comincia da sola." % target.get("names", ["?"])[0]
 
 
@@ -375,6 +377,7 @@ func _show_faces(w: Dictionary, names: Array, looks: Array) -> void:
 		var look := P.clean_look(looks[i]) if i < looks.size() else {}
 		if not look.is_empty():
 			w.faces.add_child(Awards.face(look, names[i], Style.px(56, 72)))
+			PlayerCard.link(w.faces.get_child(-1), self, look, names[i])
 
 
 func _row(parent: Control) -> Dictionary:

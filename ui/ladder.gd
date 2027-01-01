@@ -8,6 +8,7 @@ const P := preload("res://net/protocol.gd")
 const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const Awards := preload("res://ui/awards.gd")
+const PlayerCard := preload("res://ui/player_card.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Fx := preload("res://ui/fx.gd")
@@ -967,6 +968,7 @@ func _top() -> void:
 	if r.has("error"):
 		status.text = r.error
 		return
+	_line(col, "%s un giocatore per vedere il suo profilo." % ("Tocca" if Style.touch() else "Clicca"), Style.px(20, 26), Color(1, 1, 1, 0.6))
 	var i := 0
 	for x in r.top:
 		i += 1
@@ -986,3 +988,4 @@ func _top() -> void:
 			var l := _line(row, t[0], Style.px(23, 28), Color("dfe8ff"))
 			l.custom_minimum_size.x = t[1] * Style.px(1.0, 1.2)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		PlayerCard.link(row, self, P.clean_look(x), str(x.name))

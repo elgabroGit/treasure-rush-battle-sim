@@ -11,6 +11,7 @@ const WHERE := ["a sinistra", "al centro", "a destra"]
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
 const Awards := preload("res://ui/awards.gd")
+const PlayerCard := preload("res://ui/player_card.gd")
 const Thinker := preload("res://core/thinker.gd")
 const Effects := preload("res://core/effects.gd")
 const Replay := preload("res://core/replay_agent.gd")
@@ -262,6 +263,7 @@ func _profile(look: Dictionary, who: String, points: int, bot := false) -> Contr
 	if bot:
 		row.add_child(Awards.bot(int(Style.px(15, 20))))
 	stage.add_child(row)
+	PlayerCard.link(row, self, look, who, points, bot)
 	return row
 
 

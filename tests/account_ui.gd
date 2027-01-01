@@ -4,6 +4,7 @@ extends SceneTree
 
 const Net := preload("res://net/client.gd")
 const DB := preload("res://core/card_db.gd")
+const PlayerCard := preload("res://ui/player_card.gd")
 
 var bad := 0
 var shots := ""
@@ -23,6 +24,43 @@ func _initialize() -> void:
 		elif not a.begins_with("--"):
 			shots = a
 	_run()
+
+
+func popup() -> Control:
+	for c in main.screen.get_children():
+		if c is PlayerCard and not c.is_queued_for_deletion():
+			return c
+	return null
+
+
+func words(c: Control) -> String:
+	return "\n".join(c.find_children("*", "Label", true, false).map(func(l): return l.text))
+
+
+func tap(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		root.push_input(e, true)
+		await process_frame
+
+
+## Un tocco vero sull'immagine apre il profilo giusto; un tocco fuori lo chiude.
+func card(face: Control, who: String, name: String) -> void:
+	await tap(face.get_child(0).get_global_rect().get_center())
+	ok(await until(func(): return popup() != null and popup().ready_), "profilo aperto: " + name)
+	await create_timer(0.3).timeout
+	var p = popup()
+	ok(who in words(p) and "Iscritto dal" in words(p) and not "Token" in words(p), "e' quello di %s, senza Token" % who)
+	ok(Rect2(0, 0, 1920, 1080).encloses(p.panel.get_global_rect()), "sta nello schermo")
+	await shot("profilo_" + name)
+	await tap(p.panel.get_global_rect().get_center())
+	ok(popup() == p and not p.closing, "toccando dentro resta aperto")
+	await tap(Vector2(40, 540))
+	ok(await until(func(): return popup() == null), "toccando fuori si chiude")
 
 
 func ok(good: bool, what: String) -> void:
@@ -142,9 +180,10 @@ func _run() -> void:
 	ok(faces.get_child_count() == 1 and faces.get_child(0).get_child(1).get_child_count() == 2, "nell'elenco si vedono immagine e due stelle")
 	await fits("elenco")
 	await shot("elenco")
+	await card(faces.get_child(0), "Altro" + tag, "elenco")
 	lobby._ask(lobby.lobby.rooms.filter(func(r): return r.names[0] == "Altro" + tag)[0].id)
 	ok(await until(func(): return foe.knocks.size() == 1 and lobby.page == "wait"), "richiesta mandata")
-	ok(foe.knocks[0].look == {"avatar": "", "awards": []}, "l'host vede chi chiede: %s" % [foe.knocks[0].look])
+	ok(foe.knocks[0].look == {"avatar": "", "awards": [], "user": user}, "l'host vede chi chiede: %s" % [foe.knocks[0].look])
 	await fits("attesa")
 	await shot("attesa")
 	lobby._cancel()
@@ -164,6 +203,8 @@ func _run() -> void:
 	ok(main.screen.badge != null and main.screen.badge.get_child(1).get_child_count() == 2, "stelle dell'avversario sul tavolo")
 	await create_timer(1.0).timeout
 	await shot("duello")
+	await card(main.screen.badge, "Altro" + tag, "avversario")
+	await card(main.screen.my_badge, user, "mio")
 	foe.say("ma che c4zzo, bella mossa")
 	ok(await until(func(): return not main.net.chat.is_empty()), "messaggio arrivato")
 	ok(str(main.net.chat).contains("ma che *****, bella mossa"), "parola vietata coperta nella chat: %s" % [main.net.chat])
@@ -180,16 +221,33 @@ func _run() -> void:
 	main.show_account()
 	ok(await until(func(): return main.screen.page == "profile"), "profilo")
 	ok(acc.me.stats.won == 1, "statistiche")
+	await press("Come ti vedono gli altri")
+	ok(await until(func(): return popup() != null and popup().ready_), "il proprio profilo come lo vedono gli altri")
+	ok("1 partite: 1 vinte" in words(popup()), "con le vittorie")
+	await shot("profilo_mio")
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	ok(await until(func(): return popup() == null) and main.screen.page == "profile", "Indietro chiude solo il profilo")
 	await fits("profilo")
 	await shot("profilo")
 	fill({"code": code(mail)})
 	press("Conferma")
 	await until(func(): return acc.me.verified)
 	ok(acc.me.verified, "email confermata")
-	fill({"name": "Il Grande Gio", "place": "Verona", "favorite": "Judas", "bio": "Gioco solo Blu.\nSfidatemi!"})
+	await press("Scegli dall'elenco")
+	var picker = main.screen.get_child(-1)
+	picker.picked.emit("23_BLUE", [])
+	ok(main.screen.f.favorite.text == DB.cards()["23_BLUE"].nome and main.screen.f.show_favorite.button_pressed, "carta preferita presa dall'elenco")
+	fill({"name": "Il Grande Gio", "place": "Verona", "favorite": DB.cards()["23_BLUE"].nome, "bio": "Gioco solo Blu.\nSfidatemi!"})
 	press("Salva il profilo")
 	await done()
 	ok(acc.me.name == "Il Grande Gio" and acc.me.bio.contains("\n"), "profilo salvato")
+	await press("Come ti vedono gli altri")
+	ok(await until(func(): return popup() != null and popup().ready_), "profilo dopo le modifiche")
+	ok(popup().find_children("*", "", true, false).any(func(n): return n.get_meta("preferita", "") == "23_BLUE"), "la carta preferita si vede")
+	await create_timer(0.3).timeout
+	await shot("profilo_preferita")
+	popup().close()
+	await until(func(): return popup() == null)
 	press("Bacheca")
 	await done()
 	await fits("bacheca vuota")

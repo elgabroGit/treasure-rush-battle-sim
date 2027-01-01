@@ -8,6 +8,7 @@ const DuelScreen := preload("res://ui/duel_screen.gd")
 const Awards := preload("res://ui/awards.gd")
 const Ladder := preload("res://ui/ladder.gd")
 const Prep := preload("res://ui/ladder_prep.gd")
+const PlayerCard := preload("res://ui/player_card.gd")
 
 var bad := 0
 var shots := ""
@@ -67,6 +68,33 @@ func press(text: String) -> void:
 		return
 	b.pressed.emit()
 	await process_frame
+
+
+## Un tocco vero apre il profilo; un altro fuori lo chiude.
+func card(face: Control, want: String, name: String) -> void:
+	for at in [face.get_global_rect().get_center(), Vector2(30, 540)]:
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			e.position = at
+			e.global_position = at
+			root.push_input(e, true)
+			await process_frame
+		if at.x != 30.0:
+			await ok(await until(func(): return popup() != null and popup().ready_), "profilo aperto: " + name)
+			await create_timer(0.3).timeout
+			var said := "\n".join(popup().find_children("*", "Label", true, false).map(func(l): return l.text))
+			await ok(want in said and not "Token" in said, "con scritto %s, senza Token" % want)
+			await shot("profilo_" + name)
+	await ok(await until(func(): return popup() == null), "toccando fuori si chiude")
+
+
+func popup() -> Control:
+	for c in main.screen.get_children():
+		if c is PlayerCard and not c.is_queued_for_deletion():
+			return c
+	return null
 
 
 ## Nessun testo o pulsante della schermata esce dai bordi.
@@ -207,6 +235,7 @@ func _run() -> void:
 	await press("Classifica")
 	await until(func(): return not main.screen.busy)
 	await shot("09_classifica")
+	await card(main.screen.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.get_meta("profilo", "") == user)[0], "Iscritto dal", "classifica")
 	await press("Gioca")
 	await shot("10_casa")
 	# Una carta bannata nel mazzo: sostituita, con l'avviso
@@ -254,6 +283,7 @@ func _run() -> void:
 	var prep = main.screen
 	await fits("ban")
 	await ok(prep.views.size() == 23, "23 carte tra cui scegliere")
+	await card(prep.find_children("*", "TextureRect", true, false).filter(func(n): return n.has_meta("profilo"))[0], "controllato dal computer", "bot")
 	prep._pick("05_BLUE")
 	await shot("12_ban")
 	prep.go.pressed.emit()

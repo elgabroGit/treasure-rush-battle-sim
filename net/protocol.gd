@@ -60,11 +60,15 @@ static func clean_rules(r: Variant) -> Dictionary:
 
 const AWARDS := ["story", "dark"]   # premi che si vedono online: vedi ui/awards.gd
 
-## Immagine e premi di un giocatore, come li manda account/server.py.
+## Immagine e premi di un giocatore, come li manda account/server.py. "user" e' il nome utente: serve ad aprire il suo profilo.
 static func clean_look(r: Variant) -> Dictionary:
 	if not r is Dictionary or not r.get("avatar") is String or not r.get("awards") is Array:
 		return {}
-	return {"avatar": r.avatar.left(20), "awards": AWARDS.filter(func(k): return k in r.awards)}
+	var out := {"avatar": r.avatar.left(20), "awards": AWARDS.filter(func(k): return k in r.awards)}
+	var user: Variant = r.get("user", r.get("username"))
+	if user is String and user != "":
+		out.user = user.left(16)
+	return out
 
 
 static func clean_name(n: Variant) -> String:

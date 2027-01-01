@@ -330,7 +330,7 @@ class Ladder:
 
     def ladder_badge(self, c, uid):
         """Cio' che si vede nei profili. None se non ha mai giocato la Scalata."""
-        r = c.execute('select points, best, tokens, won, lost from ladder where user=?', (uid,)).fetchone()
+        r = c.execute('select points, best, tokens, won, lost, drawn from ladder where user=?', (uid,)).fetchone()
         return dict(r) | {'reached': self.ladder_reached(c, uid)} if r else None
 
     def ladder_reached(self, c, uid):

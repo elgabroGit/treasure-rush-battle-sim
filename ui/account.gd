@@ -5,6 +5,7 @@ const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Awards := preload("res://ui/awards.gd")
+const Picker := preload("res://ui/card_picker.gd")
 const SHOWN := {"bio": "Descrizione", "place": "Città", "favorite": "Carta preferita", "stats": "Vittorie e sconfitte", "matches": "Ultime partite"}
 
 ## I test non aprono il browser.
@@ -76,6 +77,10 @@ func setup(menu, then := Callable(), why := "") -> void:
 
 
 func back() -> void:
+	for c in get_children():
+		if c is Picker and not c.is_queued_for_deletion():
+			c.shut()
+			return
 	if page in ["register", "forgot", "reset", "google", "google_name"]:
 		show_page("login")
 	elif page == "other":
@@ -330,13 +335,23 @@ func _page_profile() -> void:
 	var top := _card(me, me.name)
 	top.add_child(Style.label("%s, iscritto dal %s" % [me.username, _day(me.created)], int(Style.px(22, 28))))
 	top.add_child(Style.label(_score(me.stats), int(Style.px(18, 24)), Color(1, 1, 1, 0.7)))
-	main._button(top, "Cambia immagine", show_page.bind("avatar")).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	top.add_child(bar)
+	main._button(bar, "Cambia immagine", show_page.bind("avatar")).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	main._button(bar, "Come ti vedono gli altri", func():   # quello salvato, non cio' che si sta scrivendo
+		main.PlayerCard.show_player(self, {"avatar": me.get("avatar", ""), "user": me.username}, me.name)).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not me.verified:
 		_note("Conferma la tua email: ti abbiamo mandato un codice a %s. Serve per poter recuperare la password." % me.email)
 		_code_row()
 	_field("name", "Nome mostrato in partita", me.username, 16).text = me.name
 	_field("place", "Città", "facoltativa", 60).text = me.place
-	_field("favorite", "Carta preferita", "facoltativa", 60).text = me.favorite
+	var fav := _field("favorite", "Carta preferita", "scegli o scrivi quello che vuoi", 60)
+	fav.text = me.favorite
+	fav.custom_minimum_size.x -= Style.px(232, 312)   # il pulsante accanto: i campi restano allineati
+	var pick: Button = main._button(fav.get_parent(), "Scegli dall'elenco", _pick_favorite)
+	pick.custom_minimum_size.x = Style.px(228, 308)
+	pick.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_note("Descrizione", false)
 	var bio := TextEdit.new()
 	bio.text = me.bio
@@ -363,6 +378,18 @@ func _page_profile() -> void:
 			v[k] = f[k].text
 		if not (await _ask("update", v)).is_empty():
 			status.text = "Profilo salvato.")
+
+
+## Una carta dall'elenco. Il campo resta libero: ci si puo' scrivere anche altro.
+func _pick_favorite() -> void:
+	var p := Picker.new()
+	add_child(p)
+	p.setup(-1)
+	p.picked.connect(func(id, _place):
+		p.shut()
+		f.favorite.text = DB.cards()[id].nome
+		f.show_favorite.button_pressed = true   # scelta apposta: si vede, e si puo' togliere prima di salvare
+		status.text = "Carta scelta. Ricordati di salvare il profilo.")
 
 
 ## Immagine e stelle a sinistra, e a destra una colonna da riempire.
