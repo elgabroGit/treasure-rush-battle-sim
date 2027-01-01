@@ -12,7 +12,7 @@ import argparse, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, sys, th
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ladder
+import ladder, people
 
 DAY = 86400
 SESSION_S = 90 * DAY
@@ -56,6 +56,7 @@ class Bad(Exception):
 
 
 ladder.Ladder.Bad = Bad
+people.People.Bad = Bad
 
 def num(v): return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
 
@@ -116,14 +117,14 @@ class Limiter:
         with self.lock: self.hits.pop(key, None)
 
 
-class App(ladder.Ladder):
+class App(ladder.Ladder, people.People):
     def __init__(self, db, mail_dir=None):
         self.path, self.mail_dir, self.limit = db, mail_dir, Limiter()
         self.key = os.environ.get('INTERNAL_KEY', '')
         self.admin_hash, self.admins = os.environ.get('ADMIN_HASH', ''), {}
         self.tickets, self.lock = {}, threading.Lock()
         with self.db() as c:
-            c.executescript('pragma journal_mode=wal;' + SCHEMA + ladder.SCHEMA)
+            c.executescript('pragma journal_mode=wal;' + SCHEMA + ladder.SCHEMA + people.SCHEMA)
             have = {r['name'] for r in c.execute('pragma table_info(users)')}
             for k in LATER.keys() - have: c.execute(f'alter table users add column {k} {LATER[k]}')
             if 'awards' not in have:   # chi aveva gia' vinto la Storia riceve subito il suo premio
@@ -210,10 +211,13 @@ class App(ladder.Ladder):
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'played', 'admin_people', 'admin_games'}
 
     # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
     def api_tuning(self, c, d, ip):
+        self.seen(c, d, ip); return self.tuning(c)
+
+    def tuning(self, c):
         r = c.execute('select id, at, data from tuning order by id desc limit 1').fetchone()
         return {'rev': r['id'], 'at': r['at'], 'tuning': json.loads(r['data'])} if r else {'rev': 0, 'at': 0, 'tuning': {}}
 
@@ -227,7 +231,7 @@ class App(ladder.Ladder):
         t = secrets.token_urlsafe(32); now = time.time()
         with self.lock:
             self.admins = {k: v for k, v in self.admins.items() if v > now}; self.admins[digest(t)] = now + ADMIN_S
-        return {'admin': t} | self.api_tuning(c, d, ip)
+        return {'admin': t} | self.tuning(c)
 
     def admin(self, d):   # 403 e non 401: con 401 il gioco uscirebbe anche dall'account del giocatore
         with self.lock: ok = self.admins.get(digest(text(d, 'admin', 100)), 0) > time.time()
@@ -239,12 +243,12 @@ class App(ladder.Ladder):
             raise Bad('Valori non validi.')
         raw = json.dumps(t, ensure_ascii=False)
         if len(raw) > MAX_TUNING: raise Bad('Valori non validi.')
-        c.execute('insert into tuning(at,data) values(?,?)', (int(time.time()), raw)); return self.api_tuning(c, d, ip)
+        c.execute('insert into tuning(at,data) values(?,?)', (int(time.time()), raw)); return self.tuning(c)
 
     def api_admin_undo(self, c, d, ip):
         self.admin(d)
         if not c.execute('delete from tuning where id=(select max(id) from tuning)').rowcount: raise Bad('Non c\'è niente da annullare: valgono già i valori originali.')
-        return self.api_tuning(c, d, ip)
+        return self.tuning(c)
 
     def api_register(self, c, d, ip):
         name, mail, pw = username(d), email(d), password(d)
@@ -381,7 +385,7 @@ class App(ladder.Ladder):
 
     def api_export(self, c, d, u):
         return {'dump': {'formato': 'treasure-rush-account-1', 'esportato': int(time.time()), 'profilo': self.me(c, u['id']),
-            'mazzi': json.loads(u['decks']), 'storia': next((json.loads(r['data']) for r in c.execute("select data from stories where user=? and data<>''", (u['id'],))), None), 'partite': self.matches(c, u['id'], -1), 'scalata': self.ladder_dump(c, u['id']),
+            'mazzi': json.loads(u['decks']), 'storia': next((json.loads(r['data']) for r in c.execute("select data from stories where user=? and data<>''", (u['id'],))), None), 'partite': self.matches(c, u['id'], -1), 'scalata': self.ladder_dump(c, u['id']), 'contro_il_computer': self.solo_dump(c, u['id']),
             'accessi': [dict(r) for r in c.execute('select created, seen from sessions where user=?', (u['id'],))]}}
 
     def api_delete(self, c, d, u):
@@ -429,7 +433,7 @@ class App(ladder.Ladder):
 def handler(app, origins):
     class H(BaseHTTPRequestHandler):
         timeout = 15
-        def log_message(self, *a): pass      # niente indirizzi IP nei registri
+        def log_message(self, *a): pass      # niente indirizzi IP nei registri: quelli degli ospiti stanno in people.py, a scadenza
         def reply(self, code, out):
             raw = json.dumps(out, ensure_ascii=False).encode()
             self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(raw)))

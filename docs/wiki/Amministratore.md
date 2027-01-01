@@ -33,6 +33,14 @@ I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca 
 
 Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **ban list** (copie permesse, 0 = bannata) e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
 
+## La linguetta "Giocatori"
+
+Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Si guarda e basta, e serve la password della VPS.
+
+- Di chi non ha un account si conosce solo l'**indirizzo IP**. Non è una persona: in una casa lo condividono in tanti, e il telefono lo cambia spesso.
+- È un dato personale: si cancella da solo dopo 90 giorni (`KEEP` in `account/people.py`) ed è dichiarato in `web/privacy.html`. Di chi ha un account l'IP non si salva.
+- Le partite contro il computer le racconta il gioco (`played` in `net/account.gd`), dalla versione 2.26 e solo con la connessione. Non danno premi, quindi il server si fida.
+
 ## Quali valori valgono
 Il pannello lavora su una **bozza**. Fuori dal pannello la Storia usa, in ordine:
 

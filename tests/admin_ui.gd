@@ -251,6 +251,35 @@ func _run() -> void:
 	ok(await shows("Tornate le regole") and a.state.ladder.rules.cards.is_empty(), "pubblicazione annullata")
 	await press("Carte")
 	ok(not a.story_btns[0].disabled, "le altre linguette restano della Storia")
+	# Giocatori: registrati, ospiti e storico
+	var made: Dictionary = await main.account.ask("register", {"username": "Mario_%s" % who, "email": "m%s@x.it" % who, "password": "password1"})
+	ok(made.has("me"), "registrato un giocatore di prova")
+	main.account.played("Storia", "Il Corsaro", 0, 7, 290)
+	await create_timer(0.5).timeout
+	await main.account.leave()
+	main.account.played("Duello Libero", "Computer Normale", 1, 12, 400)
+	await create_timer(0.5).timeout
+	await press("Giocatori")
+	a = main.screen
+	ok(await until(func(): return a.body.get_child_count() > 0 and a.body.get_child(-1).get("games") != null and a.body.get_child(-1).games.size() == 2), "storico di tutte le partite")
+	var pe = a.body.get_child(-1)
+	ok(a.edit_btns.all(func(b): return b.disabled), "qui si guarda e basta")
+	ok(await shows("1 registrati, 1 ospiti"), "quanti sono")
+	await shot("giocatori")
+	inside("giocatori")
+	ok(pe.people.get_child(-1).text.begins_with("Mario_") and pe.people.get_child(-1).text.contains("computer e bot 1"), "il registrato, con le sue partite")
+	pe.people.get_child(-1).pressed.emit()
+	ok(await until(func(): return pe.games.size() == 1), "le partite di uno solo")
+	ok(pe.games.size() == 1 and pe.games[0].b == "Il Corsaro", "quella giusta")
+	pe.show_only = 1
+	pe._fill()
+	ok(pe.people.get_child(-1).text.begins_with("127.0.0.1"), "l'ospite, con il suo IP")
+	await shot("ospiti")
+	pe.search = "zzz"
+	pe._fill()
+	ok(await shows("Nessuno."), "ricerca")
+	await press("Carte")
+	ok(not a.edit_btns.any(func(b): return b.disabled), "nelle altre linguette si pubblica ancora")
 	await press("Menu")
 	print("pannello: %s" % ("tutto OK" if bad == 0 else "%d FALLITI" % bad))
 	quit(1 if bad else 0)

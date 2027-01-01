@@ -65,6 +65,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `ladder_forge.gd` | Scalata: Officina | [Scalata](Scalata.md) |
 | `ladder_prep.gd` | Scalata: Card Ban Phase | [Scalata](Scalata.md) |
 | `admin_ladder.gd` | Scalata: regole nel pannello amministratore | [Scalata](Scalata.md) |
+| `admin_people.gd` | Giocatori e partite nel pannello amministratore | [Amministratore](Amministratore.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
 | `discard_view.gd` | Elenco degli scarti di un giocatore | [Schermate](Schermate.md) |
@@ -98,6 +99,8 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `account/test_server.py` | Le sue prove | [Test](Test.md) |
 | `account/ladder.py` | La Scalata: tutti i conti | [Scalata](Scalata.md) |
 | `account/test_ladder.py` | Le sue prove | [Test](Test.md) |
+| `account/people.py` | Utenti, ospiti e storico per l'amministratore | [Amministratore](Amministratore.md) |
+| `account/test_people.py` | Le sue prove | [Test](Test.md) |
 
 ## `web/`
 

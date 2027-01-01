@@ -283,6 +283,7 @@ func _choose_start(starters: Dictionary) -> void:
 		for id in s.deck:
 			if not id in best:
 				best.append(id)
+		best = best.filter(func(id): return DB.cards()[id].colore == c)   # in mostra solo il colore principale
 		best.sort_custom(func(a, b): return DB.cards()[a].valore > DB.cards()[b].valore)
 		for k in 3:
 			var v := CardView.new(230)
@@ -293,7 +294,7 @@ func _choose_start(starters: Dictionary) -> void:
 			v.position = Vector2(142, 30)
 			v.rotation = deg_to_rad(-14 + k * 14)
 			fan.add_child(v)
-		_line(col, {"BLUE": "I Blu battono i Rossi", "RED": "I Rossi battono i Verdi", "GREEN": "I Verdi battono i Blu"}[c], Style.px(23, 28), Color(1, 1, 1, 0.75)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_line(col, {"BLUE": "15 Blu, più Rosse e Verdi", "RED": "15 Rosse, più Blu e Verdi", "GREEN": "15 Verdi, più Rosse e Blu"}[c], Style.px(23, 28), Color(1, 1, 1, 0.75)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		main._button(col, "Guarda le 30 carte", func(): _look_at(s))
 		var go: Button = main._golden(main._button(col, "Comincia", func():
 			if busy:

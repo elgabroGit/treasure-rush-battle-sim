@@ -53,6 +53,7 @@ flowchart TB
 | `account_ui.gd` | Registrazione, accesso, profilo, risultati salvati |
 | `account/test_server.py` | Password, codici, biglietti, privacy, limiti |
 | `account/test_ladder.py` | Scalata: Token, bustine, negozio, Officina, regole, bot |
+| `account/test_people.py` | Elenco di utenti e ospiti, storico, scadenza degli IP |
 
 ## Come si prova un'interfaccia
 

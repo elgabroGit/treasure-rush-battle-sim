@@ -69,6 +69,17 @@ func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 	return out
 
 
+## Nelle prove automatiche non si manda niente al server vero.
+func trial() -> bool:
+	return get_tree().get_script() != null and not url.begins_with("http://127.0.0.1")
+
+
+## Racconta una partita contro il computer, per lo storico dell'amministratore. Senza connessione non succede niente.
+func played(mode: String, foe: String, winner: int, turns: int, secs: int) -> void:
+	if on() and not trial():
+		ask("played", {"mode": mode, "foe": foe, "winner": winner, "turns": turns, "secs": secs}, 8.0)
+
+
 func leave() -> void:
 	await ask("logout")
 	_keep("")

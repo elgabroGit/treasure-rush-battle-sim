@@ -1,0 +1,165 @@
+## Pannello amministratore, linguetta "Giocatori": chi si e' registrato, chi gioca senza account (si conosce solo
+## l'indirizzo IP, che il server cancella dopo 90 giorni) e lo storico delle partite. I dati stanno solo sul server:
+## account/people.py. Qui si guarda e basta.
+extends Control
+
+const Style := preload("res://ui/style.gd")
+const Audio := preload("res://ui/audio.gd")
+const P := preload("res://net/protocol.gd")
+const SHOW := ["Registrati", "Ospiti (IP)"]
+
+var panel                      # ui/admin.gd
+var data := {}                 # users, guests, games: cio' che manda il server
+var show_only := 0
+var search := ""
+var who := {}                  # di chi si guardano le partite: {} tutti, {user: id} oppure {guest: ip}
+var games: Array = []
+var asked := 0                 # solo l'ultima richiesta conta, se si clicca in fretta
+var people: VBoxContainer
+var log_: VBoxContainer
+var head: Label
+var more_btn: Button
+
+
+func setup(p) -> void:
+	panel = p
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var left: VBoxContainer = p._box(self, Rect2(60, 120, 800, Style.px(800, 780)))
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	left.add_child(top)
+	var find := LineEdit.new()
+	find.placeholder_text = "Cerca per nome, email o IP"
+	find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	find.custom_minimum_size.y = Style.px(46, 74)
+	find.text_changed.connect(func(t):
+		search = t.strip_edges().to_lower()
+		_fill())
+	top.add_child(find)
+	var pick := OptionButton.new()
+	pick.custom_minimum_size.x = Style.px(230, 300)
+	for t in SHOW:
+		pick.add_item(t)
+	pick.item_selected.connect(func(i):
+		show_only = i
+		_fill())
+	top.add_child(pick)
+	people = _scroll(left)
+	var right: VBoxContainer = p._box(self, Rect2(890, 120, 970, Style.px(800, 780)))
+	var line := HBoxContainer.new()
+	right.add_child(line)
+	head = Style.label("Tutte le partite", int(Style.px(28, 34)), Style.GOLD)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.clip_text = true
+	line.add_child(head)
+	p._button(line, "Mostra tutte", func(): _choose({}, "Tutte le partite"))
+	log_ = _scroll(right)
+	_load()
+
+
+func _scroll(col: Control) -> VBoxContainer:
+	var s := ScrollContainer.new()
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(s)
+	var out := VBoxContainer.new()
+	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out.add_theme_constant_override("separation", int(Style.px(6, 12)))
+	s.add_child(out)
+	return out
+
+
+func _ask(what: String, d := {}) -> Dictionary:
+	var r: Dictionary = await panel.main.account.ask(what, {"admin": panel.state.token}.merged(d))
+	if not is_inside_tree():
+		return {"error": ""}
+	if r.has("error"):
+		if r.error.contains("scaduto"):
+			panel.state.token = ""
+		panel._tell(r.error)
+	return r
+
+
+func _load() -> void:
+	var r := await _ask("admin_people")
+	if r.has("error"):
+		return
+	data = r
+	panel._tell("%d registrati, %d ospiti negli ultimi 90 giorni, %d partite in tutto." % [r.users.size(), r.guests.size(), int(r.games)])
+	_fill()
+	_choose({}, "Tutte le partite")
+
+
+static func when(at: float) -> String:
+	var d := Time.get_datetime_dict_from_unix_time(int(at) + int(Time.get_time_zone_from_system().bias) * 60)
+	return "%d/%d/%02d %02d:%02d" % [d.day, d.month, d.year % 100, d.hour, d.minute]
+
+
+func _clear(col: Control) -> void:
+	for c in col.get_children():
+		c.hide()
+		c.queue_free()
+
+
+func _fill() -> void:
+	_clear(people)
+	var any := false
+	for u in data.get(["users", "guests"][show_only], []):
+		var name_: String = u.username if show_only == 0 else u.ip
+		if search != "" and not (name_ + " " + str(u.get("name", "")) + " " + str(u.get("email", ""))).to_lower().contains(search):
+			continue
+		any = true
+		var text := ""
+		if show_only == 0:
+			text = "%s%s\n%s%s\nIscritto %s, visto %s\nOnline %d (%d vinte), computer e bot %d" % [name_, "" if u.get("points") == null else "   " + P.rank_name(int(u.points)),
+				u.email, "" if u.verified else " (da confermare)", when(u.created), when(u.seen), int(u.online), int(u.won), int(u.solo)]
+		else:
+			text = "%s\nPrima volta %s, ultima %s\n%s" % [name_, when(u.created), when(u.seen), "Ha solo aperto il gioco" if u.solo == 0 else "Contro il computer %d (%d vinte)" % [int(u.solo), int(u.won)]]
+		var b := Button.new()
+		b.text = text
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.add_theme_font_size_override("font_size", int(Style.px(18, 25)))
+		b.pressed.connect(func():
+			Audio.play("ui_click")
+			_choose({"user": u.id} if show_only == 0 else {"guest": u.ip}, "Partite di " + name_))
+		people.add_child(b)
+	if not any:
+		people.add_child(panel._wrapped("Nessuno."))
+
+
+func _choose(w: Dictionary, title: String) -> void:
+	who = w
+	head.text = title
+	games = []
+	_clear(log_)
+	_more()
+
+
+func _more() -> void:
+	asked += 1
+	var mine := asked
+	var r := await _ask("admin_games", who.merged({"skip": games.size()}))
+	if r.has("error") or mine != asked:
+		return
+	if games.is_empty() and r.games.is_empty():
+		log_.add_child(panel._wrapped("Nessuna partita."))
+	if more_btn != null and is_instance_valid(more_btn):
+		more_btn.hide()
+		more_btn.queue_free()
+	games.append_array(r.games)
+	for g in r.games:
+		log_.add_child(_game(g))
+	if r.more:
+		more_btn = panel._button(log_, "Mostra altre", _more)
+
+
+func _game(g: Dictionary) -> Label:
+	var a := str(g.a) if g.a != null else (str(g.ip) if g.ip != "" else "Eliminato")
+	var b := str(g.b) if g.b != null else "Eliminato"
+	var won: String = "patta" if g.winner < 0 else "vince " + (a if g.winner == 0 else b)
+	var long := "" if g.turns == 0 else ", %d turni, %d min" % [int(g.turns), ceili(g.secs / 60.0)]
+	var l: Label = panel._wrapped("%s   %s\n%s contro %s: %s%s" % [when(g.at), g.mode, a, b, won, long])
+	l.add_theme_font_size_override("font_size", int(Style.px(18, 25)))
+	return l

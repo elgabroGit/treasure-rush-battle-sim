@@ -37,7 +37,11 @@ Con metà partite vinte si apre una bustina ogni 5 o 6 duelli. Per rifare la sti
 
 ## Carte
 
-Si comincia con 30 carte: le 25 di un mazzo di base (Blu, Rosso o Verde) e 5 Comuni. Poi:
+Si comincia con 30 carte: un mazzo da 25 e 5 Comuni. I tre mazzi hanno un colore principale (Blu, Rosso o Verde) con 15 carte, e 10 Comuni degli altri due.
+
+Un mazzo di un solo colore perde 99 volte su 100 contro il colore che lo batte. Le 10 carte sono state scelte col simulatore: tra i tre mazzi nuovi, con l'IA normale, si vince tra il 43 e il 57%. Con un giocatore forte il caso peggiore è circa 2 su 3. Stanno in `START` di `tools/make_ladder.py`.
+
+Poi:
 
 - **Bustina** (6 Token): 5 carte. Per ognuna si estrae prima la rarità (60% Comune, 30% Non Comune, 8,5% Rara, 1,5% Segreta), poi la carta.
 - **Negozio**: 6 carte, uguali per tutti, cambiate ogni giorno. Il numero del giorno fa da seme del caso, quindi non c'è niente da salvare.

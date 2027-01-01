@@ -35,8 +35,7 @@ static func start(account: Node) -> void:
 
 ## Chiede i valori pubblicati. Le prove automatiche non toccano il server vero.
 static func fetch(account: Node) -> void:
-	var trial: bool = account.get_tree().get_script() != null and not account.url.begins_with("http://127.0.0.1")
-	if not account.on() or trial:
+	if not account.on() or account.trial():
 		return
 	var r: Dictionary = await account.ask("tuning", {}, 8.0)
 	if r.get("tuning") is Dictionary:

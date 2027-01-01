@@ -486,6 +486,7 @@ godot --path . --audio-driver Dummy --script res://tests/play_ui.gd
 # Account
 python account/test_server.py
 python account/test_ladder.py
+python account/test_people.py
 ```
 
 **Online in locale**, senza account: un server e due finestre di gioco.

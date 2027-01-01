@@ -475,7 +475,7 @@ func start_duel(expert_ := false) -> void:
 		s.seed_number = expert.number if expert.number > 0 else -1
 	s.quit_to_menu.connect(show_expert if expert_ else show_free)
 	s.rematch.connect(start_duel.bind(expert_))
-	_open_table(s)
+	_open_table(s, "Esperto" if expert_ else "Duello Libero", "Computer " + Thinker.LEVELS[s.brain])
 
 
 ## Al primissimo avvio, una volta sola.
@@ -501,7 +501,7 @@ func start_tutorial() -> void:
 			show_story()
 		else:
 			start_tutorial())
-	_open_table(s)
+	_open_table(s, "Tutorial", "Computer")
 
 
 ## Modalita' Storia: campagne e scala delle sfide stanno in ui/story.gd, qui si apre solo il tavolo.
@@ -552,7 +552,7 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 			story.draw())
 	s.quit_to_menu.connect(show_story.bind(true))
 	s.rematch.connect(start_story_duel.bind(story))
-	_open_table(s)
+	_open_table(s, "Storia Segreta" if story.dark else "Storia", str(foe.name))
 
 
 func _story_song(n: int) -> String:
@@ -590,7 +590,11 @@ func _set_three(on: bool) -> void:
 	save_setting("schermo", "3d", on)
 
 
-func _open_table(s: DuelScreen) -> void:
+## "mode": che tipo di partita contro il computer e', per lo storico. Vuoto: non si racconta (prove, online).
+func _open_table(s: DuelScreen, mode := "", foe := "") -> void:
+	if mode != "":
+		var t0 := Time.get_ticks_msec()
+		s.ended.connect(func(w: int): account.played(mode, foe, w, s.duel.turn, int((Time.get_ticks_msec() - t0) / 1000.0)))
 	s.three = three
 	s.view_changed.connect(_set_three)
 	_swap(s)

@@ -15,8 +15,10 @@ const CardView := preload("res://ui/card_view.gd")
 const Stepper := preload("res://ui/stepper.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const AdminLadder := preload("res://ui/admin_ladder.gd")
-const TABS := ["Sfide", "Bustine", "Carte", "Scalata"]
+const AdminPeople := preload("res://ui/admin_people.gd")
+const TABS := ["Sfide", "Bustine", "Carte", "Scalata", "Giocatori"]
 const LADDER := 3                      # questa linguetta ha regole sue, solo sul server
+const PEOPLE := 4                      # questa si guarda e basta
 const PACKS := 2000                    # bustine aperte per la prova
 const ROUNDS := 60000                  # rende lento tirare a indovinare dall'impronta
 
@@ -29,6 +31,7 @@ var body := Control.new()      # la linguetta aperta
 var info := Label.new()
 var tab_btns: Array = []
 var story_btns: Array = []     # valgono solo per la Storia
+var edit_btns: Array = []      # tutti quelli in basso: in "Giocatori" non c'e' niente da pubblicare
 var steppers := {}
 var report: RichTextLabel
 var rows: VBoxContainer        # elenco delle carte
@@ -153,6 +156,9 @@ func _edit(part: String, key: String, name: String, value: Variant, usual: Varia
 
 
 func _tell(text := "") -> void:
+	if state.tab == PEOPLE:
+		info.text = text
+		return
 	if state.tab == LADDER:
 		info.text = text if text != "" else ("Valori pubblicati: valgono per tutti. Giocatori nella Scalata: %d." % int(state.ladder.get("players", 0)) if _same_ladder() else "Modifiche non ancora pubblicate.")
 		return
@@ -247,8 +253,8 @@ func _panel() -> void:
 	for i in TABS.size():
 		var b := Button.new()
 		b.text = TABS[i]
-		b.position = Vector2(640 + i * 240, 22)
-		b.size = Vector2(226, Style.px(60, 78))
+		b.position = Vector2(620 + i * 202, 22)
+		b.size = Vector2(192, Style.px(60, 78))
 		b.pressed.connect(func():
 			Audio.play("ui_click")
 			_open(i))
@@ -271,6 +277,7 @@ func _panel() -> void:
 	for b in [["Usa solo qui", _here], ["Pubblica per tutti", _publish], ["Valori originali", _original], ["Torna ai valori di tutti", _forget], ["Annulla pubblicazione", _undo]]:
 		var made := _button(line, b[0], b[1])
 		made.clip_text = true
+		edit_btns.append(made)
 		if b[1] in [_here, _forget]:
 			story_btns.append(made)
 		made.add_theme_font_size_override("font_size", int(Style.px(20, 27)))
@@ -286,9 +293,24 @@ func _open(tab: int) -> void:
 		c.hide()
 		c.queue_free()
 	steppers = {}
-	for b in story_btns:
-		b.disabled = tab == LADDER
-	[_stages, _phases, _cards, _ladder][tab].call()
+	for b in edit_btns:
+		b.disabled = tab == PEOPLE or (tab == LADDER and b in story_btns)
+	[_stages, _phases, _cards, _ladder, _people][tab].call()
+
+
+# ---------------------------------------------------------------- Giocatori
+
+func _people() -> void:
+	if not main.account.on():
+		_tell("Qui non c'è un server: i giocatori si vedono solo da lì.")
+		return
+	if state.token == "":
+		_ask_password("Giocatori e partite", "Sono dati personali e stanno sul server: serve la password scelta sulla VPS.", func(): _open(0), func(_t): _open(PEOPLE), false)
+		return
+	_tell("Carico...")
+	var page := AdminPeople.new()
+	body.add_child(page)
+	page.setup(self)
 
 
 # ---------------------------------------------------------------- Scalata
