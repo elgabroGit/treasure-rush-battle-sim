@@ -108,7 +108,13 @@ func _ban_page() -> void:
 	_center(side, foe.name, Style.px(38, 44), Color.WHITE)
 	if foe.bot:
 		side.add_child(Awards.bot(int(Style.px(20, 26))))
-	side.add_child(Awards.rank(foe.points, Style.px(190, 180)))
+	var marks := HBoxContainer.new()
+	marks.alignment = BoxContainer.ALIGNMENT_CENTER
+	marks.add_child(Awards.explain(Awards.rank(foe.points, Style.px(190, 180)), "%s\nIl suo rank nella Scalata." % P.rank_name(foe.points)))
+	var chosen := Awards.chosen(P.clean_look(foe.look), Style.px(130, 125), false)
+	if chosen != null:
+		marks.add_child(chosen)
+	side.add_child(marks)
 	_center(side, P.rank_name(foe.points), Style.px(28, 34), Color("dfe8ff"))
 	_center(side, "Token: tu %d, %s %d" % [foe.tokens[0], foe.name, foe.tokens[1]], Style.px(22, 28), Color("dfe8ff"))
 	var title := Style.label("Banna una carta", int(Style.px(64, 62)), Color.WHITE, true)

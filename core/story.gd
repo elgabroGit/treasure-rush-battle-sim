@@ -13,6 +13,7 @@
 ## vinta si puo' rigiocare quando si vuole come campagna "segreta".
 extends RefCounted
 
+const Prizes := preload("res://core/prizes.gd")
 const DB := preload("res://core/card_db.gd")
 
 const CAMPAIGNS := {"forte": "Scalata del Forte", "segreta": "Discesa sotto il Forte"}   # nell'ordine della schermata
@@ -239,7 +240,7 @@ static func _numbers(from: Dictionary, table: Array) -> Dictionary:
 
 
 static func clean(t: Variant) -> Dictionary:
-	var out := {"stages": {}, "phases": {}, "cards": {}, "tales": {}}
+	var out := {"stages": {}, "phases": {}, "cards": {}, "tales": {}, "prizes": Prizes.clean(_part(t, "prizes"), clean_text)}
 	for k in TALES:
 		var lines := _clean_tale(_part(_part(t, "tales"), k).get("lines"), k)
 		if lines != normal_tale(k):

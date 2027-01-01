@@ -5,6 +5,7 @@ extends Node
 const SITE := "https://treasurerushgame.elgabroweb.it/"   # termini e privacy
 
 signal changed                 # entrato, uscito o profilo cambiato
+signal won(keys)               # premi nuovi, da annunciare
 
 ## I test usano un altro file. Quelli che se ne dimenticano ("--script") non trovano comunque l'accesso vero:
 ## i mazzi di prova finirebbero nell'account.
@@ -68,6 +69,8 @@ func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 			known = me.username
 			_store()
 		changed.emit()
+	if out.get("news") is Array:
+		won.emit(out.news)
 	return out
 
 

@@ -255,7 +255,7 @@ func _put_badge() -> void:
 
 
 func _profile(look: Dictionary, who: String, points: int, bot := false) -> Control:
-	var row := Awards.face(look, who, Style.px(52, 64))
+	var row := Awards.face(look, who, Style.px(52, 64), points < 0)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.size = Vector2(220, Style.px(52, 64))
 	if points >= 0:

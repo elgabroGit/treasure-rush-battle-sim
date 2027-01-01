@@ -31,7 +31,16 @@ NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more':
 for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
     NUMBERS |= {'odds ' + r: (0, 1000, odds), 'price ' + r: (1, 200, price), 'shard ' + r: (0, 2000, shard), 'craft ' + r: (1, 5000, craft)}
 # Cio' che l'amministratore puo' cambiare a un giocatore: minimo e massimo
-PLAYER = {'points': (0, 100000), 'best': (0, 100000), 'tokens': (BASE, 9999), 'shards': (0, 999999), 'won': (0, 99999), 'lost': (0, 99999), 'drawn': (0, 99999)}
+PLAYER = {'points': (0, 100000), 'best': (0, 100000), 'tokens': (BASE, 9999), 'shards': (0, 999999), 'won': (0, 99999), 'lost': (0, 99999), 'drawn': (0, 99999),
+    'gained': (0, 99999), 'earned': (0, 999999), 'packs': (0, 99999), 'crushed': (0, 99999), 'quick': (0, 99999)}
+# Contati da sempre, e non scendono mai: carte ottenute, Token guadagnati, bustine aperte, carte sbriciolate, vittorie lampo
+COUNTS = ('gained', 'earned', 'packs', 'crushed', 'quick')
+# I premi della Bacheca: cosa si conta e quanto ne serve. Nomi e disegni stanno in ui/awards.gd.
+PRIZE = {'cards100': ('gained', 100), 'cards200': ('gained', 200), 'cards300': ('gained', 300),
+    'packs5': ('packs', 5), 'packs10': ('packs', 10), 'packs25': ('packs', 25), 'packs60': ('packs', 60), 'packs100': ('packs', 100),
+    'gems30': ('earned', 30), 'gems100': ('earned', 100), 'gems1000': ('earned', 1000),
+    'crush5': ('crushed', 5), 'crush10': ('crushed', 10), 'crush25': ('crushed', 25), 'crush100': ('crushed', 100), 'wins10': ('won', 10), 'quick1': ('quick', 1)}
+SETS = {'set2': 2, 'set3': 3, 'set4': 4}   # almeno una copia di ogni carta non bannata, fino a questa rarita'
 SAVES = 20                       # modifiche annullabili per ogni giocatore
 # Per ogni carta: si trova nelle bustine, puo' stare nel negozio, si puo' bannare prima di un duello, copie permesse (0 = bannata)
 BANNED = {'01_WHITE'}            # bannate se l'amministratore non dice altro: Olam'Akhel
@@ -61,7 +70,7 @@ class Ladder:
     """Si unisce ad App di account/server.py, che mette a disposizione db, user e admin."""
     Bad = ValueError             # la sostituisce account/server.py con la sua
     dice = random.SystemRandom()
-    PRIZES = ('story', 'dark')    # i premi di AWARDS in account/server.py
+    PRIZES = ('story', 'dark')    # i premi di AWARDS in account/server.py: gli altri dipendono dai numeri del giocatore
 
     # ---- regole di adesso
     def ladder_rules(self, c):
@@ -110,6 +119,45 @@ class Ladder:
         if not c.execute('delete from ladder_rules where id=(select max(id) from ladder_rules)').rowcount: raise self.Bad('Non c\'è niente da annullare: valgono già i valori originali.')
         return self.ladder_admin_view(c)
 
+    # ---- premi della Scalata
+    def ladder_setup(self, c):
+        """Le colonne aggiunte dopo. Carte e Token gia' ottenuti si ricavano, bustine e carte sbriciolate partono da zero."""
+        have = {r['name'] for r in c.execute('pragma table_info(ladder)')}
+        for k in COUNTS:
+            if k not in have: c.execute(f'alter table ladder add column {k} integer not null default 0')
+        if 'gained' in have: return
+        for r in c.execute('select user, tokens, pool from ladder').fetchall():
+            log = c.execute('select coalesce(sum(tokens),0) n from ladder_log where user=? and tokens>0', (r['user'],)).fetchone()['n']
+            c.execute('update ladder set gained=?, earned=? where user=?', (sum(json.loads(r['pool']).values()), max(r['tokens'], BASE + log), r['user']))
+            self.ladder_prizes(c, self.climber(c, r['user']))
+
+    def prize_goals(self, c):
+        """Quanto serve per ogni premio: l'amministratore puo' cambiarlo (pannello, linguetta Premi)."""
+        t = self.tuning(c)['tuning'].get('prizes', {}); out = {}
+        for k, (what, many) in PRIZE.items():
+            v = t[k].get('goal') if k in t else None
+            out[k] = what, int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 1 <= v <= 100000 else many
+        return out
+
+    def ladder_goals(self, c, r, cards):
+        """{premio: [a che punto e', quanto serve]}"""
+        out = {k: [min(r[what], many), many] for k, (what, many) in self.prize_goals(c).items()}
+        out['quick1'] = [min(r['quick'], 1), 1]   # qui il numero dice entro che turno, non quante volte
+        for k, top in SETS.items():
+            need = [x for x in CARDS if cards[x]['limit'] > 0 and RARITIES.index(rarity(x)) < top]
+            out[k] = [sum(x in r['pool'] for x in need), len(need)]
+        return out
+
+    def ladder_met(self, c, r, cards): return [k for k, (now, goal) in self.ladder_goals(c, r, cards).items() if now >= goal]
+
+    def ladder_prizes(self, c, r, cards=None): self.give(c, r['user'], self.ladder_met(c, r, cards or self.ladder_now(c)[1]))
+
+    def ladder_points(self, c, uid):
+        r = c.execute('select points from ladder where user=?', (uid,)).fetchone(); return r['points'] if r else None
+
+    def ladder_progress(self, c, uid):
+        return self.ladder_goals(c, self.climber(c, uid), self.ladder_now(c)[1]) if self.ladder_points(c, uid) is not None else {}
+
     # ---- un giocatore, dal pannello amministratore
     def climber_view(self, c, uid):
         u = c.execute('select username, awards from users where id=?', (uid,)).fetchone()
@@ -140,11 +188,10 @@ class Ladder:
         had = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
         c.execute('insert into ladder_saves(user,at,data) values(?,?,?)', (uid, int(time.time()), json.dumps(r | {'awards': had}, ensure_ascii=False)))
         c.execute('delete from ladder_saves where user=? and id not in (select id from ladder_saves where user=? order by id desc limit ?)', (uid, uid, SAVES))
-        r |= {k: int(v) for k, v in new.items()}
+        _, cards = self.ladder_now(c); before = self.ladder_met(c, r, cards); r |= {k: int(v) for k, v in new.items()}
         for k, v in pool.items():
             r['pool'][k] = int(v)
             if not v: del r['pool'][k]
-        _, cards = self.ladder_now(c)
         for name, deck in r['decks'].items():   # le carte tolte escono dai mazzi, e al loro posto ne entrano altre fra quelle rimaste
             keep = []
             for k in deck:
@@ -154,6 +201,8 @@ class Ladder:
                 if k: keep.append(k)
             r['decks'][name] = keep
         now = {k: v for k, v in had.items() if prizes.get(k, True)} | {k: int(time.time()) for k, v in prizes.items() if v and k not in had}
+        # Un numero abbassato qui sotto la soglia toglie anche il suo premio: serve per le prove.
+        self.climber_count(r); met = self.ladder_met(c, r, cards); now = {k: v for k, v in now.items() if k not in before or k in met}
         c.execute('update users set awards=? where id=?', (json.dumps(now), uid))
         self.climber_save(c, r); return self.climber_view(c, uid)
 
@@ -162,7 +211,8 @@ class Ladder:
         uid = self.climber_id(d); self.climber(c, uid, True)
         x = c.execute('select id, data from ladder_saves where user=? order by id desc limit 1', (uid,)).fetchone()
         if not x: raise self.Bad('Non c\'è niente da annullare per questo giocatore.')
-        r = json.loads(x['data']); c.execute('update users set awards=? where id=?', (json.dumps(r['awards']), uid))
+        r = self.climber(c, uid) | json.loads(x['data']); r |= {'had': sum(r['pool'].values()), 'held': r['tokens']}   # tornare indietro non e' guadagnare
+        c.execute('update users set awards=? where id=?', (json.dumps(r['awards']), uid))
         self.climber_save(c, r); c.execute('delete from ladder_saves where id=?', (x['id'],)); return self.climber_view(c, uid)
 
     # ---- il giocatore
@@ -171,11 +221,17 @@ class Ladder:
         if write and not c.in_transaction: c.execute('begin immediate')
         r = c.execute('select * from ladder where user=?', (uid,)).fetchone()
         if not r: raise self.Bad('Non hai ancora iniziato la Scalata.')
-        return dict(r) | {'pool': json.loads(r['pool']), 'decks': json.loads(r['decks'])}
+        pool = json.loads(r['pool']); return dict(r) | {'pool': pool, 'decks': json.loads(r['decks']), 'had': sum(pool.values()), 'held': r['tokens']}
+
+    def climber_count(self, r):
+        """Carte e Token in piu' rispetto a quando la riga e' stata letta entrano nei totali."""
+        n = sum(r['pool'].values()); r['gained'] += max(0, n - r['had']); r['earned'] += max(0, r['tokens'] - r['held']); r |= {'had': n, 'held': r['tokens']}
 
     def climber_save(self, c, r):
-        c.execute('update ladder set points=?, best=?, tokens=?, shards=?, pool=?, decks=?, chosen=?, won=?, lost=?, drawn=? where user=?', (r['points'], max(r['best'], r['points']),
-            r['tokens'], r['shards'], json.dumps(r['pool']), json.dumps(r['decks'], ensure_ascii=False), r['chosen'], r['won'], r['lost'], r['drawn'], r['user']))
+        self.climber_count(r)
+        c.execute('update ladder set points=?, best=?, tokens=?, shards=?, pool=?, decks=?, chosen=?, won=?, lost=?, drawn=?, gained=?, earned=?, packs=?, crushed=?, quick=? where user=?', (r['points'], max(r['best'], r['points']),
+            r['tokens'], r['shards'], json.dumps(r['pool']), json.dumps(r['decks'], ensure_ascii=False), r['chosen'], r['won'], r['lost'], r['drawn'], *(r[k] for k in COUNTS), r['user']))
+        self.ladder_prizes(c, r)
 
     def shop(self, cards, many):
         """Le carte in vendita oggi: uguali per tutti, cambiano a mezzanotte (ora di Greenwich)."""
@@ -243,14 +299,14 @@ class Ladder:
 
     def api_ladder(self, c, d, u):
         if not c.execute('select 1 from ladder where user=?', (u['id'],)).fetchone(): return {'started': False, 'starters': DATA['starters'], 'numbers': self.ladder_now(c)[0]}
-        return self.ladder_state(c, u['id'])
+        out = self.ladder_state(c, u['id']); self.ladder_prizes(c, self.climber(c, u['id'])); return out   # la ban list puo' aver completato una raccolta
 
     def api_ladder_start(self, c, d, u):
         s = DATA['starters'].get(d.get('starter')) if isinstance(d.get('starter'), str) else None
         if not s: raise self.Bad('Mazzo di partenza non valido.')
         pool = {}
         for k in s['deck'] + s['extra']: pool[k] = pool.get(k, 0) + 1
-        if not c.execute('insert or ignore into ladder(user,tokens,pool,decks,chosen,started) values(?,?,?,?,?,?)', (u['id'], BASE, json.dumps(pool), json.dumps({s['name']: s['deck']}), s['name'], int(time.time()))).rowcount:
+        if not c.execute('insert or ignore into ladder(user,tokens,pool,decks,chosen,started,gained,earned) values(?,?,?,?,?,?,?,?)', (u['id'], BASE, json.dumps(pool), json.dumps({s['name']: s['deck']}), s['name'], int(time.time()), sum(pool.values()), BASE)).rowcount:
             raise self.Bad('Hai già iniziato la Scalata.')
         return self.ladder_state(c, u['id'])
 
@@ -294,6 +350,7 @@ class Ladder:
         r = self.climber(c, u['id'], True); n, cards = self.ladder_now(c); self.pay(r, n['pack'])
         got = [self.draw(n, cards) for _ in range(5)]
         for k in got: r['pool'][k] = r['pool'].get(k, 0) + 1
+        r['packs'] += 1
         self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'got': got}
 
     def api_ladder_buy(self, c, d, u):
@@ -318,15 +375,15 @@ class Ladder:
             if k not in CARDS or isinstance(many, bool) or not isinstance(many, (int, float)) or many != int(many) or not 1 <= many <= r['pool'].get(k, 0): raise self.Bad('Carta non valida.')
             many = int(many)
             if r['pool'][k] - many < max([0] + [deck.count(k) for deck in r['decks'].values()]): raise self.Bad(f"{CARDS[k]['nome']} è in un tuo mazzo: prima toglila da lì.")
-            r['pool'][k] -= many; gain += many * n['shard ' + rarity(k)]
+            r['pool'][k] -= many; r['crushed'] += many; gain += many * n['shard ' + rarity(k)]
             if not r['pool'][k]: del r['pool'][k]
         if sum(r['pool'].values()) < MIN_DECK: raise self.Bad(f'Devono restarti almeno {MIN_DECK} carte.')
         r['shards'] += gain; self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'gain': gain}
 
     def api_ladder_top(self, c, d, u):
-        rows = c.execute('select u.username, u.name, u.avatar, u.awards, l.points, l.tokens, l.won, l.lost, l.drawn from ladder l join users u on u.id=l.user order by l.points desc, l.won desc, l.started limit 100').fetchall()
+        rows = c.execute('select u.username, u.name, u.avatar, u.awards, u.badge, l.points, l.tokens, l.won, l.lost, l.drawn from ladder l join users u on u.id=l.user order by l.points desc, l.won desc, l.started limit 100').fetchall()
         rx = self.rx(c)
-        return {'top': [dict(x) | {'name': words.veil(x['name'], rx), 'awards': list(json.loads(x['awards']))} for x in rows]}
+        return {'top': [dict(x) | {'name': words.veil(x['name'], rx), 'awards': list(json.loads(x['awards']))} | self.badge(x['badge'], json.loads(x['awards']), x['points']) for x in rows]}
 
     def ladder_badge(self, c, uid):
         """Cio' che si vede nei profili. None se non ha mai giocato la Scalata."""
@@ -344,7 +401,7 @@ class Ladder:
     def ladder_dump(self, c, uid):
         """Per l'esportazione dei dati."""
         if not self.ladder_badge(c, uid): return None
-        r = self.climber(c, uid); del r['user']
+        r = self.climber(c, uid); del r['user'], r['had'], r['held']
         return r | {'partite': [dict(x) for x in c.execute('select at, foe, bot, result, points, tokens from ladder_log where user=? order by id', (uid,))]}
 
     # ---- richieste del server di gioco
@@ -382,7 +439,7 @@ class Ladder:
             'points': max(div * STEP * 3, r['points'] + dice.randint(-40, 40)), 'tokens': max(BASE, min(MOST, r['tokens']) + dice.randint(-3, 3))}
 
     def internal_ladder_end(self, c, d):
-        """Risultato di una partita: {game, players: [{user, result, foe, foe_points, bot}]}. Ripeterlo non cambia niente."""
+        """Risultato di una partita: {game, turns, quit, players: [{user, result, foe, foe_points, bot}]}. Ripeterlo non cambia niente."""
         if not c.in_transaction: c.execute('begin immediate')
         n, _ = self.ladder_now(c)
         for p in d['players']:
@@ -396,5 +453,6 @@ class Ladder:
             c.execute('insert into ladder_log(user,game,at,foe,foe_points,bot,result,points,tokens) values(?,?,?,?,?,?,?,?,?)', (r['user'], str(d['game'])[:40], int(time.time()),
                 str(p['foe'])[:16], int(p['foe_points']), int(bool(p['bot'])), res, points - r['points'], tokens - r['tokens']))
             r['points'], r['tokens'] = points, tokens; r[{1: 'won', 0: 'drawn', -1: 'lost'}[res]] += 1
+            if res == 1 and 1 <= d.get('turns', 0) <= self.prize_goals(c)['quick1'][1] and d.get('quit') is not True: r['quick'] += 1   # se l'altro abbandona non vale
             self.climber_save(c, r)
         return {}

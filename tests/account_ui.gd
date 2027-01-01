@@ -4,6 +4,7 @@ extends SceneTree
 
 const Net := preload("res://net/client.gd")
 const DB := preload("res://core/card_db.gd")
+const Prize := preload("res://ui/prize.gd")
 const PlayerCard := preload("res://ui/player_card.gd")
 
 var bad := 0
@@ -59,6 +60,16 @@ func card(face: Control, who: String, name: String) -> void:
 	await shot("profilo_" + name)
 	await tap(p.panel.get_global_rect().get_center())
 	ok(popup() == p and not p.closing, "toccando dentro resta aperto")
+	for i in 30:   # la rotellina oltre la fine non deve chiuderlo
+		for down in [true, false]:
+			var e := InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			e.pressed = down
+			e.position = Vector2(40, 540) if i % 2 == 0 else p.panel.get_global_rect().get_center()
+			e.global_position = e.position
+			root.push_input(e)
+	await create_timer(0.3).timeout
+	ok(popup() == p and not p.closing, "la rotellina non lo chiude")
 	await tap(Vector2(40, 540))
 	ok(await until(func(): return popup() == null), "toccando fuori si chiude")
 
@@ -177,13 +188,13 @@ func _run() -> void:
 	var mine := func(): return lobby.rows.values().filter(func(w): return "Altro" + tag in w.name.text)
 	ok(await until(func(): return mine.call().size() == 1), "la stanza dell'altro e' nell'elenco")
 	var faces: Control = mine.call()[0].faces
-	ok(faces.get_child_count() == 1 and faces.get_child(0).get_child(1).get_child_count() == 2, "nell'elenco si vedono immagine e due stelle")
+	ok(faces.get_child_count() == 1 and faces.get_child(0).get_child_count() == 4 and faces.get_child(0).get_child(1).tooltip_text.begins_with("Stella Nera") and faces.get_child(0).get_child(3).text == mine.call()[0].name.text, "nell'elenco immagine, un premio solo e nome")
 	await fits("elenco")
 	await shot("elenco")
 	await card(faces.get_child(0), "Altro" + tag, "elenco")
 	lobby._ask(lobby.lobby.rooms.filter(func(r): return r.names[0] == "Altro" + tag)[0].id)
 	ok(await until(func(): return foe.knocks.size() == 1 and lobby.page == "wait"), "richiesta mandata")
-	ok(foe.knocks[0].look == {"avatar": "", "awards": [], "user": user}, "l'host vede chi chiede: %s" % [foe.knocks[0].look])
+	ok(foe.knocks[0].look == {"avatar": "", "awards": [], "user": user, "badge": ""}, "l'host vede chi chiede: %s" % [foe.knocks[0].look])
 	await fits("attesa")
 	await shot("attesa")
 	lobby._cancel()
@@ -200,7 +211,7 @@ func _run() -> void:
 	foe.enter({"t": "join", "code": room, "name": "Furbo", "deck": deck, "ticket": (await acc2.ask("ticket")).ticket})
 	ok(await until(func(): return state.started and "duel" in main.screen), "partita iniziata")
 	ok(main.screen.foe_name == "Altro" + tag, "il nome lo decide l'account: " + str(main.screen.foe_name))
-	ok(main.screen.badge != null and main.screen.badge.get_child(1).get_child_count() == 2, "stelle dell'avversario sul tavolo")
+	ok(main.screen.badge != null and main.screen.badge.get_child(1).tooltip_text.begins_with("Stella Nera"), "il premio dell'avversario sul tavolo")
 	await create_timer(1.0).timeout
 	await shot("duello")
 	await card(main.screen.badge, "Altro" + tag, "avversario")
@@ -255,13 +266,45 @@ func _run() -> void:
 	lease = (await acc.ask("story_open", {"device": "x", "label": "x"})).lease
 	await acc.ask("story_save", {"lease": lease, "data": {"phase": "end", "best": 21}})
 	await acc.ask("story_close", {"lease": lease})
+	var prize := func(): return main.get_children().filter(func(c): return c is Prize and not c.is_queued_for_deletion())
+	ok(await until(func(): return prize.call().size() == 1) and prize.call()[0].keys == ["story"], "il premio nuovo viene annunciato")
+	await create_timer(0.8).timeout
+	await shot("premio")
+	prize.call()[0].close()
+	await create_timer(0.8).timeout
+	ok(prize.call().is_empty() and not (await acc.ask("me")).has("news"), "una volta sola")
 	press("Bacheca")
 	await done()
 	await process_frame
+	var pick: Callable = func(): return main.screen.find_children("*", "OptionButton", true, false).filter(func(b): return b.has_meta("scelta") and not b.is_queued_for_deletion())[0]
+	ok(pick.call().get_meta("scelta") == ["", "none", "story"] and acc.me.face.badge == "story", "si sceglie fra i propri premi")
+	pick.call().item_selected.emit(1)
+	ok(await until(func(): return acc.me.badge == "none" and acc.me.face.badge == ""), "nessun premio accanto al nome")
+	await done()
+	pick.call().item_selected.emit(2)
+	ok(await until(func(): return acc.me.badge == "story"), "premio scelto")
+	await done()
+	var star: Control = main.screen.find_children("*", "ColorRect", true, false).filter(func(n): return n.is_visible_in_tree() and n.size.x > 200 and "Hai vinto la Scalata del Forte" in n.tooltip_text)[0]
+	if tag == "touch":
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = true
+		e.position = star.get_global_rect().get_center()
+		e.global_position = e.position
+		root.push_input(e)
+		await create_timer(0.6).timeout
+		ok(star.get_child_count() == 1 and "Hai vinto" in star.get_child(0).text, "tenendo premuto si legge la spiegazione")
+		await shot("spiegazione")
+		e = e.duplicate()
+		e.pressed = false
+		root.push_input(e)
+		await create_timer(0.1).timeout
+		ok(star.get_child_count() == 0, "e lasciando sparisce")
 	ok(acc.me.awards.keys() == ["story"] and main.screen.find_children("*", "Label", true, false).any(func(l): return l.text == "???"), "una stella vinta, l'altra resta un mistero")
 	await fits("bacheca")
 	await shot("bacheca")
 	press("Profilo")
+	ok(main.screen.find_children("*", "VBoxContainer", true, false).any(func(n): return n.get_meta("premio", "") == "story"), "il premio scelto si vede nel proprio account")
 	press("Cambia immagine")
 	await fits("immagini")
 	await shot("immagini")

@@ -95,6 +95,8 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `net/server.tscn`, `net/server.gd` | Server di gioco | [Server](Server.md) |
 | `net/account.gd` | Richieste agli account | [Account](Account.md) |
 | `ui/awards.gd` | Immagine e premi dei giocatori | [Account](Account.md#immagine-e-premi) |
+| `core/prizes.gd` | Nomi, testi e soglie dei premi | [Account](Account.md#i-premi) |
+| `ui/prize.gd` | Finestra "Premio ottenuto!" | [Account](Account.md#i-premi) |
 | `net/deck_sync.gd` | I mazzi nell'account, uguali su ogni dispositivo | [Account](Account.md#i-mazzi-su-tutti-i-dispositivi) |
 | `net/story_sync.gd` | La Storia nell'account, un dispositivo alla volta | [Storia](Storia.md) |
 | `net/tuning.gd` | Valori della Storia pubblicati per tutti o solo sul dispositivo | [Amministratore](Amministratore.md) |

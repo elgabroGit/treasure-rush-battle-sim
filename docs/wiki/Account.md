@@ -44,6 +44,8 @@ erDiagram
         text decks
         text avatar "numero di una carta"
         text awards "premi e date"
+        text badge "premio accanto al nome"
+        text news "premi da annunciare"
     }
     sessions {
         text hash "impronta della chiave"
@@ -207,9 +209,20 @@ I dati sono quelli di `api_profile`, che toglie i Token e ciò che il giocatore 
 
 La carta preferita è un testo libero. Se coincide con il nome di una carta, la finestra mostra anche la carta.
 
-I premi li decide il server, mai il gioco: a ogni salvataggio della Storia `award()` controlla le condizioni di `AWARDS` e scrive la data di quelli nuovi. Un premio vinto non si toglie. Chi aveva già finito la Storia l'ha ricevuto quando la colonna è stata aggiunta.
+### I premi
 
-Il server di gioco riceve immagine e premi insieme al biglietto e li mette nell'elenco delle stanze (`looks`), nelle richieste e nel messaggio `start` (`look`). Le versioni vecchie del gioco li ignorano. Li disegna [ui/awards.gd](../../ui/awards.gd).
+I premi li decide il server, mai il gioco. Nomi, testi e disegni stanno invece in [core/prizes.gd](../../core/prizes.gd).
+
+- **Storia:** a ogni salvataggio `award()` controlla le condizioni di `AWARDS`.
+- **Scalata:** `ladder_prizes()` confronta i numeri del giocatore con `PRIZE` e `SETS` di `account/ladder.py`, a ogni modifica della sua riga.
+
+`give()` scrive la data dei premi nuovi. Un premio vinto non si toglie. I nuovi restano anche nella colonna `news`, che accompagna ogni risposta del server finché il gioco non li ha annunciati (`news_seen`). L'annuncio è [ui/prize.gd](../../ui/prize.gd): `_announce()` di `ui/main.gd` aspetta che non ci siano duelli, bustine o altre finestre.
+
+**Il premio accanto al nome** è uno solo. La scelta sta nella colonna `badge`: un premio vinto, `rank`, `none`, oppure vuota. Vuota vuol dire automatica: la stella più difficile, altrimenti il rank. `badge()` in `account/server.py` decide cosa si vede davvero, e `Awards.chosen` lo disegna. Dove il rank c'è già (classifica, duelli della Scalata) non si ripete.
+
+`Awards.explain` aggiunge la spiegazione a un disegno: con il mouse è un suggerimento, con il dito compare tenendo premuto.
+
+Il server di gioco riceve immagine, premi e premio scelto insieme al biglietto e li mette nell'elenco delle stanze (`looks`), nelle richieste e nel messaggio `start` (`look`). Le versioni vecchie del gioco li ignorano. Li disegna [ui/awards.gd](../../ui/awards.gd).
 
 ## I mazzi su tutti i dispositivi
 

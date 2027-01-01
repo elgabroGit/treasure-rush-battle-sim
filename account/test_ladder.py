@@ -74,11 +74,37 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(all(cl('save', **x)[0] == 400 for x in ({'set': {'points': -1}}, {'set': {'tokens': 9}}, {'set': {'x': 1}}, {'set': {'points': True}}, {'set': {'points': 1.5}}, {'set': 3}, {'pool': {'99_X': 1}}, {'pool': {'01_BLUE': 100}}, {'pool': {'00_VOID': 1}}, {'awards': {'x': True}}, {'awards': {'dark': 1}}, {'user': 99}, {'user': 'x'})) and cl()[1] == was, 'modifiche non valide: non cambia niente')
     r = cl('save', set={'points': 1210, 'tokens': 40.0, 'shards': 9}, pool={'01_BLUE': 0, '05_RED': 2}, awards={'dark': True})[1]
     ok((r['points'], r['best'], r['tokens'], r['shards'], r['pool']) == (1210, 1210, 40, 9, {'02_BLUE': 3, '05_RED': 2}) and 'dark' in r['awards'] and '01_BLUE' not in r['decks']['A'] and len(r['decks']['A']) == 2, 'rank, Token, carte e premi cambiati, mazzi in regola')
-    ok(lad()[1]['points'] == 1210 and go('/api/me', token=M)[1]['me']['awards'].keys() == {'dark'}, 'il giocatore li vede')
-    cl('save', set={'points': 0, 'best': 0}, awards={'dark': False}); ok(cl()[1]['best'] == 0 and cl()[1]['awards'] == {}, 'si puo\' anche togliere')
+    ok(lad()[1]['points'] == 1210 and go('/api/me', token=M)[1]['me']['awards'].keys() == {'dark', 'gems30'}, 'il giocatore li vede')
+    cl('save', set={'points': 0, 'best': 0}, awards={'dark': False}); ok(cl()[1]['best'] == 0 and list(cl()[1]['awards']) == ['gems30'], 'si puo\' anche togliere')
     cl('undo'); r = cl('undo')[1]; ok({k: v for k, v in r.items()} == was, 'annullando due volte torna com\'era')
     ok(cl(user=2)[1]['started'] is False and cl('save', user=2, set={'points': 5})[0] == 400 and cl('start', user=2, starter='GREEN')[1]['tokens'] == 10, 'chi non ha iniziato si puo\' far partire')
-    with app.db() as c: c.execute('delete from ladder where user=2')
+    # Premi
+    me = lambda t=M: go('/api/me', token=t)[1]; names = lambda: set(me()['me']['awards'])
+    cl('undo'); cl('save', set={'tokens': 200, 'gained': 99, 'earned': 20, 'packs': 4, 'crushed': 0, 'won': 9, 'quick': 0}, pool={}); go('/api/news_seen', token=M, keys=list(ladder.PRIZE) + ['dark'])
+    ok(not names() & {'cards100', 'packs5', 'wins10', 'quick1'} and me()['me']['progress']['packs5'] == [4, 5], f"a un passo dai premi {names()}")
+    r = lad('pack')[1]; ok({'cards100', 'packs5'} <= names() and 'packs10' not in names() and set(r['news']) == {'cards100', 'packs5'}, f"una bustina: carte e bustine contate, con l'avviso {r.get('news')}")
+    go('/api/news_seen', token=M, keys=['packs5']); ok(me()['news'] == ['cards100'], 'un avviso letto non torna'); go('/api/news_seen', token=M, keys=['cards100']); ok('news' not in me(), 'letti tutti')
+    earned = cl()[1]['earned']; put(1, pool='{"07_BLUE":40}', decks='{"A":[]}'); lad('shard', cards={'07_BLUE': 5}); x = cl()[1]; ok(x['crushed'] == 5 and 'crush5' in names() and x['gained'] == 104 and x['earned'] == earned, 'sbriciolare e spendere non tolgono niente')
+    put(1, pool=json.dumps({k: 1 for k in ladder.CARDS if ladder.rarity(k) in ('Comune', 'Non Comune')})); lad(); ok('set2' in names() and 'set3' not in names(), 'raccolta completa fino a Non Comune')
+    put(1, pool=json.dumps({k: 1 for k in ladder.CARDS if k != '01_WHITE'})); lad(); ok({'set3', 'set4'} <= names(), 'le bannate non servono')
+    fast = lambda game, **d: inn('end', game=game, players=[dict(user=1, result=1, foe='x', foe_points=0, bot=True)], **d)
+    fast('q1', turns=1, quit=True); fast('q2', turns=2); ok('quick1' not in names() and 'wins10' in names(), 'un abbandono al primo turno non e\' un colpo di fulmine'); fast('q3', turns=1); ok('quick1' in names(), 'vittoria in un turno')
+    go('/api/admin_save', admin=A, tuning={'prizes': {'quick1': {'goal': 3}}}); q = cl()[1]['quick']; fast('q4', turns=3); fast('q5', turns=4); ok(cl()[1]['quick'] == q + 1, 'i turni si cambiano dal pannello'); go('/api/admin_undo', admin=A)
+    cl('save', set={'packs': 2}); ok('packs5' not in names() and 'crush5' in names() and 'set4' in names(), 'abbassando un numero dal pannello il suo premio si toglie, gli altri no')
+    T = lambda p: go('/api/admin_save', admin=A, tuning={'prizes': p})[0]; ok(T({'packs5': {'goal': 2, 'name': 'X'}}) == 200 and lad()[0] == 200 and 'packs5' in names() and me()['me']['progress']['packs10'] == [2, 10], 'soglia cambiata dal pannello')
+    go('/api/admin_undo', admin=A)
+    face = lambda: inn2(go('/api/ticket', token=M)[1]['ticket']); inn2 = lambda t: {k: v for k, v in go('/internal/ticket', key='k', ticket=t)[1].items() if k in ('badge', 'rank')}
+    bd = lambda v: go('/api/badge', token=M, badge=v)[0]; pts = cl()[1]['points']
+    ok(face() == {'badge': 'rank', 'rank': pts}, f'senza una scelta si vede il rank {face()}'); cl('save', awards={'story': True}); ok(face() == {'badge': 'story'}, 'o la stella, se c\'e\'')
+    ok(bd('dark') == 400 and bd('x') == 400 and bd('crush5') == 200 and face() == {'badge': 'crush5'} and lad('top')[1]['top'][0]['badge'] == 'crush5' and go('/api/profile', token=L, username='Mario')[1]['profile']['face'] == {'badge': 'crush5'}, 'premio scelto, solo fra i propri')
+    ok(bd('none') == 200 and face() == {'badge': ''} and bd('rank') == 200 and face()['badge'] == 'rank' and bd('') == 200, 'nessuno, o il rank'); cl('save', awards={'story': False})
+    ok(go('/api/badge', token=L, badge='rank')[0] == (200 if lad(tok=L)[1]['started'] else 400), 'il rank solo a chi gioca la Scalata')
+    with app.db() as c:   # un database di prima della 3.1
+        c.execute('update users set awards=?, news=? where id=1', ('{}', '[]')); c.execute('update ladder set tokens=60, pool=? where user=1', ('{"07_BLUE":120}',)); c.commit()
+        for k in ladder.COUNTS: c.execute(f'alter table ladder drop column {k}')
+    app.__init__(D + '/a.db'); app.admin_hash = server.hash_pw('segretissima'); ok({'cards100', 'gems30'} <= names() and 'packs5' not in names(), f'chi giocava gia\' riceve i premi che si possono ricavare {names()}')
+    A = go('/api/admin_login', password='segretissima')[1]['admin']
+    with app.db() as c: c.execute('delete from ladder where user=2'); c.execute("delete from ladder_log"); c.execute('update ladder set won=0, lost=0, drawn=0, points=0, best=0')
     # Risultati
     lad('start', tok=L, starter='RED'); put(1, points=50, tokens=10)
     end = lambda game, a, b, pa=50, pb=0: inn('end', game=game, players=[dict(user=1, result=a, foe='Luigi', foe_points=pb, bot=False), dict(user=2, result=b, foe='Mario', foe_points=pa, bot=False)])

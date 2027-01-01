@@ -68,6 +68,12 @@ static func clean_look(r: Variant) -> Dictionary:
 	var user: Variant = r.get("user", r.get("username"))
 	if user is String and user != "":
 		out.user = user.left(16)
+	# Il premio mostrato accanto al nome. Un server di prima della 3.1 non lo manda: vale la stella piu' difficile.
+	var badge: Variant = r.get("badge", out.awards.back() if not out.awards.is_empty() else "")
+	out.badge = badge.left(20) if badge is String else ""
+	if out.badge == "rank":
+		var n: Variant = r.get("rank")
+		out.rank = clampi(int(n), 0, 1000000) if n is int or (n is float and is_finite(n)) else 0
 	return out
 
 

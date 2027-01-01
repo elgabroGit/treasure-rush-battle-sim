@@ -392,7 +392,7 @@ func _pick_favorite() -> void:
 		status.text = "Carta scelta. Ricordati di salvare il profilo.")
 
 
-## Immagine e stelle a sinistra, e a destra una colonna da riempire.
+## Immagine a sinistra, una colonna da riempire, poi il rank e il premio scelto.
 func _card(p: Dictionary, who: String) -> VBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
@@ -408,12 +408,22 @@ func _card(p: Dictionary, who: String) -> VBoxContainer:
 		var climb := VBoxContainer.new()
 		climb.alignment = BoxContainer.ALIGNMENT_CENTER
 		climb.add_theme_constant_override("separation", 0)
-		climb.add_child(Awards.rank(points, wide))
+		climb.add_child(Awards.explain(Awards.rank(points, wide), "%s\nIl rank nella Scalata." % Awards.P.rank_name(points)))
 		var l := Style.label("%s · %d punti" % [Awards.P.rank_name(points), points], int(Style.px(18, 24)), Style.GOLD)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		climb.add_child(l)
 		row.add_child(climb)
-	row.add_child(Awards.stars(p.get("awards", {}).keys(), wide))
+	var m := Awards.chosen(p.get("face", {}), wide, false)   # il rank c'e' gia'
+	if m != null:
+		var show := VBoxContainer.new()
+		show.set_meta("premio", p.face.badge)   # lo cercano le prove
+		show.alignment = BoxContainer.ALIGNMENT_CENTER
+		show.add_theme_constant_override("separation", 0)
+		m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		show.add_child(m)
+		show.add_child(Style.label(Awards.info(p.face.badge).name, int(Style.px(18, 24)), Style.GOLD))
+		show.get_child(-1).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(show)
 	return col
 
 
@@ -444,13 +454,15 @@ func _page_avatar() -> void:
 		flow.add_child(b)
 
 
-## I premi conquistati, e quelli che mancano.
+const PARTS := {"story": "Storia", "ladder": "Scalata"}
+
+## I premi conquistati, e quelli che mancano, divisi per modalita'.
 func _page_awards() -> void:
-	_note("I premi li vedono anche gli altri giocatori: nel tuo profilo, nell'elenco delle partite e quando giochi online.")
-	_shelf(acc.me.get("awards", {}), true)
-	_ranks(acc.me.get("ladder"))
+	_note("I premi li vedono anche gli altri giocatori. %s su un premio per sapere a cosa è dovuto." % ("Tieni premuto" if Style.touch() else "Passa il mouse"))
+	_fill_awards()
+	var was := str(acc.me)
 	var r := await _ask("me")   # un premio puo' essere appena arrivato, anche da un altro dispositivo
-	if page == "awards" and not r.is_empty():
+	if page == "awards" and not r.is_empty() and str(acc.me) != was:
 		show_page_quiet()
 
 
@@ -458,32 +470,91 @@ func show_page_quiet() -> void:
 	for c in body.get_children().slice(1):
 		c.hide()
 		c.queue_free()
-	_shelf(acc.me.get("awards", {}), true)
+	_fill_awards()
+
+
+func _fill_awards() -> void:
+	_choose_badge()
+	_head(PARTS.story)
+	_shelf(acc.me.get("awards", {}))
 	_ranks(acc.me.get("ladder"))
+	_medals(Awards.part("ladder"), acc.me.get("awards", {}), acc.me.get("progress", {}))
 
 
-func _shelf(won: Dictionary, all: bool) -> void:
+## Il premio da mostrare accanto al nome: in classifica, nell'elenco delle partite e in duello.
+func _choose_badge() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	body.add_child(row)
+	row.add_child(Style.label("Accanto al tuo nome mostri", int(Style.px(24, 30))))
+	var keys := ["", "none"]
+	if acc.me.get("ladder") is Dictionary:
+		keys.append("rank")
+	keys += Awards.ALL.keys().filter(func(k): return acc.me.get("awards", {}).has(k))
+	var pick := OptionButton.new()
+	pick.set_meta("scelta", keys)   # la cercano le prove
+	pick.custom_minimum_size = Vector2(Style.px(430, 540), Style.px(50, 80))
+	for k in keys:
+		pick.add_item({"": "Scelta automatica", "none": "Nessun premio", "rank": "Il rank della Scalata"}.get(k, Awards.info(k).name if Awards.ALL.has(k) else ""))
+	pick.select(maxi(0, keys.find(acc.me.get("badge", ""))))
+	pick.item_selected.connect(func(i):
+		if not (await _ask("badge", {"badge": keys[i]})).is_empty() and page == "awards":
+			status.text = "Salvato. Gli altri giocatori lo vedono da adesso."
+			show_page_quiet())
+	row.add_child(pick)
+	row.add_child(Awards.face(acc.me.get("face", {}).merged({"avatar": acc.me.get("avatar", "")}), acc.me.name, Style.px(60, 76)))
+	row.add_child(Style.label(acc.me.name, int(Style.px(28, 34)), Style.GOLD))
+
+
+func _shelf(won: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 40)
 	body.add_child(row)
-	for k in Awards.ALL:
-		if not all and not won.has(k):
-			continue
+	for k in Awards.part("story"):
 		var has := won.has(k)
-		var a: Dictionary = Awards.ALL[k]
+		var a := Awards.info(k)
+		var known := has or not a.has("secret")
 		var col := VBoxContainer.new()
 		col.custom_minimum_size.x = Style.px(420, 560)
 		row.add_child(col)
-		var star := Awards.star(k if has or not a.has("secret") else "story", Style.px(300, 340), has)
+		var star := Awards.star(k if known else "story", Style.px(240, 270), has)
 		star.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Awards.explain(star, a.text if has else a.how)
 		col.add_child(star)
-		for t in [[a.name if has or not a.has("secret") else "???", Style.px(32, 40), Style.GOLD if has else Color(1, 1, 1, 0.6)],
-				[a.text if has else a.how, Style.px(20, 26), Color(1, 1, 1, 0.8)], ["Conquistata il %s" % _day(won[k]) if has else "", Style.px(18, 24), Color(1, 1, 1, 0.55)]]:
-			var l := Style.label(t[0], int(t[1]), t[2])
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			col.add_child(l)
+		_lines(col, [[a.name if known else "???", Style.px(32, 40), Style.GOLD if has else Color(1, 1, 1, 0.6)],
+				[a.text if has else a.how, Style.px(20, 26), Color(1, 1, 1, 0.8)], ["Conquistata il %s" % _day(won[k]) if has else "", Style.px(18, 24), Color(1, 1, 1, 0.55)]])
+
+
+func _lines(col: Control, lines: Array) -> void:
+	for t in lines:
+		var l := Style.label(t[0], int(t[1]), t[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(l)
+
+
+## Una griglia di premi. Di quelli che mancano si dice come averli e a che punto si e'.
+func _medals(keys: Array, won: Dictionary, progress := {}) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 5 if not Style.touch() else 4
+	grid.set_meta("medaglie", true)   # la cercano le prove
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 18)
+	body.add_child(grid)
+	for k in keys:
+		var has := won.has(k)
+		var a := Awards.info(k)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 0)
+		grid.add_child(col)
+		var m := Awards.mark(k, Style.px(150, 170), has)
+		m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(Awards.explain(m, a.text if has else a.how))
+		var p: Variant = progress.get(k)
+		_lines(col, [[a.name, Style.px(23, 29), Style.GOLD if has else Color(1, 1, 1, 0.6)], [a.text if has else a.how, Style.px(18, 23), Color(1, 1, 1, 0.75 if has else 0.6)],
+			["Ottenuto il %s" % _day(won[k]) if has else ("%d su %d" % [p[0], p[1]] if p is Array else ""), Style.px(18, 23), Color(1, 1, 1, 0.55) if has else Style.CYAN]])
 
 
 ## Gli stemmi della Scalata: per ogni divisione il gradino piu' alto raggiunto. Non si perdono scendendo.
@@ -501,8 +572,8 @@ func _ranks(climb: Variant) -> void:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(col)
-		col.add_child(Awards.division(d, lit, Style.px(200, 220), lit > 0))
 		var at := d * 3 + lit - 1
+		col.add_child(Awards.explain(Awards.division(d, lit, Style.px(200, 220), lit > 0), "%s\nIl gradino più alto che hai raggiunto in questa divisione." % Awards.P.rank_name(at * Awards.P.RANK_STEP) if lit > 0 else "%s\nNon ancora raggiunto." % Awards.P.DIVISIONS[d]))
 		var note := "Dal %s" % _day(when[at]) if lit > 0 and at < when.size() else ("" if lit > 0 else ("Inizia la Scalata" if d == 0 else "A %d punti" % (d * 3 * Awards.P.RANK_STEP)))
 		for t in [[Awards.P.rank_name(at * Awards.P.RANK_STEP) if lit > 0 else Awards.P.DIVISIONS[d], Style.px(27, 34), Style.GOLD if lit > 0 else Color(1, 1, 1, 0.55)], [note, Style.px(18, 24), Color(1, 1, 1, 0.55)]]:
 			var l := Style.label(t[0], int(t[1]), t[2])
@@ -569,8 +640,11 @@ func _open(username: String) -> void:
 	title.text = p.name
 	_card(p, p.name).add_child(Style.label("Nome utente: %s, iscritto dal %s" % [p.username, _day(p.created)], int(Style.px(22, 28))))
 	if not p.get("awards", {}).is_empty():
-		_head("Bacheca")
-		_shelf(p.awards, false)
+		for part in PARTS:
+			var won := Awards.part(part).filter(func(k): return p.awards.has(k))
+			if not won.is_empty():
+				_head("Bacheca: " + PARTS[part])
+				_medals(won, p.awards)
 	for k in ["place", "favorite", "bio"]:
 		if p.get(k, "") != "":
 			_head(SHOWN[k])

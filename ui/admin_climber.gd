@@ -10,7 +10,8 @@ const Style := preload("res://ui/style.gd")
 const Stepper := preload("res://ui/stepper.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Awards := preload("res://ui/awards.gd")
-const NAMES := {"points": "Punti", "best": "Record di punti", "tokens": "Token", "shards": "Frammenti", "won": "Vinte", "lost": "Perse", "drawn": "Patte"}
+const NAMES := {"points": "Punti", "best": "Record di punti", "tokens": "Token", "shards": "Frammenti", "won": "Vinte", "lost": "Perse", "drawn": "Patte",
+	"gained": "Carte ottenute in tutto", "earned": "Token ottenuti in tutto", "packs": "Bustine aperte", "crushed": "Carte sbriciolate", "quick": "Vittorie lampo"}
 const SHOW := ["Tutte le carte", "Possedute", "Modificate"]
 
 var people                     # ui/admin_people.gd
@@ -62,7 +63,7 @@ func _take(r: Dictionary, good: String) -> bool:
 		numbers[k] = int(r.get(k, 0))
 	for id in r.get("pool", {}):
 		pool[id] = int(r.pool[id])
-	for k in Awards.ALL:
+	for k in Awards.part("story"):
 		prizes[k] = r.awards.has(k)
 	_draw_all()
 	note.text = good
@@ -126,11 +127,11 @@ func _draw_all() -> void:
 	rank.custom_minimum_size.x = Style.px(300, 360)
 	for k in NAMES:
 		_number(left, k)
-	left.add_child(panel._wrapped("Il record non può essere più basso dei punti. I Token non scendono sotto 10."))
-	left.add_child(Style.label("Premi in bacheca", int(Style.px(24, 30)), Style.GOLD))
-	for k in Awards.ALL:
+	left.add_child(panel._wrapped("Il record non può essere più basso dei punti. I Token non scendono sotto 10. I premi della Scalata seguono questi numeri e le carte: alzandoli arrivano, abbassandoli sotto la soglia si tolgono."))
+	left.add_child(Style.label("Premi della Storia", int(Style.px(24, 30)), Style.GOLD))
+	for k in Awards.part("story"):
 		var c := CheckBox.new()
-		c.text = Awards.ALL[k].name
+		c.text = Awards.info(k).name
 		c.button_pressed = prizes[k]
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		c.custom_minimum_size.y = Style.px(40, 66)

@@ -176,6 +176,6 @@ func _init() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	# Il rilascio del dito che l'ha aperta non deve chiuderla.
-	if reading and e is InputEventMouseButton and e.pressed and Time.get_ticks_msec() - opened > 150:
+	# Il rilascio del dito che l'ha aperta non deve chiuderla, e nemmeno la rotellina.
+	if reading and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and Time.get_ticks_msec() - opened > 150:
 		close()

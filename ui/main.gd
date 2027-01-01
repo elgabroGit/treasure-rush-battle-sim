@@ -28,6 +28,7 @@ const StorySync := preload("res://net/story_sync.gd")
 const DeckSync := preload("res://net/deck_sync.gd")
 const AccountScreen := preload("res://ui/account.gd")
 const PlayerCard := preload("res://ui/player_card.gd")
+const Prize := preload("res://ui/prize.gd")
 const Ladder := preload("res://ui/ladder.gd")
 const LadderDeck := preload("res://ui/ladder_deck.gd")
 const LadderPrep := preload("res://ui/ladder_prep.gd")
@@ -57,6 +58,8 @@ var admin := {}             # pannello amministratore: accesso e modifiche, solo
 var free := FreeDuel.clean({})   # regole del Duello Libero
 var modes: Array = []       # le modalita' salvate dal giocatore: {name, rules}
 var climb := {}             # la Scalata, come l'ha mandata il server l'ultima volta
+var prizes: Array = []       # premi vinti e non ancora annunciati
+var told := {}               # quando e' stato annunciato ognuno
 var climb_wait := 0         # 1: e' appena finito un duello della Scalata, si aspetta il risultato
 var expert := {}            # valori della Modalita' esperto
 var learned := false              # lezioni del tutorial finite su questo dispositivo
@@ -90,6 +93,15 @@ func _ready() -> void:
 	add_child(net)
 	add_child(account)
 	PlayerCard.ask = account.ask
+	account.won.connect(func(keys):
+		for k in keys:
+			if Prize.Awards.ALL.has(k) and not k in prizes and Time.get_ticks_msec() - told.get(k, -60000) > 20000:
+				prizes.append(k))
+	var clock := Timer.new()
+	clock.wait_time = 0.5
+	clock.autostart = true
+	clock.timeout.connect(_announce)
+	add_child(clock)
 	add_child(sync)
 	deck_sync.changed.connect(_decks_changed)
 	add_child(deck_sync)
@@ -264,7 +276,26 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 
 
+## Un premio nuovo si annuncia appena non disturba: mai in duello, nella Ban Phase, aprendo una bustina o sopra a un'altra finestra.
+func _announce() -> void:
+	if prizes.is_empty() or intro != null or screen == null or screen is DuelScreen or screen is LadderPrep or screen is Admin or climb_wait > 0:
+		return
+	if screen.get("shade") != null or screen.get("seek_from") is int and screen.seek_from > 0 or not get_tree().get_nodes_in_group("bustina").is_empty():
+		return
+	if (get_children() + screen.get_children()).any(func(c): return (c is Inspector or c is Options) and not c.is_queued_for_deletion()):
+		return
+	var now := prizes
+	prizes = []
+	for k in now:
+		told[k] = Time.get_ticks_msec()
+	Prize.show_all(self, now)
+	account.ask("news_seen", {"keys": now})
+
+
 func _swap(to: Control) -> void:
+	for c in get_children():
+		if c is Prize:
+			c.close()   # una partita che comincia ha la precedenza
 	in_lobby = false
 	in_expert = false
 	if screen is Admin:

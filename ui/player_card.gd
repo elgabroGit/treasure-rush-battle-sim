@@ -132,6 +132,11 @@ func _load(user: String) -> void:
 func _fill(p: Dictionary) -> void:
 	_middle(p.username, Style.px(20, 26), Color(1, 1, 1, 0.65))
 	_middle("Iscritto dal %s" % AccountScreen._day(p.created), Style.px(18, 24), Color(1, 1, 1, 0.55))
+	var mark := Awards.chosen(p.get("face", {}), Style.px(130, 150), false)   # il rank si vede gia' qui accanto
+	if mark != null:
+		mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		face.add_child(mark)
+		_middle(Awards.info(p.face.badge).name, Style.px(20, 26), Style.GOLD)
 	var climb: Variant = p.get("ladder")
 	_head("Scalata")
 	if climb is Dictionary:
@@ -140,7 +145,6 @@ func _fill(p: Dictionary) -> void:
 		_text("Non ha ancora giocato la Scalata.", 0.6)
 	_head("Partite online contro altri giocatori")
 	_text(AccountScreen._score(p.stats) if p.has("stats") else "Ha scelto di non mostrarle.", 0.95 if p.has("stats") else 0.6)
-	_head("Bacheca")
 	_shelf(p.get("awards", {}), climb)
 	for k in ["place", "favorite", "bio"]:
 		if str(p.get(k, "")) != "":
@@ -184,26 +188,34 @@ func _climb(points: int, score := "") -> void:
 		col.add_child(Style.label(score, int(Style.px(20, 26)), Color(1, 1, 1, 0.75)))
 
 
-## Solo cio' che ha conquistato: le stelle della Storia e il gradino piu' alto di ogni divisione.
+## Solo cio' che ha conquistato: le stelle della Storia, e per la Scalata il gradino piu' alto di ogni divisione e le medaglie.
 func _shelf(won: Dictionary, climb: Variant) -> void:
-	var flow := HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 14)
-	flow.add_theme_constant_override("v_separation", 10)
-	flow.set_meta("bacheca", true)   # la cercano le prove
-	var wide := Style.px(150, 160)
-	for k in Awards.ALL:
-		if won.has(k):
-			_prize(flow, Awards.star(k, wide), Awards.ALL[k].name)
-	if climb is Dictionary:
-		var best := P.rank_index(int(climb.best))
-		for d in best / 3 + 1:
-			var lit := clampi(best - d * 3 + 1, 1, 3)
-			_prize(flow, Awards.division(d, lit, wide), P.rank_name((d * 3 + lit - 1) * P.RANK_STEP))
-	if flow.get_child_count() == 0:
-		flow.free()   # mai entrato nella scena
+	var wide := Style.px(140, 150)
+	var flows := {}
+	for part in ["story", "ladder"]:
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 14)
+		flow.add_theme_constant_override("v_separation", 10)
+		flow.set_meta("bacheca", part)   # la cercano le prove
+		if part == "ladder" and climb is Dictionary:
+			var best := P.rank_index(int(climb.best))
+			for d in best / 3 + 1:
+				var lit := clampi(best - d * 3 + 1, 1, 3)
+				var rank := P.rank_name((d * 3 + lit - 1) * P.RANK_STEP)
+				_prize(flow, Awards.explain(Awards.division(d, lit, wide), "%s\nIl gradino più alto raggiunto in questa divisione della Scalata." % rank), rank)
+		for k in Awards.part(part):
+			if won.has(k):
+				_prize(flow, Awards.explain_prize(Awards.mark(k, wide), k), Awards.info(k).name)
+		flows[part] = flow
+	for part in flows:
+		if flows[part].get_child_count() == 0:
+			flows[part].free()   # mai entrato nella scena
+			continue
+		_head("Bacheca: " + AccountScreen.PARTS[part])
+		body.add_child(flows[part])
+	if flows.values().all(func(x): return not is_instance_valid(x)):
+		_head("Bacheca")
 		_text("Nessun premio, per ora.", 0.6)
-	else:
-		body.add_child(flow)
 
 
 func _prize(flow: Control, mark: Control, text: String) -> void:
@@ -214,6 +226,7 @@ func _prize(flow: Control, mark: Control, text: String) -> void:
 	col.add_child(mark)
 	var l := Style.label(text, int(Style.px(20, 23)), Color(1, 1, 1, 0.8))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(l)
 	flow.add_child(col)
 

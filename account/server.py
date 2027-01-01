@@ -28,7 +28,8 @@ PUBLIC = ['bio', 'place', 'favorite', 'stats', 'matches']   # cosa si puo' mostr
 AWARDS = {'story': lambda s: num(s.get('best')) >= 21 or s.get('phase') == 'end',
           'dark': lambda s: num(s.get('dark_best')) >= 10 or s.get('phase') == 'segreta:end'}
 # Colonne aggiunte a "users" dopo la prima versione
-LATER = {'avatar': "text not null default ''", 'awards': "text not null default '{}'", 'google': "text not null default ''", 'accepted': 'integer not null default 0'}
+LATER = {'avatar': "text not null default ''", 'awards': "text not null default '{}'", 'google': "text not null default ''", 'accepted': 'integer not null default 0',
+    'badge': "text not null default ''", 'news': "text not null default '[]'"}   # premio mostrato accanto al nome; premi non ancora annunciati
 SCHEMA = """
 create table if not exists users(id integer primary key, username text unique collate nocase not null,
   email text unique collate nocase not null, pw text not null, name text not null, bio text not null default '',
@@ -136,6 +137,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
             c.execute("create unique index if not exists g0 on users(google) where google<>''")
             if 'awards' not in have:   # chi aveva gia' vinto la Storia riceve subito il suo premio
                 for r in c.execute("select user, data from stories where data<>''").fetchall(): self.award(c, r['user'], json.loads(r['data']))
+            self.ladder_setup(c)
 
     def db(self):
         c = sqlite3.connect(self.path, timeout=10); c.row_factory = sqlite3.Row
@@ -193,9 +195,37 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
 
     # ---- premi
     def award(self, c, uid, story):
-        have = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
-        new = {k: int(time.time()) for k, won in AWARDS.items() if k not in have and won(story)}
-        if new: c.execute('update users set awards=? where id=?', (json.dumps(have | new), uid))
+        self.give(c, uid, [k for k, won in AWARDS.items() if won(story)])
+
+    def give(self, c, uid, keys):
+        """Assegna i premi che non ha ancora. Restano in "news" finche' il gioco non li ha annunciati."""
+        u = c.execute('select awards, news from users where id=?', (uid,)).fetchone(); have = json.loads(u['awards'])
+        new = [k for k in keys if k not in have]
+        if new: c.execute('update users set awards=?, news=? where id=?', (json.dumps(have | {k: int(time.time()) for k in new}), json.dumps(json.loads(u['news']) + new), uid))
+
+    def news(self, c, uid):
+        u = c.execute('select awards, news from users where id=?', (uid,)).fetchone()
+        if not u or u['news'] == '[]': return []
+        have = json.loads(u['awards']); return [k for k in json.loads(u['news']) if k in have]
+
+    def api_news_seen(self, c, d, u):
+        seen = d.get('keys')
+        if not isinstance(seen, list): raise Bad('Richiesta non valida.')
+        c.execute('update users set news=? where id=?', (json.dumps([k for k in json.loads(u['news']) if k not in seen]), u['id'])); return {}
+
+    def api_badge(self, c, d, u):
+        """Il premio da mostrare accanto al nome: uno di quelli vinti, "rank", "none" oppure vuoto (sceglie il gioco)."""
+        v = text(d, 'badge', 20)
+        if v not in ('', 'none') and v not in json.loads(u['awards']) and not (v == 'rank' and self.ladder_points(c, u['id']) is not None): raise Bad('Non hai ancora questo premio.')
+        c.execute('update users set badge=? where id=?', (v, u['id'])); return {'me': self.me(c, u['id'])}
+
+    @staticmethod
+    def badge(choice, have, points):
+        """Cosa si vede davvero. Senza una scelta: la stella piu' difficile, poi il rank. "points" e' None se non gioca la Scalata."""
+        if choice == 'none': return {'badge': ''}
+        if choice not in have: choice = 'rank' if choice == 'rank' and points is not None else next((k for k in ('dark', 'story') if k in have), 'rank')
+        if choice != 'rank': return {'badge': choice}
+        return {'badge': 'rank', 'rank': points} if points is not None else {'badge': ''}
 
     # ---- cosa si vede
     def stats(self, c, uid):
@@ -213,8 +243,8 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
 
     def me(self, c, uid):
         u = c.execute('select * from users where id=?', (uid,)).fetchone()
-        return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created', 'avatar')} | {
-            'awards': json.loads(u['awards']),
+        return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created', 'avatar', 'badge')} | {
+            'progress': self.ladder_progress(c, uid), 'face': self.badge(u['badge'], json.loads(u['awards']), self.ladder_points(c, uid)), 'awards': json.loads(u['awards']),
             'google': bool(u['google']), 'password': bool(u['pw']),
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
@@ -247,7 +277,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
 
     def api_admin_save(self, c, d, ip):
         self.admin(d); t = d.get('tuning')
-        if not isinstance(t, dict) or not set(t) <= {'stages', 'phases', 'cards', 'tales'} or not all(isinstance(v, dict) and all(isinstance(x, dict) for x in v.values()) for v in t.values()):
+        if not isinstance(t, dict) or not set(t) <= {'stages', 'phases', 'cards', 'tales', 'prizes'} or not all(isinstance(v, dict) and all(isinstance(x, dict) for x in v.values()) for v in t.values()):
             raise Bad('Valori non validi.')
         raw = json.dumps(t, ensure_ascii=False)
         if len(raw) > MAX_TUNING: raise Bad('Valori non validi.')
@@ -394,7 +424,8 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def api_profile(self, c, d, u):
         r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
         if not r: raise Bad('Giocatore non trovato.')
-        show, rx = json.loads(r['shown']), self.rx(c); out = {'username': r['username'], 'name': words.veil(r['name'], rx), 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id'])}
+        show, rx = json.loads(r['shown']), self.rx(c); out = {'username': r['username'], 'name': words.veil(r['name'], rx), 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id']),
+            'face': self.badge(r['badge'], json.loads(r['awards']), self.ladder_points(c, r['id']))}
         if out['ladder']: del out['ladder']['tokens']   # Token, Frammenti e carte non si raccontano agli altri
         for k in ('bio', 'place', 'favorite'):
             if k in show: out[k] = words.veil(r[k], rx)
@@ -421,9 +452,10 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     # ---- richieste del server di gioco
     def internal_ticket(self, c, d):
         with self.lock: v = self.tickets.pop(digest(text(d, 'ticket', 100)), None)
-        u = c.execute('select id, username, name, avatar, awards from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
+        u = c.execute('select id, username, name, avatar, awards, badge from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
         if not u: raise Bad('Accesso non valido: entra di nuovo nel tuo account.')
-        return dict(u) | {'name': words.veil(u['name'], self.rx(c)), 'awards': list(json.loads(u['awards']))}
+        have = list(json.loads(u['awards']))
+        return dict(u) | {'name': words.veil(u['name'], self.rx(c)), 'awards': have} | self.badge(u['badge'], have, self.ladder_points(c, u['id']))
 
     def internal_match(self, c, d):
         ids = [d['p0'], d['p1']]
@@ -443,7 +475,9 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
                 if not self.key or not hmac.compare_digest(key.encode(), self.key.encode()): raise Bad('Non trovato.', 404)
                 out = fn(c, d)
             elif part[1] in self.OPEN: out = fn(c, d, ip)
-            else: out = fn(c, d, self.user(c, text(d, 'token', 100)))
+            else:
+                u = self.user(c, text(d, 'token', 100)); out = fn(c, d, u); news = self.news(c, u['id'])
+                if news: out = out | {'news': news}
             c.commit(); return 200, out
         except Bad as e: c.rollback(); return e.code, {'error': str(e)}
         finally: c.close()

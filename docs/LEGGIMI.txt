@@ -137,5 +137,7 @@ CONSIGLI
 - "Scalata", nel menu, è la classificata: serve un account. Parti da Bronzo con un mazzo semplice,
   vinci punti e Token, apri bustine e sali fino a Maestro. Prima di ogni duello ognuno banna una carta.
   La linguetta "Guida" spiega tutto; gli stemmi raggiunti restano nella Bacheca del profilo.
+  Nella Bacheca ci sono anche 20 medaglie da conquistare. Lì scegli quale
+  premio mostrare accanto al tuo nome.
 - Tocca l'immagine di un giocatore, anche la tua, per vedere il suo profilo.
 - "Modalità esperto", dentro Duello Libero, ha ancora più regole e il debug.

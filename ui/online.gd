@@ -364,7 +364,8 @@ static func _rules_text(r: Dictionary) -> String:
 
 # ---------------------------------------------------------------- mattoncini
 
-## Immagine e stelle dei giocatori di una riga. Si rifanno solo se sono cambiate.
+## I giocatori di una riga: per ognuno immagine, premio scelto e nome, insieme. Si rifanno solo se sono cambiati.
+## Senza account (server di prova) resta la scritta semplice.
 func _show_faces(w: Dictionary, names: Array, looks: Array) -> void:
 	var key := str([names, looks])
 	if w.faces.get_meta("key", "") == key:
@@ -373,11 +374,25 @@ func _show_faces(w: Dictionary, names: Array, looks: Array) -> void:
 	for c in w.faces.get_children():
 		c.hide()
 		c.queue_free()
+	var all: Array = range(names.size()).map(func(i): return P.clean_look(looks[i]) if i < looks.size() else {})
+	var known := all.all(func(x): return not x.is_empty())
+	w.name.visible = not known
+	w.faces.visible = known
+	if not known:
+		return
 	for i in names.size():
-		var look := P.clean_look(looks[i]) if i < looks.size() else {}
-		if not look.is_empty():
-			w.faces.add_child(Awards.face(look, names[i], Style.px(56, 72)))
-			PlayerCard.link(w.faces.get_child(-1), self, look, names[i])
+		if i > 0:
+			w.faces.add_child(Style.label("contro", int(Style.px(22, 26)), Color(1, 1, 1, 0.6)))
+		var who := Awards.face(all[i], names[i], Style.px(48, 62))
+		var l := Style.label(names[i], 30, Color.WHITE)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var gap := Control.new()
+		gap.custom_minimum_size.x = 8
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		who.add_child(gap)
+		who.add_child(l)
+		w.faces.add_child(who)
+		PlayerCard.link(who, self, all[i], names[i])
 
 
 func _row(parent: Control) -> Dictionary:
@@ -392,11 +407,11 @@ func _row(parent: Control) -> Dictionary:
 	parent.add_child(box)
 	var line := _hbox(box, 14)
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
-	var faces := _hbox(line, 10)
-	faces.mouse_filter = Control.MOUSE_FILTER_PASS
 	var texts := _vbox(line, 0)
 	texts.mouse_filter = Control.MOUSE_FILTER_PASS
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var faces := _hbox(texts, 16)
+	faces.mouse_filter = Control.MOUSE_FILTER_PASS
 	var title := Style.label("", 30, Color.WHITE)
 	var info := Style.label("", Style.px(20, 24), Color(1, 1, 1, 0.7))
 	for l in [title, info]:

@@ -234,6 +234,21 @@ func _run() -> void:
 	a._fill()
 	await shot("carte_ricerca")
 
+	# premi
+	await press("Premi")
+	a.state.prize = a.Awards.ALL.keys().find("packs5")
+	a._open(a.PRIZES)
+	for x in [["name", "Dita Veloci"], ["goal", "7"]]:
+		a.words[x[0]].text = x[1]
+		a.words[x[0]].text_changed.emit(x[1])
+	ok(Story.tuning.prizes == {"packs5": {"name": "Dita Veloci", "goal": 7}} and a.Awards.info("packs5").text == "Hai aperto 7 bustine nella Scalata.", "premio cambiato: %s" % [Story.tuning.prizes])
+	a._open(a.PRIZES)
+	await shot("premi")
+	inside("premi")
+	await press("Torna al premio originale")
+	ok(Story.tuning.prizes.is_empty(), "premio originale")
+	await press("Carte")
+
 	# solo qui
 	await press("Usa solo qui")
 	ok(Tuning.only_here and await shows("su questo dispositivo"), "solo su questo dispositivo")

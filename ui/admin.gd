@@ -17,11 +17,14 @@ const Inspector := preload("res://ui/inspector.gd")
 const Picker := preload("res://ui/card_picker.gd")
 const AdminLadder := preload("res://ui/admin_ladder.gd")
 const AdminPeople := preload("res://ui/admin_people.gd")
-const TABS := ["Sfide", "Bustine", "Carte", "Scalata", "Giocatori"]
+const Awards := preload("res://ui/awards.gd")
+const PRIZE_NAMES := {"name": "Nome", "text": "Spiegazione, quando è stato vinto", "how": "Come si ottiene, quando manca"}
+const TABS := ["Sfide", "Bustine", "Carte", "Scalata", "Giocatori", "Premi"]
 const TEXT_NAMES := {"name": "Nome della sfida", "place": "Luogo", "before": "Prima della partita", "after": "Dopo la vittoria"}
 const TALE_NAMES := {"intro": "Inizio della Storia", "ending": "Finale della Storia", "dark_intro": "Segreta: inizio", "dark_ending": "Segreta: finale", "dark_gift": "Segreta: il dono"}
 const LADDER := 3                      # questa linguetta ha regole sue, solo sul server
 const PEOPLE := 4                      # questa si guarda e basta
+const PRIZES := 5
 const PACKS := 2000                    # bustine aperte per la prova
 const ROUNDS := 60000                  # rende lento tirare a indovinare dall'impronta
 
@@ -60,7 +63,7 @@ func setup(m) -> void:
 	main = m
 	state = main.admin
 	if state.is_empty():
-		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "words": false, "phase": 0, "scope": -1, "mine": 0, "peek": false, "ladder": {}, "ladder_draft": {}})
+		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "words": false, "prize": 0, "phase": 0, "scope": -1, "mine": 0, "peek": false, "ladder": {}, "ladder_draft": {}})
 	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	if state.in:
 		Story.use(state.draft)
@@ -145,7 +148,7 @@ func _enter() -> void:
 
 func _edit(part: String, key: String, name: String, value: Variant, usual: Variant) -> void:
 	var d: Dictionary = state.draft
-	for k in ["stages", "phases", "cards", "tales"]:
+	for k in ["stages", "phases", "cards", "tales", "prizes"]:
 		if not d.has(k):
 			d[k] = {}
 	if not d[part].has(key):
@@ -257,8 +260,9 @@ func _panel() -> void:
 	for i in TABS.size():
 		var b := Button.new()
 		b.text = TABS[i]
-		b.position = Vector2(620 + i * 202, 22)
-		b.size = Vector2(192, Style.px(60, 78))
+		b.position = Vector2(600 + i * 171, 22)
+		b.size = Vector2(163, Style.px(60, 78))
+		b.add_theme_font_size_override("font_size", int(Style.px(24, 29)))
 		b.pressed.connect(func():
 			Audio.play("ui_click")
 			_open(i))
@@ -300,7 +304,57 @@ func _open(tab: int) -> void:
 	words = {}
 	for b in edit_btns:
 		b.disabled = tab == PEOPLE or (tab == LADDER and b in story_btns)
-	[_stages, _phases, _cards, _ladder, _people][tab].call()
+	[_stages, _phases, _cards, _ladder, _people, _prizes][tab].call()
+
+
+# ---------------------------------------------------------------- Premi
+
+func _prizes() -> void:
+	var keys: Array = Awards.ALL.keys()
+	var changed := {}
+	for i in keys.size():
+		if Story.tuning.get("prizes", {}).has(keys[i]):
+			changed[str(i)] = true
+	_list(keys.map(func(k): return Awards.info(k).name), state.prize, changed, func(i):
+		state.prize = i
+		_open(PRIZES))
+	var key: String = keys[state.prize]
+	var usual: Dictionary = Awards.ALL[key]
+	var now: Dictionary = usual.merged(Story.tuning.get("prizes", {}).get(key, {}), true)
+	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), true)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 20)
+	col.add_child(head)
+	head.add_child(Awards.mark(key, Style.px(170, 180)))
+	var title := Style.label(now.name, int(Style.px(36, 42)), Style.GOLD)
+	head.add_child(title)
+	for k in PRIZE_NAMES:
+		words[k] = _writing(col, PRIZE_NAMES[k], now[k], usual[k], Awards.Prizes.TEXTS[k], 0.0, func(t):
+			_edit("prizes", key, k, t, usual[k])
+			title.text = Awards.info(key).name)
+	if usual.has("goal"):
+		var e := LineEdit.new()
+		e.text = str(now.goal)
+		e.max_length = 6
+		e.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		e.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		e.custom_minimum_size = Vector2(Style.px(180, 220), Style.px(48, 76))
+		var l := _row(col, "Entro quale turno" if key == "quick1" else "Quanto serve per averlo", e)
+		var paint := func(good: bool): l.add_theme_color_override("font_color", Color("ff7b6b") if not good else (Color.WHITE if e.text == str(usual.goal) else Style.GOLD))
+		paint.call(true)
+		e.text_changed.connect(func(t: String):
+			var good := t.is_valid_int() and int(t) >= 1 and int(t) <= Awards.Prizes.MOST
+			if good:
+				_edit("prizes", key, "goal", int(t), usual.goal)
+			else:
+				_tell("Un numero da 1 a %d." % Awards.Prizes.MOST)
+			paint.call(good))
+		words.goal = e
+		col.add_child(_wrapped("Nei testi {n} diventa il numero qui sopra. Il numero vale solo dopo \"Pubblica per tutti\": chi ha già il premio non lo perde, chi ci arriva lo riceve aprendo la Scalata."))
+	_button(col, "Torna al premio originale", func():
+		for k in PRIZE_NAMES.keys() + (["goal"] if usual.has("goal") else []):
+			_edit("prizes", key, k, usual[k], usual[k])
+		_open(PRIZES))
 
 
 # ---------------------------------------------------------------- Giocatori

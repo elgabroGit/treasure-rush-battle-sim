@@ -48,6 +48,7 @@ static func rarity(r: String, text: String, px: float, big := false) -> Label:
 
 
 func _ready() -> void:
+	add_to_group("bustina")   # finche' c'e', gli avvisi dei premi aspettano (ui/main.gd)
 	add_child(table)
 	add_child(fx)
 	fx.shaken = [table]

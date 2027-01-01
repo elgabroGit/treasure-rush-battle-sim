@@ -1,16 +1,106 @@
 ## Immagine e premi di un giocatore: si vedono nel profilo, nell'elenco delle partite e durante un duello online.
-## Un premio nuovo si aggiunge qui, in AWARDS di account/server.py (che decide chi l'ha vinto) e in P.AWARDS.
+## Nomi e testi dei premi stanno in core/prizes.gd.
 extends RefCounted
 
 const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
 const CardView := preload("res://ui/card_view.gd")
 const P := preload("res://net/protocol.gd")
-## "secret": finche' non e' conquistato, in bacheca non si dice che cos'e'.
-const ALL := {
-	"story": {"name": "Stella del Tesoro", "text": "Hai vinto la Scalata del Forte, nella Storia.", "how": "Vinci la Scalata del Forte, nella Storia."},
-	"dark": {"name": "Stella Nera", "text": "Hai vinto la Discesa sotto il Forte.", "how": "Qualcosa che non si trova alla luce.", "secret": true},
-}
+const Story := preload("res://core/story.gd")
+const Prizes := preload("res://core/prizes.gd")
+const ALL := Prizes.ALL
+
+
+## Nome e testi di un premio, con le modifiche fatte dal pannello amministratore.
+static func info(key: String) -> Dictionary:
+	var a: Dictionary = ALL[key].merged(Story.tuning.get("prizes", {}).get(key, {}), true)
+	for k in ["text", "how"]:
+		a[k] = a[k].replace("{n}", str(a.get("goal", "")))
+	return a
+
+
+static func part(name: String) -> Array:
+	return ALL.keys().filter(func(k): return ALL[k].part == name)
+
+
+## Il disegno di un premio: stella per la Storia, medaglia per la Scalata.
+static func mark(key: String, wide: float, earned := true) -> ColorRect:
+	if not ALL[key].has("icon"):
+		return star(key, wide, earned)
+	var s := Style.shader_rect("badge", Rect2(0, 0, wide, wide))
+	s.custom_minimum_size = Vector2(wide, wide)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.material.set_shader_parameter("icon", ALL[key].icon)
+	s.material.set_shader_parameter("tier", ALL[key].tier)
+	s.material.set_shader_parameter("earned", 1.0 if earned else 0.0)
+	s.material.set_shader_parameter("seed", randf() * 20.0)
+	return s
+
+
+## Spiega un premio: passandoci sopra con il mouse, o tenendo premuto con il dito.
+static func explain(n: Control, text: String) -> Control:
+	n.mouse_filter = Control.MOUSE_FILTER_PASS
+	n.tooltip_text = text
+	if not Style.touch():
+		return n
+	var hold := {"at": Vector2.INF, "id": 0, "bubble": null}
+	var drop := func():
+		hold.at = Vector2.INF
+		hold.id += 1
+		if is_instance_valid(hold.bubble):
+			hold.bubble.queue_free()
+		hold.bubble = null
+	n.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseMotion and hold.at != Vector2.INF and hold.at.distance_to(e.global_position) > 24.0:
+			drop.call()   # sta scorrendo
+		if not e is InputEventMouseButton or e.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if not e.pressed:
+			if hold.bubble != null:
+				n.accept_event()   # era una lettura, non un tocco: il profilo non si apre
+			drop.call()
+			return
+		drop.call()
+		hold.at = e.global_position
+		var id: int = hold.id
+		await n.get_tree().create_timer(0.4).timeout
+		if is_instance_valid(n) and n.is_visible_in_tree() and hold.id == id:
+			hold.bubble = _bubble(n, text))
+	return n
+
+
+static func _bubble(n: Control, text: String) -> Label:
+	var l := Style.label(text, 30)
+	var b := Style.box(Color(0.04, 0.045, 0.13, 0.98), Style.GOLD, 2, 10)
+	b.set_content_margin_all(16)
+	l.add_theme_stylebox_override("normal", b)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.top_level = true   # fuori dagli elenchi che scorrono
+	l.z_index = 1000
+	n.add_child(l)
+	l.size = Vector2(620, 0)
+	l.size.y = l.get_minimum_size().y
+	var r := n.get_global_rect()
+	var full := n.get_viewport_rect().size
+	var y := r.position.y - l.size.y - 14.0
+	l.global_position = Vector2(clampf(r.get_center().x - 310.0, 10.0, full.x - 630.0), y if y > 10.0 else r.end.y + 14.0)
+	return l
+
+
+static func explain_prize(n: Control, key: String) -> Control:
+	var a := info(key)
+	return explain(n, "%s\n%s" % [a.name, a.text])
+
+
+## Il premio che un giocatore ha scelto di mostrare accanto al nome. null se non ne mostra.
+## "rank_too" a false dove il rank si vede gia'.
+static func chosen(look: Dictionary, wide: float, rank_too := true) -> Control:
+	var key: String = look.get("badge", "")
+	if key == "rank":
+		return explain(rank(int(look.get("rank", 0)), wide), "%s\nIl suo rank nella Scalata." % P.rank_name(int(look.get("rank", 0)))) if rank_too else null
+	return explain_prize(mark(key, wide), key) if ALL.has(key) else null
 
 
 static func star(key: String, wide: float, earned := true) -> ColorRect:
@@ -21,17 +111,6 @@ static func star(key: String, wide: float, earned := true) -> ColorRect:
 	s.material.set_shader_parameter("earned", 1.0 if earned else 0.0)
 	s.material.set_shader_parameter("seed", randf() * 20.0)
 	return s
-
-
-## Le stelle conquistate, una accanto all'altra.
-static func stars(won: Array, wide: float) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(-wide * 0.3))
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in ALL:
-		if k in won:
-			row.add_child(star(k, wide))
-	return row
 
 
 ## Lo stemma di un rank della Scalata.
@@ -111,11 +190,13 @@ static func portrait(id: String, who: String, wide: float) -> TextureRect:
 	return t
 
 
-## Immagine e stelle di un giocatore visto online. "look" arriva dal server (P.clean_look); vuoto senza account.
-static func face(look: Dictionary, who: String, wide: float) -> HBoxContainer:
+## Immagine e premio scelto di un giocatore visto online. "look" arriva dal server (P.clean_look); vuoto senza account.
+static func face(look: Dictionary, who: String, wide: float, rank_too := true) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(portrait(look.get("avatar", ""), who, wide))
-	row.add_child(stars(look.get("awards", []), wide * 1.25))
+	var m := chosen(look, wide * 1.25, rank_too)
+	if m != null:
+		row.add_child(m)
 	return row

@@ -30,6 +30,24 @@ La linguetta "Guida" mostra i cinque stemmi completi e spiega tutto; si apre anc
 
 Nella Bacheca del profilo ci sono gli stemmi raggiunti (`_ranks()` in `ui/account.gd`), che non si perdono scendendo. Il rank più alto viene da `best`; le date (`reached`) non sono salvate: il server le ricava ripercorrendo i duelli giocati.
 
+### I premi della Scalata
+
+Venti medaglie nella Bacheca. Il metallo dice quanto è difficile, il simbolo che cosa premia (`shaders/badge.gdshader`).
+
+| Cosa si conta | Colonna | Premi a |
+|---|---|---|
+| Carte ottenute | `gained` | 100, 200, 300 |
+| Raccolta completa, una copia di ogni carta non bannata | dalle carte | Non Comune, Rara, Segreta |
+| Bustine aperte | `packs` | 5, 10, 25, 60, 100 |
+| Token ottenuti | `earned` | 30, 100, 1000 |
+| Carte sbriciolate | `crushed` | 5, 10, 25, 100 |
+| Vittorie | `won` | 10 |
+| Vittorie entro il turno 1 (il numero si cambia dal pannello), non per abbandono | `quick` | 1 |
+
+Con 5 passi vincere al turno 1 è quasi impossibile: tre scontri vinti ne danno 3.
+
+Questi numeri salgono soltanto: `climber_count()` somma ciò che è arrivato dall'ultima lettura, quindi spendere e sbriciolare non tolgono niente. Per chi giocava prima della 3.1, carte e Token sono stati ricavati dalla raccolta e dai duelli; bustine e carte sbriciolate partono da zero, perché non venivano contate.
+
 ### Lo spettacolo
 
 - **Lo sfondo ha il colore del proprio rank**, in tutte le pagine e in duello: `sky()` di `ui/awards.gd` passa due colori a `nebula.gdshader`. A Maestro scorre tutto l'arcobaleno. Il segnalino lo schiarisce e lo scurisce ancora, ma meno che negli altri modi.

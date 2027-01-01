@@ -588,7 +588,7 @@ func _report(room: Room, winner: int, reason: String) -> void:
 	if accounts == "" or room.players.size() != 2:
 		return
 	if room.ladder:
-		_climbed(room, winner)
+		_climbed(room, winner, reason)
 		if room.players.any(func(x): return x is Bot):
 			return   # lo storico delle partite online e' solo tra persone
 	var data := {"p0": room.players[0].user, "p1": room.players[1].user, "winner": winner, "turns": room.duel.turn if room.duel != null else 0,
@@ -802,8 +802,8 @@ func _next_phase(room: Room) -> void:
 
 
 ## Punti e Token dopo una partita. Se gli account non rispondono riprova: lo stesso risultato vale comunque una volta sola.
-func _climbed(room: Room, winner: int) -> void:
-	var data := {"game": crypto.generate_random_bytes(12).hex_encode(), "players": []}
+func _climbed(room: Room, winner: int, reason: String) -> void:
+	var data := {"game": crypto.generate_random_bytes(12).hex_encode(), "players": [], "turns": room.duel.turn if room.duel != null else 0, "quit": reason != "fine"}
 	for i in 2:
 		var pl: Player = room.players[i]
 		var foe: Player = room.players[1 - i]
