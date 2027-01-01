@@ -27,7 +27,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 - Ordine di rivelazione: copie (Bastardo), spostamenti (Formicidae, Delfino, Fisk, Canguro), poi il resto. L'annullamento di Vaelor vale sempre, ma non ferma gli spostamenti già avvenuti.
 - "In campo" vale per entrambi i lati, "dal tuo lato" solo per il proprio.
 - Se una carta passa di lato combatte per il nuovo lato, ma torna negli scarti del proprietario.
-- Al limite di 60 turni vince chi ha il segnalino dalla propria parte.
+- Al limite di 60 turni vince chi ha il segnalino dalla propria parte. Se è esattamente al centro è patta: è l'unico modo di pareggiare.
 
 ## Interpretazioni di singole carte
 - **Formicidae**: si attiva solo alla rivelazione. Lo scambio è uno solo.

@@ -362,8 +362,53 @@ func _run() -> void:
 	await press("Annulla l'ultima modifica")
 	await press("Torna indietro")
 	ok(await until(func(): return int(cl.state.points) == 0 and not cl.state.pool.has("01_WHITE")), "annullato")
+	await press("Azzera Scalata e premi")
+	await create_timer(0.3).timeout
+	await shot("azzera")
+	await press("Azzera")
+	ok(await until(func(): return cl.state.started == false) and pe.data.users[0].points == null, "Scalata e premi azzerati")
+	await press("Annulla l'ultima modifica")
+	await press("Torna indietro")
+	ok(await until(func(): return cl.state.started == true), "azzeramento annullato")
 	await press("Chiudi")
 	await process_frame
+	# Il suo profilo, poi nei suoi panni
+	await press("Vedi profilo")
+	var card = a.get_child(-1)
+	ok(await until(func(): return card.ready_) and await shows("Email: m%s@x.it" % who), "profilo completo")
+	await create_timer(0.4).timeout
+	await shot("profilo")
+	inside("profilo")
+	card.close()
+	await create_timer(0.3).timeout
+	DB.save_user_decks({"Solo mio": DB.builtin_decks().values()[0]}, false)
+	var file_: String = DB.user_file
+	await press("Impersona")
+	for b in a.find_children("*", "Button", true, false):
+		if b.text == "Impersona" and b.is_visible_in_tree() and b.get_parent().get_child_count() == 2:
+			b.pressed.emit()
+	ok(await until(func(): return main.account.acting()) and main.account.known == "Mario_" + who and not main.screen is Admin, "nei panni del giocatore")
+	await main.deck_sync.run()
+	ok(DB.user_file != file_ and DB.user_decks().is_empty() and (await main.account.ask("decks")).decks.is_empty(), "i mazzi dell'amministratore non finiscono a lui")
+	await create_timer(0.4).timeout
+	await shot("impersona")
+	inside("impersona")
+	main.show_account()
+	await create_timer(0.8).timeout
+	await shot("impersona_account")
+	await main.show_ladder()
+	await create_timer(1.2).timeout
+	await shot("impersona_scalata")
+	ok((await main.account.ask("delete", {"old": "password1"})).has("error"), "l'account non si elimina")
+	var cfg := ConfigFile.new()
+	cfg.load(load("res://net/account.gd").file)
+	ok(str(cfg.get_value("account", "chiave", "")) == "", "la chiave del giocatore non si salva")
+	await main.stop_acting()
+	ok(not main.account.acting() and not main.account.inside() and DB.user_file == file_ and DB.user_decks().has("Solo mio") and main.screen is Admin and main.badge == null, "tornato amministratore, con i suoi mazzi")
+	a = main.screen
+	ok(await until(func(): return a.body.get_child_count() > 0 and not a.body.get_child(-1).data.is_empty()), "di nuovo nel pannello")
+	ok(await shows("Copie del database: "), "si vede quando e' stata fatta la copia")
+	pe = a.body.get_child(-1)
 	pe.show_only = 2
 	pe._fill()
 	await pe._word("add", "mario*")

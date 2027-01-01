@@ -105,8 +105,11 @@ func _reset() -> void:
 	lost_for = -1.0
 
 
-func answer(n: int, what: Variant, late := false) -> void:
+## "over": nella Scalata e' finito il tempo del turno intero, la partita e' persa.
+func answer(n: int, what: Variant, late := false, over := false) -> void:
 	last_answer = {"t": "answer", "n": n, "what": what, "late": late, "got": last_seq}
+	if over:
+		last_answer.over = true
 	_send(last_answer)
 
 

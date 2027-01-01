@@ -24,7 +24,7 @@ func _initialize() -> void:
 			base = a.trim_prefix("--db=")
 		elif not a.begins_with("--"):
 			shots = a
-	create_timer(95.0).timeout.connect(func():
+	create_timer(150.0).timeout.connect(func():
 		print("FALLITO  tempo scaduto")
 		quit(1))
 	_run()
@@ -225,9 +225,13 @@ func _run() -> void:
 		f._pick(made)
 		await create_timer(0.5).timeout
 		f._forge(made)
-		await create_timer(1.15).timeout
+		await create_timer(0.75).timeout
+		await ok(get_nodes_in_group("portale").size() == 1, "il portale si apre")
+		await shot("05_portale%d" % i)
+		await create_timer(0.55).timeout
+		await ok(load("res://ui/audio.gd").me.voices.any(func(v): return v.playing and v.stream.resource_path.get_file().begins_with(f.FORGE[i][1])), "creando si sente " + f.FORGE[i][1])
 		await shot("05_crea%d" % i)
-		await create_timer(2.6).timeout
+		await create_timer(1.0 + i * 0.45).timeout
 	await ok(not f.fx.get_children().any(func(n): return n.get_script() == load("res://ui/card_view.gd")), "finito l'effetto la copia sparisce")
 	for two in f.SOUNDS + f.FORGE:
 		for x in two:
@@ -338,6 +342,15 @@ func _run() -> void:
 	await ok(d.theme_song == "ranked_" + load("res://net/protocol.gd").rank_name(main.climb.points).get_slice(" ", 0).to_lower() and load("res://ui/audio.gd").me.now.begins_with("Ranked_"), "musica del rank (%d punti): " % main.climb.points + load("res://ui/audio.gd").me.now)
 	await shot("15_duello")
 	await ok(d.my_badge != null and d.badge != null and d.my_badge.get_global_rect().position.x > d.badge.get_global_rect().end.x and int(d.info.ladder.mine) == main.climb.points, "nel duello ci sono tutti e due i profili")
+	await ok(await until(func(): return d.clock >= 0.0) and d.turn_left > 290.0 and d.turn_whole == 300.0 and d.clock_label.text in ["5:00", "4:59", "4:58", "4:57"], "orologio del turno: %s %s" % [d.turn_left, d.clock_label.text])
+	d.turn_left = 150.2
+	await ok(await until(func(): return d.warned == 1, 2.0) and root.find_children("*", "Label", true, false).any(func(x): return x.text.begins_with("Ti restano 2 minuti e 30 secondi")), "avviso a meta' del tempo")
+	await create_timer(0.4).timeout
+	await shot("15_avviso")
+	d.turn_left = 75.2
+	await ok(await until(func(): return d.warned == 2, 2.0) and root.find_children("*", "Label", true, false).any(func(x): return x.text.begins_with("Ti restano 1 minuto e 15 secondi")), "avviso a un quarto")
+	await create_timer(0.4).timeout
+	await shot("15_avviso2")
 	d.step_label.text = "PASSO x2"
 	for i in 5:
 		Awards.sky(d.sky.material, i * 300)

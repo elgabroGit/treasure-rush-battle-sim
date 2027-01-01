@@ -70,6 +70,11 @@ var foe_name := "Avversario"
 var flip := false          # sul server siamo il giocatore 1: sinistra e destra invertite
 var clock := -1.0          # secondi rimasti per la mossa, -1 fermo
 var late := false
+var lates := 0             # mosse scadute di fila: alla terza il server chiude la partita
+var turn_left := -1.0      # Scalata: secondi rimasti per il turno intero, -1 senza limite
+var turn_whole := 0.0      # quanti erano all'inizio
+var turn_seen := -1        # a quale turno si riferiscono
+var warned := 0            # avvisi gia' dati in questo turno
 var net_line := Style.label("", 20, Color("ff9f6b"))
 var clock_label := Style.label("", 26, GOLD)
 
@@ -350,6 +355,7 @@ func _net_loop() -> void:
 			continue
 		clock = float(net.secs)
 		late = false
+		_turn_time(m.get("left", -1.0))
 		var what: Variant = null
 		match m.kind:
 			"voids":
@@ -365,7 +371,67 @@ func _net_loop() -> void:
 		clock = -1.0
 		clock_label.text = ""
 		if net.gone.is_empty():
-			net.answer(m.n, what, late)
+			net.answer(m.n, what, late, turn_left == 0.0)
+			lates = lates + 1 if late else 0
+			if lates in [1, 2] and turn_left != 0.0:
+				_warn("Tempo scaduto per questa mossa.\n%s perdi la partita a tavolino." % ("Alla terza di fila" if lates == 1 else "Se scade anche la prossima"))
+
+
+## Il tempo del turno intero, mandato dal server a ogni domanda. Conta quello che si vede qui: le animazioni non lo consumano.
+func _turn_time(left: float) -> void:
+	if left < 0.0 or turn_seen != duel.turn:
+		turn_left = left
+		turn_whole = left
+		turn_seen = duel.turn
+		warned = 0
+	else:
+		turn_left = minf(turn_left, left)
+
+
+## Avvisa a meta' e a un quarto del tempo del turno.
+func _turn_tick(dt: float) -> void:
+	turn_left = maxf(turn_left - dt, 0.0)
+	var now := 2 if turn_left <= turn_whole * 0.25 else (1 if turn_left <= turn_whole * 0.5 else 0)
+	if now > warned and turn_left > 0.0:
+		warned = now
+		_warn("Ti restano %s per finire il turno.\nPoi perdi la partita a tavolino." % spell(ceili(turn_left)), now == 2)
+	if turn_left == 0.0:
+		clock = 0.0
+
+
+static func spell(s: int) -> String:
+	var out: Array = []
+	if s >= 60:
+		out.append("1 minuto" if s < 120 else "%d minuti" % (s / 60))
+	if s % 60 > 0:
+		out.append("1 secondo" if s % 60 == 1 else "%d secondi" % (s % 60))
+	return " e ".join(out)
+
+
+## Un avviso in mezzo al tavolo che svanisce da solo e non ferma i clic.
+func _warn(text: String, hard := false) -> void:
+	for old in get_tree().get_nodes_in_group("avviso"):
+		old.queue_free()
+	var c := Color("ff7b6b") if hard else GOLD
+	var box := PanelContainer.new()
+	box.add_to_group("avviso")
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.z_index = 95
+	box.add_theme_stylebox_override("panel", Style.box(Color(0.04, 0.045, 0.13, 0.96), c, 3, 14, 26))
+	var l := Style.label(text, int(Style.px(32, 42)), c)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(l)
+	add_child(box)
+	box.size = box.get_combined_minimum_size()
+	box.position = (Style.SIZE - box.size) / 2.0 - Vector2(0, 120)
+	box.pivot_offset = box.size / 2.0
+	Audio.play("ui_click")
+	var t := box.create_tween()
+	t.tween_property(box, "scale", Vector2.ONE, 0.25).from(Vector2.ONE * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(box, "modulate:a", 1.0, 0.2).from(0.0)
+	t.tween_interval(4.5)
+	t.tween_property(box, "modulate:a", 0.0, 0.8)
+	t.tween_callback(box.queue_free)
 
 
 func _process(dt: float) -> void:
@@ -373,7 +439,10 @@ func _process(dt: float) -> void:
 	if clock < 0.0:
 		return
 	clock -= dt
-	clock_label.text = "%d s" % ceili(maxf(clock, 0.0)) if clock < 30.0 else ""
+	if turn_left >= 0.0:
+		_turn_tick(dt)
+	var left := minf(clock, turn_left) if turn_left >= 0.0 else clock
+	clock_label.text = "%d s" % ceili(maxf(left, 0.0)) if left < 30.0 else ("" if turn_left < 0.0 else "%d:%02d" % [ceili(turn_left) / 60, ceili(turn_left) % 60])
 	if clock < 0.0:
 		late = true
 		clock_label.text = ""

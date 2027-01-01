@@ -7,6 +7,7 @@ const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const P := preload("res://net/protocol.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const PlayerCard := preload("res://ui/player_card.gd")
 const Climber := preload("res://ui/admin_climber.gd")
 const SHOW := ["Registrati", "Ospiti (IP)", "Parole vietate"]
 
@@ -23,6 +24,8 @@ var head: Label
 var more_btn: Button
 var delete_btn: Button
 var edit_btn: Button            # apre ui/admin_climber.gd
+var see_btn: Button             # il suo profilo completo
+var act_btn: Button             # entra nel gioco al suo posto
 var veil_btn: Button           # copre le parole vietate che ha scritto
 var rude_in: Array = []        # dove le ha scritte, chi si sta guardando
 var words: Array = []          # parole vietate nei nomi e nella chat
@@ -60,13 +63,17 @@ func setup(p) -> void:
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.clip_text = true
 	line.add_child(head)
-	edit_btn = Style.glow(p._button(line, "Modifica", _edit), Style.ADD)
-	edit_btn.hide()
-	delete_btn = Style.glow(p._button(line, "Elimina account", _delete), Style.DANGER)
-	delete_btn.hide()
-	veil_btn = p._button(line, "Copri le parole", _veil)
-	veil_btn.hide()
 	p._button(line, "Mostra tutte", func(): _choose({}, "Tutte le partite"))
+	var tools := HFlowContainer.new()
+	tools.add_theme_constant_override("h_separation", 10)
+	right.add_child(tools)
+	see_btn = p._button(tools, "Vedi profilo", _see)
+	act_btn = Style.glow(p._button(tools, "Impersona", _act))
+	edit_btn = Style.glow(p._button(tools, "Modifica", _edit), Style.ADD)
+	veil_btn = p._button(tools, "Copri le parole", _veil)
+	delete_btn = Style.glow(p._button(tools, "Elimina account", _delete), Style.DANGER)
+	for b in [see_btn, act_btn, edit_btn, veil_btn, delete_btn]:
+		b.hide()
 	log_ = _scroll(right)
 	_load()
 
@@ -94,6 +101,25 @@ func _ask(what: String, d := {}) -> Dictionary:
 	return r
 
 
+## Il profilo come lo vede lui: anche cio' che nasconde agli altri.
+func _see() -> void:
+	var id: float = who.user
+	PlayerCard.show_player(panel, {"user": chosen}, chosen, -1, false, func(_what, _d): return await _ask("admin_profile", {"user": id}))
+
+
+func _act() -> void:
+	var id: float = who.user
+	var name_ := chosen
+	if name_ == panel.main.account.known:
+		panel._tell("Questo account è già il tuo: esci dal pannello e usalo.")
+		return
+	if not await Inspector.confirm(panel, "Entro nel gioco come %s?\nQuello che fai vale davvero: partite, acquisti, mazzi e Storia restano suoi. Dura al massimo 2 ore." % name_, "Impersona", "Annulla"):
+		return
+	var r := await _ask("admin_act", {"user": id})
+	if not r.has("error"):
+		panel.main.impersonate(r.as_token, r.as_me)
+
+
 ## Rank, Token, carte e premi del giocatore scelto.
 func _edit() -> void:
 	var c := Climber.new()
@@ -102,7 +128,7 @@ func _edit() -> void:
 
 
 ## La scheda ha salvato: si aggiorna il rank nell'elenco.
-func changed(id: int, points: int) -> void:
+func changed(id: int, points: Variant) -> void:
 	for u in data.users:
 		if int(u.id) == id:
 			u.points = points
@@ -162,7 +188,11 @@ func _load() -> void:
 	data = r
 	var l := await _ask("admin_words")
 	words = l.get("words", [])
-	panel._tell("%d registrati, %d ospiti negli ultimi 90 giorni, %d partite in tutto." % [r.users.size(), r.guests.size(), int(r.games)])
+	var saved: Array = r.get("copies", [])
+	var copy: String = "" if saved.is_empty() else " Copie del database: %d, l'ultima %s." % [saved.size(), when(saved[0])]
+	if r.get("copy_failed", false):
+		copy = " ATTENZIONE: l'ultima copia del database non è riuscita."
+	panel._tell("%d registrati, %d ospiti negli ultimi 90 giorni, %d partite in tutto.%s" % [r.users.size(), r.guests.size(), int(r.games), copy])
 	_fill()
 	_choose({}, "Tutte le partite")
 
@@ -216,8 +246,8 @@ func _fill() -> void:
 
 func _choose(w: Dictionary, title: String) -> void:
 	who = w
-	delete_btn.visible = w.has("user")
-	edit_btn.visible = w.has("user")
+	for b in [see_btn, act_btn, edit_btn, delete_btn]:
+		b.visible = w.has("user")
 	veil_btn.visible = w.has("user") and rude_in.any(func(x): return x != "nome utente")   # quello serve per entrare
 	head.text = title
 	games = []

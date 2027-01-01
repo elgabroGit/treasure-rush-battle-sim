@@ -20,6 +20,8 @@ CODE_S = 1800                    # durata dei codici mandati per email
 TICKET_S = 60
 MAX_BODY = 300_000
 ADMIN_S = 12 * 3600              # poi il pannello amministratore chiede di nuovo la password
+COPIES = 5                       # copie del database, fatte quando si entra nel pannello: la 1 e' la piu' recente
+ACT_S = 2 * 3600                 # quanto dura "Impersona"
 MAX_TUNING = 100_000
 MAX_STORY = 100_000
 STORY_LIVE_S = 120               # senza notizie da un dispositivo per questo tempo, la sua Storia e' considerata chiusa
@@ -50,6 +52,10 @@ create index if not exists m0 on matches(p0, at); create index if not exists m1 
 """
 
 
+# Cosa l'amministratore non puo' fare mentre impersona un giocatore: sono scelte che spettano solo a lui
+PERSONAL = {'password', 'email', 'verify', 'resend', 'export', 'delete'}
+
+
 class Bad(Exception):
     """Errore da mostrare al giocatore."""
     def __init__(self, text, code=400):
@@ -58,6 +64,7 @@ class Bad(Exception):
 
 ladder.Ladder.Bad = Bad
 people.People.Bad = Bad
+people.People.ACT_S = ACT_S
 gauth.Google.Bad = Bad
 words.Words.Bad = Bad
 
@@ -129,11 +136,13 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         self.key = os.environ.get('INTERNAL_KEY', '')
         self.admin_hash, self.admins = os.environ.get('ADMIN_HASH', ''), {}
         self.tickets, self.lock = {}, threading.Lock()
+        self.copying, self.copy_failed = threading.Lock(), False
         self.google_setup()
         with self.db() as c:
             c.executescript('pragma journal_mode=wal;' + SCHEMA + ladder.SCHEMA + people.SCHEMA + words.SCHEMA)
             have = {r['name'] for r in c.execute('pragma table_info(users)')}
             for k in LATER.keys() - have: c.execute(f'alter table users add column {k} {LATER[k]}')
+            if 'until' not in {r['name'] for r in c.execute('pragma table_info(sessions)')}: c.execute('alter table sessions add column until integer not null default 0')
             c.execute("create unique index if not exists g0 on users(google) where google<>''")
             if 'awards' not in have:   # chi aveva gia' vinto la Storia riceve subito il suo premio
                 for r in c.execute("select user, data from stories where data<>''").fetchall(): self.award(c, r['user'], json.loads(r['data']))
@@ -142,6 +151,30 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def db(self):
         c = sqlite3.connect(self.path, timeout=10); c.row_factory = sqlite3.Row
         c.execute('pragma foreign_keys=on'); return c
+
+    # ---- copie di sicurezza
+    def copy_db(self):
+        """Copia tutto il database e fa scorrere le precedenti. Un errore non impedisce di entrare: il pannello lo dice."""
+        new = self.path + '.copia-nuova'
+        with self.copying:
+            try:
+                if os.path.exists(new): os.remove(new)
+                a = sqlite3.connect(self.path, timeout=10); b = sqlite3.connect(new)
+                try: a.backup(b); b.execute('pragma journal_mode=delete')   # un file solo, senza quelli accanto
+                finally: a.close(); b.close()
+                os.chmod(new, 0o600)
+                for i in range(COPIES, 1, -1):
+                    if os.path.exists(f'{self.path}.copia-{i - 1}'): os.replace(f'{self.path}.copia-{i - 1}', f'{self.path}.copia-{i}')
+                os.replace(new, self.path + '.copia-1'); self.copy_failed = False
+            except (OSError, sqlite3.Error): traceback.print_exc(); self.copy_failed = True
+
+    def copies(self):
+        """Le date delle copie, dalla piu' recente."""
+        out = []
+        for i in range(1, COPIES + 1):
+            try: out.append(int(os.stat(f'{self.path}.copia-{i}').st_mtime))
+            except OSError: pass
+        return out
 
     # ---- posta
     def mail(self, to, subject, body):
@@ -181,14 +214,16 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         return r['email']
 
     # ---- sessioni
-    def login_as(self, c, uid):
+    def login_as(self, c, uid, until=0):
+        """until: fine dell'accesso, solo per l'amministratore che impersona un giocatore."""
         t = secrets.token_urlsafe(32); now = int(time.time())
-        c.execute('insert into sessions values(?,?,?,?)', (digest(t), uid, now, now))
+        c.execute('delete from sessions where until>0 and until<?', (now,))
+        c.execute('insert into sessions(hash,user,created,seen,until) values(?,?,?,?,?)', (digest(t), uid, now, now, until))
         return {'token': t, 'me': self.me(c, uid)}
 
     def user(self, c, token):
         now = int(time.time())
-        r = c.execute('select u.*, s.seen, s.created entered from sessions s join users u on u.id=s.user where s.hash=? and s.seen>?', (digest(token or ''), now - SESSION_S)).fetchone()
+        r = c.execute('select u.*, s.seen, s.created entered, s.until acting from sessions s join users u on u.id=s.user where s.hash=? and s.seen>? and (s.until=0 or s.until>?)', (digest(token or ''), now - SESSION_S, now)).fetchone()
         if not r: raise Bad('Accesso scaduto: entra di nuovo.', 401)
         if now - r['seen'] > 3600: c.execute('update sessions set seen=? where hash=?', (now, digest(token)))
         return r
@@ -249,7 +284,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'admin_climber', 'admin_climber_save', 'admin_climber_start', 'admin_climber_undo', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words', 'admin_veil'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'admin_climber', 'admin_climber_save', 'admin_climber_start', 'admin_climber_undo', 'admin_climber_reset', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words', 'admin_veil', 'admin_profile', 'admin_act'}
 
     # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
     def api_tuning(self, c, d, ip):
@@ -265,7 +300,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         if not isinstance(pw, str) or len(pw) > 200: raise Bad('Richiesta non valida.')
         self.limit.hit('admin' + ip, 8, 900)
         if not check_pw(pw, self.admin_hash): raise Bad('Password sbagliata.', 403)
-        self.limit.clear('admin' + ip)
+        self.limit.clear('admin' + ip); self.copy_db()
         t = secrets.token_urlsafe(32); now = time.time()
         with self.lock:
             self.admins = {k: v for k, v in self.admins.items() if v > now}; self.admins[digest(t)] = now + ADMIN_S
@@ -424,19 +459,24 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def api_profile(self, c, d, u):
         r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
         if not r: raise Bad('Giocatore non trovato.')
-        show, rx = json.loads(r['shown']), self.rx(c); out = {'username': r['username'], 'name': words.veil(r['name'], rx), 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id']),
+        return {'profile': self.profile_of(c, r)}
+
+    def profile_of(self, c, r, full=False):
+        """Il profilo di un giocatore per gli altri. "full", per l'amministratore: anche cio' che ha nascosto, con l'elenco in "hidden"."""
+        show, rx = PUBLIC if full else json.loads(r['shown']), self.rx(c); out = {'username': r['username'], 'name': words.veil(r['name'], rx), 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id']),
             'face': self.badge(r['badge'], json.loads(r['awards']), self.ladder_points(c, r['id']))}
-        if out['ladder']: del out['ladder']['tokens']   # Token, Frammenti e carte non si raccontano agli altri
+        if out['ladder'] and not full: del out['ladder']['tokens']   # Token, Frammenti e carte non si raccontano agli altri
         for k in ('bio', 'place', 'favorite'):
             if k in show: out[k] = words.veil(r[k], rx)
         if 'stats' in show: out['stats'] = self.stats(c, r['id'])
         if 'matches' in show: out['matches'] = [{k: m[k] for k in ('at', 'result', 'foe_name', 'turns')} for m in self.matches(c, r['id'], 10)]
-        return {'profile': out}
+        if full: out['hidden'] = [k for k in PUBLIC if k not in json.loads(r['shown'])]
+        return out
 
     def api_export(self, c, d, u):
         return {'dump': {'formato': 'treasure-rush-account-1', 'esportato': int(time.time()), 'profilo': self.me(c, u['id']),
             'mazzi': json.loads(u['decks']), 'storia': next((json.loads(r['data']) for r in c.execute("select data from stories where user=? and data<>''", (u['id'],))), None), 'partite': self.matches(c, u['id'], -1), 'scalata': self.ladder_dump(c, u['id']), 'contro_il_computer': self.solo_dump(c, u['id']),
-            'accessi': [dict(r) for r in c.execute('select created, seen from sessions where user=?', (u['id'],))]}}
+            'accessi': [dict(r) for r in c.execute('select created, seen, until>0 amministratore from sessions where user=?', (u['id'],))]}}
 
     def api_delete(self, c, d, u):
         self.confirm(d, u); c.execute('delete from users where id=?', (u['id'],)); return {'text': 'Account eliminato.'}
@@ -476,7 +516,9 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
                 out = fn(c, d)
             elif part[1] in self.OPEN: out = fn(c, d, ip)
             else:
-                u = self.user(c, text(d, 'token', 100)); out = fn(c, d, u); news = self.news(c, u['id'])
+                u = self.user(c, text(d, 'token', 100))
+                if u['acting'] and part[1] in PERSONAL: raise Bad('Stai impersonando questo giocatore: password, email e dati personali può cambiarli solo lui.', 403)
+                out = fn(c, d, u); news = self.news(c, u['id'])
                 if news: out = out | {'news': news}
             c.commit(); return 200, out
         except Bad as e: c.rollback(); return e.code, {'error': str(e)}

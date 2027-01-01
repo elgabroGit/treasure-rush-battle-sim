@@ -32,7 +32,7 @@ I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca 
 
 ## La linguetta "Scalata"
 
-Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **ban list permanente** (elenco in alto e casella su ogni carta), le copie permesse delle altre e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
+Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, tempo per un turno, tempo per bannare e per ritoccare il mazzo, la **ban list permanente** (elenco in alto e casella su ogni carta), le copie permesse delle altre e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
 
 ## La linguetta "Premi"
 
@@ -42,13 +42,28 @@ Nome, spiegazione e, per i premi della Scalata, quanto serve per averli. Nei tes
 
 Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Serve la password della VPS.
 
+- **Vedi profilo** apre il profilo come lo vede il suo proprietario: anche le parti che nasconde agli altri (segnate "nascosto agli altri"), email, Token, Frammenti e nomi dei mazzi (`admin_profile`).
+- **Impersona** fa entrare nel gioco al posto del giocatore (`admin_act`). In basso a destra resta la scritta "Torna amministratore", che riporta al pannello.
+  - Quello che si fa vale davvero: partite, acquisti, mazzi e Storia sono suoi.
+  - Dura al massimo 2 ore (`ACT_S`) e non può cambiare password ed email, né scaricare o eliminare l'account (`PERSONAL` in `account/server.py`).
+  - Il giocatore non risulta "visto", e trova questi accessi nei dati che può scaricare.
+  - L'accesso dell'amministratore e i suoi file non si toccano: `impersonate()` di `ui/main.gd` sposta mazzi e Storia in `user://impersona`, cancellata alla fine. Chiudendo il gioco si torna se stessi.
 - **Modifica** apre la scheda del giocatore ([ui/admin_climber.gd](../../ui/admin_climber.gd)): rank, punti, record, Token, Frammenti, vinte e perse, premi e copie di ogni carta. I premi della Scalata seguono i numeri (bustine aperte, carte sbriciolate...): alzandoli arrivano, abbassandoli sotto la soglia si tolgono. Serve per le prove, anche online. Se non ha mai giocato la Scalata la si può far iniziare da lì. Si manda solo ciò che cambia, e il server tiene le ultime 20 versioni: "Annulla l'ultima modifica" torna indietro di una, compresi i duelli giocati dopo. Una carta tolta esce anche dai mazzi.
+- **Azzera Scalata e premi**, dentro la scheda di "Modifica": il giocatore torna come se non avesse mai giocato la Scalata e perde tutti i premi (`admin_climber_reset`). Si può annullare. La Storia non si tocca: se l'ha già vinta, la sua stella torna al prossimo salvataggio.
 - **Elimina account**, in rosso, toglie per sempre un giocatore con mazzi, Storia e Scalata. Chiede conferma e non si annulla. Le sue partite restano nello storico degli avversari, senza nome; quelle tra due account eliminati non si mostrano.
 - "DA CONTROLLARE" segna chi ha scritto una parola vietata e dice dove: nomi, descrizione, città, carta preferita, mazzi. Agli altri giocatori quei testi arrivano già con gli asterischi. **Copri le parole** li cambia per sempre; il nome utente no, perché serve per entrare.
 
 - Di chi non ha un account si conosce solo l'**indirizzo IP**. Non è una persona: in una casa lo condividono in tanti, e il telefono lo cambia spesso.
 - È un dato personale: si cancella da solo dopo 90 giorni (`KEEP` in `account/people.py`) ed è dichiarato in `web/privacy.html`. Di chi ha un account l'IP non si salva.
 - Le partite contro il computer le racconta il gioco (`played` in `net/account.gd`), dalla versione 2.26 e solo con la connessione. Non danno premi, quindi il server si fida.
+
+### Copie del database
+
+Ogni volta che si entra con la password del server, `copy_db()` di `account/server.py` salva una copia di tutto il database. Ne restano 5: la nuova diventa la 1, le altre scorrono, la più vecchia sparisce. Le singole operazioni non ne fanno. Nel messaggio in basso della linguetta si legge quando è stata fatta l'ultima, o se non è riuscita.
+
+Con la password del gioco installato non si parla con il server, quindi niente copia: si fa appena una linguetta chiede la password del server, cioè sempre prima di poter cambiare qualcosa.
+
+Per rimetterne una, sulla VPS: `sudo treasure-copie` le elenca, `sudo treasure-copie 2` rimette la seconda.
 
 ### Parole vietate
 

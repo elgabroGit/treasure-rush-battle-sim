@@ -327,7 +327,12 @@ static func _day(at: float) -> String:
 
 
 static func _score(s: Dictionary) -> String:
-	return "%d partite: %d vinte, %d perse, %d patte" % [s.played, s.won, s.lost, s.drawn]
+	return "%d partite: %d vinte, %d perse%s" % [s.played, s.won, s.lost, draws(s.drawn)]
+
+
+## Una patta capita solo al turno 60 con il segnalino al centro: si nomina a chi ne ha avuta una.
+static func draws(n: float) -> String:
+	return "" if n == 0 else (", 1 patta" if n == 1 else ", %d patte" % n)
 
 
 func _page_profile() -> void:

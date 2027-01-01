@@ -26,7 +26,9 @@ var grace_ms := 120_000       # tempo per rientrare dopo una disconnessione
 var idle_ms := 1_800_000      # vita di una stanza senza partita in corso
 var seek_ms := 15_000         # Scalata: quanto si aspetta un giocatore vero prima di chiamare un bot
 var ban_ms := 30_000          # Scalata: tempo per scegliere la carta da bannare...
-var edit_ms := 60_000         # ...e per ritoccare il mazzo
+var edit_ms := 120_000        # ...e per ritoccare il mazzo
+var turn_ms := 300_000        # Scalata: tempo di un giocatore per un turno intero, poi perde a tavolino
+var fixed: Array = []         # tempi scelti all'avvio (prove): quelli del pannello amministratore non li cambiano
 
 var tcp := TCPServer.new()
 var conns: Array = []
@@ -98,6 +100,9 @@ class Player:
 	var asked := 0            # numero dell'ultima domanda
 	var pending := ""         # tipo di domanda in attesa
 	var deadline := 0
+	var turn := -1            # Scalata: turno a cui si riferisce "used"...
+	var used := 0             # ...e quanto tempo ci ha gia' messo
+	var asked_at := 0
 	var lost_at := 0          # quando e' caduta la linea, 0 se connesso
 	var strikes := 0
 	var again := false
@@ -122,11 +127,23 @@ class Player:
 			return null
 		asked += 1
 		pending = kind
-		deadline = Time.get_ticks_msec() + room.think_ms
-		post({"t": "ask", "n": asked, "kind": kind, "snap": view.snapshot(), "info": info})
+		asked_at = Time.get_ticks_msec()
+		deadline = asked_at + room.think_ms
+		var msg := {"t": "ask", "n": asked, "kind": kind, "snap": view.snapshot(), "info": info}
+		if room.turn_ms > 0:
+			if turn != room.duel.turn:
+				turn = room.duel.turn
+				used = 0
+			msg.left = clampi(room.turn_ms + room.slack_ms - used, 0, room.turn_ms) / 1000.0
+		post(msg)
 		return await answered
 
+	## Scalata: ha finito il tempo del turno. Conta anche quello passato senza linea, altrimenti basterebbe staccarla.
+	func slow(now: int) -> bool:
+		return room.turn_ms > 0 and pending != "" and used + now - asked_at > room.turn_ms + room.slack_ms
+
 	func reply(what: Variant) -> void:
+		used += Time.get_ticks_msec() - asked_at
 		pending = ""
 		answered.emit(what)
 
@@ -190,6 +207,9 @@ class Room:
 	var playing := false
 	var closed := false
 	var think_ms := 0
+	var turn_ms := 0          # 0: nessun limite per il turno intero
+	var slack_ms := 0
+	var edit_ms := 0
 	var touched := Time.get_ticks_msec()
 	var began := 0
 	var report := Callable()  # registra il risultato negli account
@@ -215,6 +235,7 @@ class Room:
 			pl.view = P.View.new(duel, i)
 			pl.again = false
 			pl.strikes = 0
+			pl.turn = -1
 			pl.outbox.clear()
 			var hello := {"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "look": players[1 - i].look, "me": pl.name, "mine": pl.look, "chat": players[1 - i].chat, "snap": pl.view.snapshot()}
 			if ladder:
@@ -266,6 +287,10 @@ func _ready() -> void:
 				"prepare":
 					ban_ms = int(kv[1]) * 1000
 					edit_ms = ban_ms
+					fixed.append_array(["ban_secs", "edit_secs"])
+				"turn":
+					turn_ms = int(kv[1]) * 1000
+					fixed.append("turn_min")
 	Engine.max_fps = 30
 	var err := tcp.listen(port, bind)
 	if err != OK:
@@ -382,13 +407,21 @@ func _check_time(pl: Player, now: int) -> void:
 		if now - pl.lost_at > grace_ms:
 			_leave(pl, "L'avversario non è rientrato in tempo.")
 		return
-	if pl.pending != "" and now > pl.deadline:
+	if pl.slow(now):
+		_time_up(pl)
+	elif pl.pending != "" and now > pl.deadline:
 		pl.strikes += 1
 		if pl.strikes >= MAX_STRIKES:
 			pl.raw({"t": "gone", "text": "Troppe mosse scadute: hai perso.", "win": false})
 			_leave(pl, "L'avversario non risponde più.")
 		else:
 			pl.reply(null)
+
+
+## Scalata: il tempo del turno e' finito, l'altro vince.
+func _time_up(pl: Player) -> void:
+	pl.raw({"t": "gone", "text": "Hai finito il tempo del turno: hai perso a tavolino.", "win": false})
+	_leave(pl, "L'avversario ha finito il tempo del turno: vinci a tavolino.")
 
 
 func _handle(c: Conn, msg: Dictionary) -> void:
@@ -424,6 +457,9 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 				while not pl.outbox.is_empty() and pl.outbox[0].seq <= msg.got:
 					pl.outbox.pop_front()
 			if pl.pending != "" and msg.get("n") is int and msg.n == pl.asked:
+				if msg.get("over") == true and pl.room.turn_ms > 0:   # lo dice il suo gioco: qui c'e' ancora il margine
+					_time_up(pl)
+					return
 				pl.strikes = pl.strikes + 1 if msg.get("late") == true else 0
 				if pl.strikes >= MAX_STRIKES:
 					pl.raw({"t": "gone", "text": "Troppe mosse scadute: hai perso.", "win": false})
@@ -644,6 +680,7 @@ func _climb(r: Dictionary) -> Dictionary:
 	for k in r.get("limits", {}):
 		out.limits[k] = int(r.limits[k])
 	out.bannable = r.get("bannable", [])
+	out.times = r.get("times", {})
 	return out
 
 
@@ -717,6 +754,11 @@ func _call_bot(s: Seeker) -> void:
 	_open_ladder([_climber(s), bot])
 
 
+## Un tempo della Scalata in millisecondi: quello del pannello amministratore, se non e' stato scelto all'avvio.
+func _time(climb: Dictionary, what: String, usual: int, unit := 1000) -> int:
+	return usual if what in fixed or not climb.times.has(what) else int(climb.times[what]) * unit
+
+
 ## Le carte di un bot: il suo mazzo e delle Comuni degli stessi colori, per sostituire quelle bannate.
 func _bot_pool(deck: Array) -> Dictionary:
 	var out := {}
@@ -740,13 +782,17 @@ func _open_ladder(two: Array) -> void:
 	room.report = _report
 	room.rules = {"goal": 5, "escalate": 10, "tokens": 10, "advantage": "costo", "open_slot_hits": true}
 	room.think_ms = move_ms + slack_ms
+	room.turn_ms = _time(two[0].climb, "turn_min", turn_ms, 60_000)
+	room.slack_ms = slack_ms
+	room.edit_ms = _time(two[0].climb, "edit_secs", edit_ms)
+	var secs := _time(two[0].climb, "ban_secs", ban_ms) / 1000
 	room.players = two
 	rooms[room.code] = room
 	for pl in two:
 		pl.room = room
 		pl.raw({"t": "room", "code": room.code, "token": pl.token, "secs": move_ms / 1000})
 	room.phase = "ban"
-	room.until = Time.get_ticks_msec() + ban_ms
+	room.until = Time.get_ticks_msec() + secs * 1000
 	var list: Array = two[0].climb.bannable
 	for pl in two:
 		if pl is Bot:
@@ -754,7 +800,7 @@ func _open_ladder(two: Array) -> void:
 			var picks := list.filter(func(id): return not id in pl.deck)
 			pl.ban = picks.pick_random() if not picks.is_empty() else ""
 		else:
-			pl.post({"t": "ban", "foe": room.rival(pl), "list": list, "secs": ban_ms / 1000})
+			pl.post({"t": "ban", "foe": room.rival(pl), "list": list, "secs": secs})
 	if list.is_empty():
 		_next_phase(room)
 
@@ -781,7 +827,7 @@ func _prepare(pl: Player, msg: Dictionary) -> void:
 func _next_phase(room: Room) -> void:
 	if room.phase == "ban":
 		room.phase = "edit"
-		room.until = Time.get_ticks_msec() + edit_ms
+		room.until = Time.get_ticks_msec() + room.edit_ms
 		for pl in room.players:
 			if pl.ban is String and pl.ban != "" and not pl.ban in room.bans:
 				room.bans.append(pl.ban)
@@ -795,7 +841,7 @@ func _next_phase(room: Room) -> void:
 			pl.ready = pl is Bot
 			var foe = room.players[1 - room.players.find(pl)]
 			pl.post({"t": "bans", "mine": pl.ban if pl.ban is String else "", "foe": foe.ban if foe.ban is String else "", "deck": pl.deck,
-				"pool": pl.climb.pool, "limits": pl.climb.limits, "loans": loans, "secs": edit_ms / 1000})
+				"pool": pl.climb.pool, "limits": pl.climb.limits, "loans": loans, "secs": room.edit_ms / 1000})
 	else:
 		print("Scalata: partita iniziata%s" % (" con un bot" if room.players.any(func(x): return x is Bot) else ""))
 		room.start()

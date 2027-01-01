@@ -172,5 +172,27 @@ func _initialize() -> void:
 	s = await a.acc.ask("ladder")
 	ok(s.log.size() == 3 and s.log[0].result == -1, "uscire durante i ban e' una sconfitta")
 	b.net.leave()
+	# Il tempo del turno: su questo server sono 3 secondi, piu' 1 di margine
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--short="):
+			a.net.url = arg.trim_prefix("--short=")
+			for honest in [false, true]:
+				await seek(a)
+				ok(await until(func(): return not a.info.is_empty(), 15.0), "duello con il tempo corto")
+				a.net.gone = {}
+				var left := {"is": -1.0}
+				var t1 := Time.get_ticks_msec()
+				while a.net.gone.is_empty() and Time.get_ticks_msec() - t1 < 9000:   # non risponde mai
+					await process_frame
+					while not a.net.queue.is_empty():
+						var m: Dictionary = a.net.queue.pop_front()
+						if m.t == "ask":
+							left.is = m.left
+							if honest:
+								a.net.answer(m.n, null, true, true)
+				ok(left.is == 3.0 and a.net.gone.get("win") == false and "tavolino" in a.net.gone.get("text", ""), "tempo del turno finito: %s %s" % [left.is, a.net.gone])
+				await until(func(): return false, 0.5)
+				s = await a.acc.ask("ladder")
+				ok(s.log[0].result == -1 and s.log.size() == (5 if honest else 4), "persa a tavolino")
 	print("scalata: %d controlli, %d errori" % [checks, fails])
 	quit(1 if fails else 0)

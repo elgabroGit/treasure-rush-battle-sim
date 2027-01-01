@@ -12,6 +12,7 @@ Uno shader è un piccolo programma che gira sulla scheda grafica e decide il col
 | `card` | Faccia: angoli tondi, riflesso, lampo, grigio, dissoluzione a fuoco | Carta |
 | `card_back` | Dorso con la gemma | Carta |
 | `beam` | Raggio d'attacco | Effetti |
+| `portal` | Il portale dell'Officina: ci entrano i Frammenti quando si sbriciola, ne escono quando si crea (`way`) | Effetti |
 | `impact` | Stella nel punto dello scontro | Effetti |
 | `shield` | Cupola delle Carte Vuoto | Effetti |
 | `shockwave` | Onda che deforma lo schermo | Effetti |

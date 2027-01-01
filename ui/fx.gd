@@ -212,6 +212,23 @@ func gather(at: Vector2, c: Color, amount: int, radius: float, time: float) -> v
 	tw.tween_callback(p.queue_free)
 
 
+## Un portale che si apre, resta aperto "stay" secondi e si richiude. "out": ne esce qualcosa, invece di entrarci.
+func portal(at: Vector2, c: Color, wide: float, stay: float, out := false, closing := Callable()) -> void:
+	var r := Style.shader_rect("portal", Rect2(at - Vector2(wide, wide) / 2.0, Vector2(wide, wide)))
+	r.add_to_group("portale")
+	r.material.set_shader_parameter("tint", c)
+	r.material.set_shader_parameter("way", -1.0 if out else 1.0)
+	add_child(r)
+	var size_ := func(v: float): r.material.set_shader_parameter("open", v)
+	var tw := r.create_tween()
+	tw.tween_method(size_, 0.0, 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(stay)
+	if closing.is_valid():
+		tw.tween_callback(closing)
+	tw.tween_method(size_, 1.0, 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(r.queue_free)
+
+
 ## Frammenti che saltano fuori da "from" e volano fino a "to". "hit" viene chiamata quando arriva il primo.
 func shards(from: Vector2, spread: Vector2, to: Vector2, c: Color, amount: int, hit := Callable()) -> void:
 	if not Settings.on("particelle"):
@@ -229,6 +246,8 @@ func shards(from: Vector2, spread: Vector2, to: Vector2, c: Color, amount: int, 
 		var wait := randf() * 0.25
 		var tw := s.create_tween()
 		tw.tween_property(s, "position", out, 0.35 + wait).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if spread.length() < 40.0:   # escono da un punto: nascono piccoli
+			tw.parallel().tween_property(s, "scale", Vector2.ONE, 0.3).from(Vector2.ONE * 0.15)
 		tw.parallel().tween_property(s, "rotation", s.rotation + randf_range(-5.0, 5.0), 0.9)
 		tw.tween_property(s, "position", to, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(s, "scale", Vector2.ONE * 0.45, 0.42)

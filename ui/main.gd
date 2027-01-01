@@ -39,6 +39,8 @@ const TUO := preload("res://assets/ui/tuo.png")
 const Thinker := preload("res://core/thinker.gd")
 const FOES := ["Facile (mosse casuali)", "Normale", "Spietata (pensa in avanti)", "Cheater (vede le tue carte)"]
 
+const Story := preload("res://core/story.gd")
+const ACT_DIR := "user://impersona"   # file di passaggio, vedi impersonate()
 const GOALS := P.GOALS
 const ESCALATE := P.ESCALATE
 const TOKENS := P.TOKENS
@@ -60,6 +62,8 @@ var modes: Array = []       # le modalita' salvate dal giocatore: {name, rules}
 var climb := {}             # la Scalata, come l'ha mandata il server l'ultima volta
 var prizes: Array = []       # premi vinti e non ancora annunciati
 var told := {}               # quando e' stato annunciato ognuno
+var usual_files: Array = []   # mentre si impersona un giocatore: i file veri dell'amministratore
+var badge: CanvasLayer        # la scritta "Torna amministratore"
 var climb_wait := 0         # 1: e' appena finito un duello della Scalata, si aspetta il risultato
 var expert := {}            # valori della Modalita' esperto
 var learned := false              # lezioni del tutorial finite su questo dispositivo
@@ -102,6 +106,7 @@ func _ready() -> void:
 	clock.autostart = true
 	clock.timeout.connect(_announce)
 	add_child(clock)
+	account.returned.connect(_act_over)
 	add_child(sync)
 	deck_sync.changed.connect(_decks_changed)
 	add_child(deck_sync)
@@ -305,6 +310,7 @@ func _swap(to: Control) -> void:
 	if screen != null:
 		screen.queue_free()
 	screen = to
+	_act_badge()
 	to.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(to)
 	if Style.touch() and to is ColorRect and to.material != null:  # lo sfondo arriva fino ai bordi
@@ -591,6 +597,67 @@ func show_admin() -> void:
 	a.setup(self)
 
 
+## L'amministratore entra nei panni di un giocatore. Mazzi e Storia finiscono in file a parte, cancellati alla fine:
+## sul dispositivo quelli dell'amministratore non si toccano.
+func impersonate(key: String, them: Dictionary) -> void:
+	usual_files = [DB.user_file, Story.file, StorySync.file]
+	_act_clean()
+	DirAccess.make_dir_recursive_absolute(ACT_DIR)
+	DB.user_file = ACT_DIR + "/mazzi.json"
+	Story.file = ACT_DIR + "/storia.json"
+	StorySync.file = ACT_DIR + "/storia_account.cfg"
+	climb = {}
+	account.act(key, them)
+	show_menu()
+
+
+func _act_clean() -> void:
+	for f in DirAccess.get_files_at(ACT_DIR) if DirAccess.dir_exists_absolute(ACT_DIR) else PackedStringArray():
+		DirAccess.remove_absolute(ACT_DIR + "/" + f)
+
+
+## "Torna amministratore".
+func stop_acting() -> void:
+	show_menu()
+	await sync.close()
+	if account.acting():
+		await account.leave()
+		show_admin()
+
+
+func _act_over() -> void:
+	DB.user_file = usual_files[0]
+	Story.file = usual_files[1]
+	StorySync.file = usual_files[2]
+	sync.guest()
+	_act_clean()
+	climb = {}
+	_act_badge()
+	_decks_changed.call_deferred()
+
+
+## La scritta che ricorda di chi si sta usando l'account. In duello si toglie di mezzo.
+func _act_badge() -> void:
+	if badge != null:
+		badge.queue_free()
+		badge = null
+	if not account.acting() or screen is DuelScreen or screen is LadderPrep:
+		return
+	badge = CanvasLayer.new()
+	add_child(badge)
+	var b := Button.new()
+	b.text = "Sei %s. Torna amministratore" % account.known
+	b.add_theme_font_size_override("font_size", int(Style.px(20, 28)))
+	Style.glow(b, Style.DANGER)
+	b.pressed.connect(func():
+		b.disabled = true
+		Audio.play("ui_click")
+		stop_acting())
+	badge.add_child(b)
+	b.size = b.get_combined_minimum_size()
+	b.position = get_viewport_rect().size - b.size - Vector2(12, 8)   # il livello non segue i margini del telefono
+
+
 ## Una sfida della Storia provata dal pannello: non tocca nessun salvataggio.
 func start_trial(n: int, deck: Array, bout: Dictionary, peek: bool) -> void:
 	var s := DuelScreen.new()
@@ -708,7 +775,8 @@ func edit_ladder(name_: String) -> void:
 	if s.get("fixed", {}).has(name_):   # aprendo il mazzo l'avviso e' letto
 		e._say(Ladder.fix_text(s.fixed[name_]))
 		s.fixed.erase(name_)
-		account.ask("ladder_seen", {"deck": name_})
+		if not account.acting():
+			account.ask("ladder_seen", {"deck": name_})
 
 
 ## Trovato l'avversario: prima si banna e si ritocca il mazzo.

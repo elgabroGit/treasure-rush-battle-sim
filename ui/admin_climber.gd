@@ -118,7 +118,8 @@ func _draw_all() -> void:
 		col.add_child(panel._wrapped("Questo giocatore non ha ancora iniziato la Scalata. Puoi farla cominciare tu, con uno dei mazzi di partenza."))
 		for s in [["BLUE", "Mazzo Blu"], ["RED", "Mazzo Rosso"], ["GREEN", "Mazzo Verde"]]:
 			panel._button(col, s[1], func(): _take(await people._ask("admin_climber_start", {"user": user, "starter": s[0]}), "Scalata iniziata."))
-		_bar([["Chiudi", shut]])
+		_bar([["Annulla l'ultima modifica", undo], ["Chiudi", shut]])
+		get_child(-1).get_child(0).disabled = int(state.undo) == 0
 		return
 	var left: VBoxContainer = panel._box(self, Rect2(60, 120, 760, Style.px(800, 780)), true)
 	rank = panel._pick(left, "Rank", range(P.DIVISIONS.size() * 3).map(func(i): return P.rank_name(i * P.RANK_STEP)), P.rank_index(numbers.points), func(i):
@@ -178,7 +179,8 @@ func _draw_all() -> void:
 	rows.add_theme_constant_override("separation", int(Style.px(5, 10)))
 	scroll.add_child(rows)
 	_fill()
-	_bar([["Salva", save], ["Annulla l'ultima modifica", undo], ["Chiudi", shut]])
+	_bar([["Salva", save], ["Annulla l'ultima modifica", undo], ["Azzera Scalata e premi", reset], ["Chiudi", shut]])
+	Style.glow(get_child(-1).get_child(2), Style.DANGER)
 	get_child(-1).get_child(1).disabled = int(state.undo) == 0
 
 
@@ -260,11 +262,19 @@ func save() -> void:
 		people.changed(user, int(state.points))
 
 
+## Il giocatore riparte da zero, e sceglie di nuovo il mazzo iniziale.
+func reset() -> void:
+	if not await Inspector.confirm(self, "Azzero la Scalata di %s?\nSpariscono rank, Token, carte, mazzi della Scalata, duelli e tutti i premi, anche quelli della Storia. Dovrà ricominciare dal mazzo iniziale. Si può annullare." % state.username, "Azzera", "Annulla"):
+		return
+	if _take(await people._ask("admin_climber_reset", {"user": user}), "Azzerato. Con \"Annulla l'ultima modifica\" torna com'era."):
+		people.changed(user, null)
+
+
 func undo() -> void:
 	if not await Inspector.confirm(self, "Riporto %s a com'era prima della modifica del %s?\nSi perde anche ciò che ha guadagnato dopo." % [state.username, people.when(state.undo)], "Torna indietro", "Annulla"):
 		return
 	if _take(await people._ask("admin_climber_undo", {"user": user}), "Tornato com'era."):
-		people.changed(user, int(state.points))
+		people.changed(user, int(state.points) if state.started else null)
 
 
 func shut() -> void:

@@ -107,7 +107,7 @@ sequenceDiagram
 
 - I messaggi di partita sono numerati (`seq`). Il server tiene quelli non confermati.
 - Il client scarta quelli già visti, il server ignora le risposte a domande vecchie: ripetere non fa danni.
-- Per rientrare ci sono 2 minuti. L'orologio della mossa si ferma nel frattempo.
+- Per rientrare ci sono 2 minuti. L'orologio della mossa si ferma nel frattempo, quello del turno della Scalata no.
 
 ## Le versioni
 

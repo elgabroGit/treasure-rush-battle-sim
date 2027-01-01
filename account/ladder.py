@@ -27,7 +27,8 @@ def division(points): return min(4, points // (STEP * 3))
 
 # Valori modificabili dal pannello amministratore: nome, minimo, massimo, normale
 NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more': (0, 20, 3), 'win_tokens': (0, 50, 4), 'lose_tokens': (0, 50, 2),
-    'pack': (1, 100, 6), 'shop_many': (1, 12, 6)}
+    'pack': (1, 100, 6), 'shop_many': (1, 12, 6),
+    'turn_min': (1, 30, 5), 'ban_secs': (10, 300, 30), 'edit_secs': (20, 600, 120)}   # tempi dei duelli: li applica net/server.gd
 for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
     NUMBERS |= {'odds ' + r: (0, 1000, odds), 'price ' + r: (1, 200, price), 'shard ' + r: (0, 2000, shard), 'craft ' + r: (1, 5000, craft)}
 # Cio' che l'amministratore puo' cambiare a un giocatore: minimo e massimo
@@ -186,8 +187,7 @@ class Ladder:
             if k not in PLAYER or not whole(v, *PLAYER[k]): raise self.Bad('Valori non validi.')
         if not all(k in CARDS and whole(v, 0, 99) for k, v in pool.items()) or not all(k in self.PRIZES and isinstance(v, bool) for k, v in prizes.items()): raise self.Bad('Valori non validi.')
         had = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
-        c.execute('insert into ladder_saves(user,at,data) values(?,?,?)', (uid, int(time.time()), json.dumps(r | {'awards': had}, ensure_ascii=False)))
-        c.execute('delete from ladder_saves where user=? and id not in (select id from ladder_saves where user=? order by id desc limit ?)', (uid, uid, SAVES))
+        self.climber_keep(c, uid, r | {'awards': had})
         _, cards = self.ladder_now(c); before = self.ladder_met(c, r, cards); r |= {k: int(v) for k, v in new.items()}
         for k, v in pool.items():
             r['pool'][k] = int(v)
@@ -206,12 +206,41 @@ class Ladder:
         c.execute('update users set awards=? where id=?', (json.dumps(now), uid))
         self.climber_save(c, r); return self.climber_view(c, uid)
 
+    def climber_keep(self, c, uid, data):
+        """Com'e' il giocatore adesso, per poter annullare la modifica che sta per arrivare."""
+        c.execute('insert into ladder_saves(user,at,data) values(?,?,?)', (uid, int(time.time()), json.dumps(data, ensure_ascii=False)))
+        c.execute('delete from ladder_saves where user=? and id not in (select id from ladder_saves where user=? order by id desc limit ?)', (uid, uid, SAVES))
+
+    def api_admin_climber_reset(self, c, d, ip):
+        """Come se non avesse mai giocato la Scalata, e senza nessun premio. Mazzi normali e Storia non si toccano."""
+        uid = self.climber_id(d)
+        if not c.in_transaction: c.execute('begin immediate')
+        u = c.execute('select awards, badge from users where id=?', (uid,)).fetchone()
+        if not u: raise self.Bad('Giocatore non trovato.')
+        played = c.execute('select 1 from ladder where user=?', (uid,)).fetchone()
+        if not played and u['awards'] == '{}': raise self.Bad('Non c\'è niente da azzerare.')
+        self.climber_keep(c, uid, (self.climber(c, uid) if played else {}) | {'awards': json.loads(u['awards']), 'badge': u['badge'],
+            'log': [dict(x) for x in c.execute('select game, at, foe, foe_points, bot, result, points, tokens from ladder_log where user=? order by id', (uid,))]})
+        for t in ('ladder', 'ladder_log', 'ladder_notes'): c.execute(f'delete from {t} where user=?', (uid,))
+        c.execute("update users set awards='{}', news='[]', badge='' where id=?", (uid,)); return self.climber_view(c, uid)
+
     def api_admin_climber_undo(self, c, d, ip):
         """Il giocatore torna com'era prima dell'ultima modifica, duelli giocati dopo compresi."""
-        uid = self.climber_id(d); self.climber(c, uid, True)
+        uid = self.climber_id(d)
+        if not c.in_transaction: c.execute('begin immediate')
         x = c.execute('select id, data from ladder_saves where user=? order by id desc limit 1', (uid,)).fetchone()
         if not x: raise self.Bad('Non c\'è niente da annullare per questo giocatore.')
-        r = self.climber(c, uid) | json.loads(x['data']); r |= {'had': sum(r['pool'].values()), 'held': r['tokens']}   # tornare indietro non e' guadagnare
+        old = json.loads(x['data'])
+        if 'log' in old:   # era un azzeramento: tornano anche i duelli e il premio scelto
+            c.execute('delete from ladder_log where user=?', (uid,)); c.execute('update users set badge=? where id=?', (old['badge'], uid))
+            for g in old['log']: c.execute('insert into ladder_log(user,game,at,foe,foe_points,bot,result,points,tokens) values(:user,:game,:at,:foe,:foe_points,:bot,:result,:points,:tokens)', g | {'user': uid})
+        if 'pool' not in old:   # non aveva mai giocato la Scalata
+            c.execute('delete from ladder where user=?', (uid,)); c.execute('update users set awards=? where id=?', (json.dumps(old['awards']), uid))
+            c.execute('delete from ladder_saves where id=?', (x['id'],)); return self.climber_view(c, uid)
+        if not c.execute('select 1 from ladder where user=?', (uid,)).fetchone():
+            cols = [q['name'] for q in c.execute('pragma table_info(ladder)') if q['name'] in old]
+            c.execute(f"insert into ladder({','.join(cols)}) values({','.join('?' * len(cols))})", [json.dumps(old[k], ensure_ascii=False) if k in ('pool', 'decks') else old[k] for k in cols])
+        r = self.climber(c, uid) | old; r |= {'had': sum(r['pool'].values()), 'held': r['tokens']}   # tornare indietro non e' guadagnare
         c.execute('update users set awards=? where id=?', (json.dumps(r['awards']), uid))
         self.climber_save(c, r); c.execute('delete from ladder_saves where id=?', (x['id'],)); return self.climber_view(c, uid)
 
@@ -360,8 +389,9 @@ class Ladder:
         self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'got': [k]}
 
     def api_ladder_craft(self, c, d, u):
-        k = self.card(d); r = self.climber(c, u['id'], True); n, cards = self.ladder_now(c)
-        self.room_for(r, k, cards); price = n['craft ' + rarity(k)]
+        """Si crea qualsiasi carta, anche bannata, e quante copie si vuole: il limite vale solo nei mazzi."""
+        k = self.card(d); r = self.climber(c, u['id'], True); n, _ = self.ladder_now(c)
+        price = n['craft ' + rarity(k)]
         if r['shards'] < price: raise self.Bad(f'Ti servono {price} Frammenti.')
         r['shards'] -= price; r['pool'][k] = r['pool'].get(k, 0) + 1
         self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'got': [k]}
@@ -413,11 +443,12 @@ class Ladder:
         return ''
 
     def internal_ladder_enter(self, c, d):
-        _, cards = self.ladder_now(c); r = self.climber_fit(c, int(d['user']), cards)
+        n, cards = self.ladder_now(c); r = self.climber_fit(c, int(d['user']), cards)
         deck = r['decks'].get(r['chosen'], [])
         bad = self.deck_problem(deck, r['pool'], cards)
         if bad: raise self.Bad(bad)
         return {'points': r['points'], 'tokens': r['tokens'], 'deck': deck, 'pool': r['pool'], 'limits': {k: v['limit'] for k, v in cards.items()},
+            'times': {k: n[k] for k in ('turn_min', 'ban_secs', 'edit_secs')},
             'bannable': [k for k in CARDS if cards[k]['ban'] and cards[k]['limit'] > 0]}
 
     def internal_ladder_bot(self, c, d):

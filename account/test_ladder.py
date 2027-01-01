@@ -47,7 +47,9 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     rules = {'numbers': {'pack': 9, 'win_tokens': 4}, 'cards': {'07_BLUE': {'limit': 0}, '01_BLUE': {'ban': True, 'pack': False, 'shop': True}}}
     r = adm('save', admin=A, rules=rules)[1]['rules']; ok(r == {'numbers': {'pack': 9}, 'cards': {'07_BLUE': {'limit': 0}, '01_BLUE': {'ban': True, 'pack': False}}}, 'si salvano solo le differenze')
     r = lad()[1]; ok(r['numbers']['pack'] == 9 and r['limits'] == {'07_BLUE': 0, '01_WHITE': 0} and '01_BLUE' in r['bannable'] and '01_WHITE' not in r['bannable'] and '01_BLUE' not in r['packs'], 'il giocatore riceve le regole nuove')
-    ok(lad('craft', card='07_BLUE')[0] == 400, 'una carta bannata non si crea')
+    was = app.db().execute('select pool, shards from ladder where user=1').fetchone(); put(1, shards=9000, pool='{"07_BLUE":1}')
+    s, r = lad('craft', card='07_BLUE'); lad('craft', card='07_BLUE'); [lad('craft', card='07_BLUE') for _ in range(3)]; ok(s == 200 and lad()[1]['pool']['07_BLUE'] == 6, 'una carta bannata si crea, senza limite di copie')
+    ok(lad('craft', card='01_WHITE')[0] == 200 and lad('craft', card='01_WHITE')[0] == 200 and all('07_BLUE' not in x and '01_WHITE' not in x for x in lad()[1]['decks'].values()), 'bannata creata: resta fuori dai mazzi'); put(1, shards=was['shards'], pool=was['pool'])
     def decks(pool, **ds): lad('seen', deck='A'); put(1, pool=json.dumps(pool), decks=json.dumps(ds), chosen='A')
     decks({'07_BLUE': 3, '01_BLUE': 3, '02_BLUE': 2}, A=['07_BLUE', '07_BLUE', '01_BLUE'], B=['01_BLUE'])
     r = lad()[1]; ok(len(r['decks']['A']) == 3 and '07_BLUE' not in r['decks']['A'] and r['pool'] == {'07_BLUE': 3, '01_BLUE': 3, '02_BLUE': 2} and r['decks']['B'] == ['01_BLUE'], 'bannata sostituita con carte possedute, e non si perde')
@@ -121,6 +123,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
         put(1, points=div * 300 + 20, tokens=25); bots = [inn('bot', user=1)[1] for _ in range(120)]
         brains = {b['brain'] for b in bots}; ok(brains == [{0, 1}, {1}, {1, 2}, {2}, {3}][div] and all(ladder.division(b['points']) in (div, min(4, div + 1)) and 22 <= b['tokens'] <= 28 and len(b['deck']) == 25 and 3 <= len(b['name']) <= 16 for b in bots), f'bot di {ladder.DIVISIONS[div]}: computer {sorted(brains)}')
     d = go('/api/export', token=M)[1]['dump']; ok(len(d['scalata']['partite']) == 3, 'la Scalata e\' nei dati esportati')
+    # azzerare un giocatore, e tornare indietro
+    with app.db() as c: c.execute("update users set awards=?, badge='story' where id=1", (json.dumps({'story': 5, 'wins10': 7}),))
+    was, me = lad()[1], go('/api/me', token=M)[1]['me']; games = lambda: app.db().execute('select count(*) from ladder_log where user=1').fetchone()[0]; n = games()
+    ok([go('/api/admin_climber_reset', user=1, **x)[0] for x in ({}, {'admin': M}, {'token': M})] == [403] * 3 and cl('reset', user=99)[0] == 400, 'azzera: solo l\'amministratore, e solo chi esiste')
+    s, r = cl('reset'); z = go('/api/me', token=M)[1]['me']
+    ok(s == 200 and not r['started'] and r['awards'] == {} and r['undo'] > 0 and not lad()[1]['started'] and z['awards'] == {} and z['badge'] == '' and not z['ladder'] and games() == 0, 'azzerato: niente Scalata, duelli e premi')
+    ok(cl('reset')[0] == 400, 'niente da azzerare due volte')
+    ok(lad('start', starter='RED')[0] == 200 and lad()[1]['points'] == 0, 'il giocatore ricomincia da capo')
+    s, r = cl('undo'); now = lad()[1]; ok(s == 200 and all(now[k] == was[k] for k in ('points', 'tokens', 'pool', 'decks', 'won')) and me['awards'].items() <= go('/api/me', token=M)[1]['me']['awards'].items() and go('/api/me', token=M)[1]['me']['badge'] == 'story' and games() == n, 'annullato: torna tutto')
+    cl('reset'); ok(cl('undo')[0] == 200 and lad()[1]['pool'] == was['pool'], 'annullato senza aver ricominciato')
     go('/api/delete', token=M, old='password1'); ok(len(lad('top', tok=L)[1]['top']) == 1, 'eliminando l\'account si esce dalla classifica')
     ok(go('/internal/ladder_end', game='x', players=[])[0] == 404 and go('/api/climber', token=L)[0] == 404, 'i risultati li manda solo il server di gioco')
 print('scalata:', 'tutto OK' if not bad else f'{bad} ERRORI')

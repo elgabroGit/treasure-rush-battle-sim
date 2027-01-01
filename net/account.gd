@@ -6,6 +6,7 @@ const SITE := "https://treasurerushgame.elgabroweb.it/"   # termini e privacy
 
 signal changed                 # entrato, uscito o profilo cambiato
 signal won(keys)               # premi nuovi, da annunciare
+signal returned                # finito di impersonare un giocatore
 
 ## I test usano un altro file. Quelli che se ne dimenticano ("--script") non trovano comunque l'accesso vero:
 ## i mazzi di prova finirebbero nell'account.
@@ -15,6 +16,8 @@ var url := ""                  # vuoto: account non richiesti (prove con un serv
 var token := ""
 var me := {}
 var known := ""                 # nome utente dell'ultimo accesso, per riconoscersi anche senza connessione
+
+var own := {}                   # mentre l'amministratore impersona un giocatore: il suo accesso vero, {token, known}
 
 
 ## Con "--server=" (prove) gli account si usano solo se c'e' anche "--account=".
@@ -44,11 +47,25 @@ func inside() -> bool:
 	return token != ""
 
 
+func acting() -> bool:
+	return not own.is_empty()
+
+
+## Impersona un giocatore (account/people.py, admin_act). Questa chiave non si salva mai: riaprendo il gioco si torna se stessi.
+func act(key: String, them: Dictionary) -> void:
+	own = {"token": token, "known": known}
+	token = key
+	me = them
+	known = them.username
+	changed.emit()
+
+
 ## Manda una richiesta. La risposta contiene "error", con il testo da mostrare, se qualcosa non va.
 func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 	var http := HTTPRequest.new()
 	http.timeout = patience
 	add_child(http)
+	var key := token
 	var body: Dictionary = data.duplicate()
 	if token != "":
 		body.token = token
@@ -58,9 +75,11 @@ func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 		var got: Variant = JSON.parse_string(r[3].get_string_from_utf8()) if r[0] == HTTPRequest.RESULT_SUCCESS else null
 		if got is Dictionary and (r[1] == 200 or got.has("error")):
 			out = got
-			if r[1] == 401:
+			if r[1] == 401 and key == token:
 				_keep("")
 	http.queue_free()
+	if key != token:               # nel frattempo e' cambiato il giocatore: la risposta parla di un altro
+		return out
 	if out.get("token") is String:
 		_keep(out.token)
 	if out.get("me") is Dictionary:
@@ -69,7 +88,7 @@ func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 			known = me.username
 			_store()
 		changed.emit()
-	if out.get("news") is Array:
+	if out.get("news") is Array and not acting():   # gli annunci restano per lui
 		won.emit(out.news)
 	return out
 
@@ -81,7 +100,7 @@ func trial() -> bool:
 
 ## Racconta una partita contro il computer, per lo storico dell'amministratore. Senza connessione non succede niente.
 func played(mode: String, foe: String, winner: int, turns: int, secs: int) -> void:
-	if on() and not trial():
+	if on() and not trial() and not acting():
 		ask("played", {"mode": mode, "foe": foe, "winner": winner, "turns": turns, "secs": secs}, 8.0)
 
 
@@ -105,6 +124,14 @@ func leave() -> void:
 
 
 func _keep(key: String) -> void:
+	if acting() and key == "":     # uscito, o accesso a termine scaduto
+		token = own.token
+		known = own.known
+		me = {}
+		own = {}
+		returned.emit()
+		changed.emit()
+		return
 	token = key
 	me = {}
 	known = ""
@@ -113,6 +140,8 @@ func _keep(key: String) -> void:
 
 
 func _store() -> void:
+	if acting():
+		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("account", "chiave", token)
 	cfg.set_value("account", "nome", known)

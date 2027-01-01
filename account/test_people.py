@@ -38,5 +38,29 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok('5.5.5.5' not in str(P()) and G(guest='5.5.5.5')['games'] == [] and len(G(user=1)['games']) == 3, 'dopo 90 giorni gli IP spariscono, le partite degli utenti no')
     ok(len(go('/api/export', token=T)[1]['dump']['contro_il_computer']) == 1, 'nei dati esportati')
     go('/internal/match', key='k', p0=77, p1=78, winner=1, turns=1, secs=1, reason='abbandono', rules={}); ok(all(x['a'] or x['b'] or x['ip'] for x in G()['games']), 'le partite tra account eliminati non si vedono')
+    # profilo completo e impersonare
+    go('/api/update', token=T, name='Mario', bio='segreto', shown=['stats'])
+    for what in ('profile', 'act'): ok([go('/api/admin_' + what, user=1, **x)[0] for x in ({}, {'admin': T}, {'token': T})] == [403] * 3 and go('/api/admin_' + what, admin=A, user=99)[0] == 400 and go('/api/admin_' + what, admin=A)[0] == 400, f'{what}: solo l\'amministratore, e solo chi esiste')
+    f = go('/api/admin_profile', admin=A, user=1)[1]['profile']; o = go('/api/profile', token=T2, username='Mario')[1]['profile']
+    ok(f['bio'] == 'segreto' and 'bio' in f['hidden'] and f['private']['email'] == 'Mario@x.it' and 'bio' not in o and 'private' not in o and 'hidden' not in o, 'l\'amministratore vede tutto il profilo, gli altri no')
+    seen = next(x['seen'] for x in P()['users'] if x['username'] == 'Mario'); r = go('/api/admin_act', admin=A, user=1)[1]; X = r['as_token']
+    ok(r['as_me']['username'] == 'Mario' and 'token' not in r and go('/api/me', token=X)[1]['me']['username'] == 'Mario' and go('/api/ticket', token=X)[0] == 200, 'si entra al posto del giocatore')
+    ok([go('/api/' + k, token=X, old='password1', password='password2', email='z@x.it', code='1')[0] for k in sorted(server.PERSONAL)] == [403] * 6 and go('/api/me', token=T)[0] == 200, 'password, email e dati personali non si toccano')
+    with app.db() as c: c.execute('update sessions set seen=seen+5000 where until>0')
+    c.close(); ok(next(x['seen'] for x in P()['users'] if x['username'] == 'Mario') == seen, 'non sembra entrato lui')
+    ok(any(x['amministratore'] for x in go('/api/export', token=T)[1]['dump']['accessi']), 'il giocatore lo trova nei suoi dati')
+    with app.db() as c: c.execute('update sessions set until=5 where until>0')
+    c.close(); ok(go('/api/me', token=X)[0] == 401, 'l\'accesso finisce da solo')
+    # copie del database: una a ogni entrata, al massimo cinque
+    ok(len(P()['copies']) == 1, 'una copia entrando, nessuna per le altre operazioni')
+    go('/api/admin_login', password='sbagliata'); ok(len(P()['copies']) == 1, 'password sbagliata: nessuna copia')
+    for i in range(6):
+        with app.db() as c: c.execute('update users set place=? where id=2', (str(i),))
+        c.close(); go('/api/admin_login', password='segretissima', ip='2.2.2.2')
+    def place(i):
+        import sqlite3; x = sqlite3.connect(f'{D}/a.db.copia-{i}'); v = x.execute('select place from users where id=2').fetchone()[0]; x.close(); return v
+    ok([place(i) for i in range(1, 6)] == ['5', '4', '3', '2', '1'] and len(P()['copies']) == 5 and not os.path.exists(D + '/a.db.copia-6'), 'cinque copie, dalla piu\' recente')
+    real = app.path; app.path = D + '/manca/a.db'; app.copy_db(); app.path = real
+    ok(app.copy_failed and P()['copy_failed'] and len(P()['copies']) == 5, 'una copia non riuscita si vede, e le altre restano')
     go('/api/delete', token=T, old='password1'); ok('Mario' not in str(P()) and all(x['a'] != 'Mario' for x in G()['games']), 'account eliminato: sparisce')
 print('utenti:', 'tutto OK' if not bad else f'{bad} ERRORI'); sys.exit(bad > 0)

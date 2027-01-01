@@ -4,6 +4,7 @@
 extends Control
 
 const DB := preload("res://core/card_db.gd")
+const AccountScreen := preload("res://ui/account.gd")
 const P := preload("res://net/protocol.gd")
 const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
@@ -495,7 +496,7 @@ func _home() -> void:
 	left.add_child(bar)
 	var up := "%d punti: sei in cima" % climb.points if last else "%d punti, ne mancano %d per %s" % [climb.points, (n + 1) * P.RANK_STEP - climb.points, P.rank_name((n + 1) * P.RANK_STEP)]
 	_line(left, up, Style.px(22, 27), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_line(left, "%d° in classifica · %d vinte, %d perse%s" % [climb.place, climb.won, climb.lost, ", %d patte" % climb.drawn if climb.drawn > 0 else ""], Style.px(22, 27), Color(1, 1, 1, 0.7)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line(left, "%d° in classifica · %d vinte, %d perse%s" % [climb.place, climb.won, climb.lost, AccountScreen.draws(climb.drawn)], Style.px(22, 27), Color(1, 1, 1, 0.7)).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var right := _box(Rect2(650, 165, 1210, Style.px(430, 540)))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
@@ -862,8 +863,8 @@ func _guide() -> void:
 	var num := func(k: String, usual: int) -> int: return int(n.get(k, usual))
 	var texts := [
 		["Come si comincia", "Scegli uno dei tre mazzi di partenza: parti da Bronzo I con %d Token e 30 carte. Nella Scalata si gioca solo con le carte che possiedi qui, non con quelle degli altri modi di gioco." % BASE],
-		["Un duello", "5 passi per vincere, +1 passo ogni 10 turni. Il gioco cerca un giocatore del tuo livello; se non c'è arriva un avversario controllato dal computer, con il segno BOT. Più sali e più i bot sono bravi."],
-		["Card Ban Phase", "Prima di ogni duello ciascuno sceglie di nascosto una carta da bannare, fra le più forti. I due ban valgono per entrambi. Poi hai un minuto per ritoccare il mazzo: quello salvato non cambia. Se non hai abbastanza carte per sostituire le bannate te ne prestiamo noi, solo per quel duello."],
+		["Un duello", "5 passi per vincere, +1 passo ogni 10 turni. Il gioco cerca un giocatore del tuo livello; se non c'è arriva un avversario controllato dal computer, con il segno BOT. Più sali e più i bot sono bravi. Per le mosse di un turno hai %d minuti in tutto: il gioco ti avvisa a metà e a un quarto, poi perdi a tavolino." % num.call("turn_min", 5)],
+		["Card Ban Phase", "Prima di ogni duello ciascuno sceglie di nascosto una carta da bannare, fra le più forti. I due ban valgono per entrambi. Poi hai un po' di tempo, che vedi in alto, per ritoccare il mazzo: quello salvato non cambia. Se non hai abbastanza carte per sostituire le bannate te ne prestiamo noi, solo per quel duello."],
 		["Punti", "Una vittoria dà circa %d punti, una sconfitta ne toglie circa %d a Bronzo e un po' di più a ogni divisione. Battere chi sta più in alto vale di più, perdere contro di lui costa meno. Si può scendere di rank, ma gli stemmi raggiunti restano nella Bacheca del profilo." % [num.call("win_points", 25), num.call("lose_points", 10)]],
 		["Token", "Una vittoria ne dà %d, una sconfitta ne toglie %d. I primi %d sono tuoi per sempre. In duello usi quelli che hai, al massimo %d e con non più di 5 di vantaggio sull'avversario." % [num.call("win_tokens", 4), num.call("lose_tokens", 2), BASE, P.PLAY_TOKENS]],
 		["Spendere o tenere?", "I Token oltre i %d si possono spendere, ma poi ne hai meno in partita: carte migliori oppure più Token, la scelta è tua." % BASE],

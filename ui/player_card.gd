@@ -11,6 +11,7 @@ const CARD_WIDE := 150.0
 
 static var ask := Callable()   # ask di net/account.gd, messo da ui/main.gd
 
+var fetch := Callable()        # al posto di "ask": il pannello amministratore riceve il profilo completo
 var panel := PanelContainer.new()
 var face := VBoxContainer.new()    # a sinistra: immagine, nome, stelle
 var body := VBoxContainer.new()    # a destra: tutto il resto
@@ -40,8 +41,9 @@ static func link(n: Control, screen: Control, look: Dictionary, who: String, poi
 			show_player(screen, look, who, points, bot))
 
 
-static func show_player(screen: Control, look: Dictionary, who: String, points := -1, bot := false) -> void:
+static func show_player(screen: Control, look: Dictionary, who: String, points := -1, bot := false, from := Callable()) -> void:
 	var me := new()
+	me.fetch = from if from.is_valid() else ask
 	me.reading = true
 	screen.add_child(me)
 	me._build(look, who, bot)
@@ -116,7 +118,7 @@ func _bot(points: int) -> void:
 
 func _load(user: String) -> void:
 	_text("Carico il profilo...", 0.6)
-	var r: Dictionary = await ask.call("profile", {"username": user}) if ask.is_valid() else {"error": "Profilo non disponibile."}
+	var r: Dictionary = await fetch.call("profile", {"username": user}) if fetch.is_valid() else {"error": "Profilo non disponibile."}
 	if not is_inside_tree() or closing:
 		return
 	for c in body.get_children():
@@ -130,6 +132,15 @@ func _load(user: String) -> void:
 
 
 func _fill(p: Dictionary) -> void:
+	var hidden: Array = p.get("hidden", [])
+	var note := func(k: String) -> String: return " (nascosto agli altri)" if k in hidden else ""
+	if p.has("private") and p.avatar != "":   # dal pannello si conosce solo il nome
+		var old := face.get_child(0)
+		old.hide()
+		old.queue_free()
+		var mine := Awards.portrait(p.avatar, p.name, Style.px(230, 260))
+		face.add_child(mine)
+		face.move_child(mine, 0)
 	_middle(p.username, Style.px(20, 26), Color(1, 1, 1, 0.65))
 	_middle("Iscritto dal %s" % AccountScreen._day(p.created), Style.px(18, 24), Color(1, 1, 1, 0.55))
 	var mark := Awards.chosen(p.get("face", {}), Style.px(130, 150), false)   # il rank si vede gia' qui accanto
@@ -140,22 +151,34 @@ func _fill(p: Dictionary) -> void:
 	var climb: Variant = p.get("ladder")
 	_head("Scalata")
 	if climb is Dictionary:
-		_climb(int(climb.points), "%d vinte, %d perse, %d patte" % [climb.won, climb.lost, climb.get("drawn", 0)])
+		_climb(int(climb.points), "%d vinte, %d perse%s" % [climb.won, climb.lost, AccountScreen.draws(climb.get("drawn", 0))])
 	else:
 		_text("Non ha ancora giocato la Scalata.", 0.6)
-	_head("Partite online contro altri giocatori")
+	if p.has("private"):
+		_private(p.private)
+	_head("Partite online contro altri giocatori" + note.call("stats"))
 	_text(AccountScreen._score(p.stats) if p.has("stats") else "Ha scelto di non mostrarle.", 0.95 if p.has("stats") else 0.6)
 	_shelf(p.get("awards", {}), climb)
 	for k in ["place", "favorite", "bio"]:
 		if str(p.get(k, "")) != "":
-			_head(AccountScreen.SHOWN[k])
+			_head(AccountScreen.SHOWN[k] + note.call(k))
 			_text(p[k])
 			if k == "favorite":
 				_favorite(p[k])
 	if not p.get("matches", []).is_empty():
-		_head(AccountScreen.SHOWN.matches)
-		for m in p.matches.slice(0, 5):
+		_head(AccountScreen.SHOWN.matches + note.call("matches"))
+		for m in p.matches.slice(0, 10 if p.has("private") else 5):
 			_text("%s contro %s, %s" % [m.result.capitalize(), m.foe_name, AccountScreen._day(m.at)])
+
+
+## Cio' che vede solo il proprietario. Arriva solo all'amministratore.
+func _private(d: Dictionary) -> void:
+	_head("Solo per il giocatore e per te")
+	_text("Email: " + d.email)
+	if d.has("tokens"):
+		_text("Scalata: %d Token, %d Frammenti, %d carte" % [d.tokens, d.shards, d.cards])
+		_text("Mazzi della Scalata: " + ", ".join(d.climb_decks))
+	_text("Mazzi: " + (", ".join(d.decks) if not d.decks.is_empty() else "nessuno"))
 
 
 ## La carta preferita e' un testo libero: se e' il nome di una carta vera si vede anche la carta.

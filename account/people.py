@@ -68,7 +68,7 @@ class People:
     def api_admin_people(self, c, d, ip):
         self.admin(d)
         users = [dict(r) | {'verified': bool(r['verified'])} for r in c.execute("""select u.id, u.username, u.name, u.email, u.bio, u.place, u.favorite, u.decks, (select decks from ladder where user=u.id) climb, u.verified, u.created,
-            max(u.created, coalesce((select max(seen) from sessions where user=u.id),0), coalesce((select max(at) from solo where user=u.id),0),
+            max(u.created, coalesce((select max(seen) from sessions where user=u.id and until=0),0), coalesce((select max(at) from solo where user=u.id),0),
                 coalesce((select max(at) from matches where p0=u.id or p1=u.id),0)) seen,
             (select count(*) from matches where p0=u.id or p1=u.id) online,
             (select count(*) from matches where (p0=u.id and winner=0) or (p1=u.id and winner=1)) won,
@@ -80,7 +80,27 @@ class People:
             for k in ('bio', 'place', 'favorite', 'decks', 'climb'): del u[k]   # il pannello dice dove guardare, non mostra i testi
         guests = [dict(r) for r in c.execute("""select g.ip, g.first created, g.last seen, count(s.id) solo, coalesce(sum(s.winner=0),0) won
             from guests g left join solo s on s.ip=g.ip group by g.ip order by g.last desc limit 1000""")]
-        return {'users': users, 'guests': guests, 'games': c.execute(f'select count(*) n from ({GAMES})').fetchone()['n']}
+        return {'users': users, 'guests': guests, 'games': c.execute(f'select count(*) n from ({GAMES})').fetchone()['n'],
+            'copies': self.copies(), 'copy_failed': self.copy_failed}
+
+    def chosen(self, c, d):
+        self.admin(d)
+        r = c.execute('select * from users where id=?', (int(d['user']),)).fetchone() if isinstance(d.get('user'), (int, float)) and abs(d['user']) < 2**53 else None
+        if not r: raise self.Bad('Giocatore non trovato.')
+        return r
+
+    def api_admin_profile(self, c, d, ip):
+        """Il profilo completo, come lo vede il suo proprietario."""
+        r = self.chosen(c, d); more = c.execute('select tokens, shards, pool, decks from ladder where user=?', (r['id'],)).fetchone()
+        out = {'email': r['email'], 'decks': sorted(json.loads(r['decks']))}
+        if more: out |= {'tokens': more['tokens'], 'shards': more['shards'], 'cards': sum(json.loads(more['pool']).values()), 'climb_decks': sorted(json.loads(more['decks']))}
+        return {'profile': self.profile_of(c, r, True) | {'private': out}}
+
+    def api_admin_act(self, c, d, ip):
+        """Impersona: un accesso a termine, che non puo' toccare password, email e dati personali (PERSONAL in server.py).
+        I nomi non sono "token" e "me", cosi' il gioco non lo scambia per un accesso normale e non lo salva."""
+        got = self.login_as(c, self.chosen(c, d)['id'], int(time.time()) + self.ACT_S)
+        return {'as_token': got['token'], 'as_me': got['me']}
 
     def api_admin_delete(self, c, d, ip):
         """Elimina un account, come farebbe il giocatore da solo. Servono numero e nome: uno sbaglio non elimina un altro."""
