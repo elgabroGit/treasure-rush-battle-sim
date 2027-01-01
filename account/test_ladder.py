@@ -1,5 +1,5 @@
 """Prove della Scalata:  python account/test_ladder.py [economia]   ("economia" stampa quanto si guadagna e si compra)"""
-import os, sys, tempfile, threading
+import json, os, sys, tempfile, threading
 sys.path.insert(0, os.path.dirname(__file__)); os.environ['INTERNAL_KEY'] = 'k'
 import server, ladder
 bad = 0
@@ -46,11 +46,25 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(all(adm('save', admin=A, rules=x)[0] == 400 for x in (None, {'numbers': {'pack': 0}}, {'numbers': {'x': 1}}, {'numbers': {'pack': '3'}}, {'cards': {'01_BLUE': {'limit': 4}}}, {'cards': {'01_BLUE': {'ban': 1}}}, {'cards': {'01_BLUE': 3}}, {'numbers': 3})), 'valori non validi')
     rules = {'numbers': {'pack': 9, 'win_tokens': 4}, 'cards': {'07_BLUE': {'limit': 0}, '01_BLUE': {'ban': True, 'pack': False, 'shop': True}}}
     r = adm('save', admin=A, rules=rules)[1]['rules']; ok(r == {'numbers': {'pack': 9}, 'cards': {'07_BLUE': {'limit': 0}, '01_BLUE': {'ban': True, 'pack': False}}}, 'si salvano solo le differenze')
-    r = lad()[1]; ok(r['numbers']['pack'] == 9 and r['limits'] == {'07_BLUE': 0} and '01_BLUE' in r['bannable'] and '01_BLUE' not in r['packs'], 'il giocatore riceve le regole nuove')
-    put(1, pool='{"07_BLUE":3,"01_BLUE":3}', decks='{"A":["07_BLUE"],"B":["01_BLUE","01_BLUE","01_BLUE"]}', chosen='A'); ok('bannate' in inn('enter', user=1)[1]['error'] and lad('craft', card='07_BLUE')[0] == 400, 'carta bannata: il mazzo va sistemato e non si crea')
+    r = lad()[1]; ok(r['numbers']['pack'] == 9 and r['limits'] == {'07_BLUE': 0, '01_WHITE': 0} and '01_BLUE' in r['bannable'] and '01_WHITE' not in r['bannable'] and '01_BLUE' not in r['packs'], 'il giocatore riceve le regole nuove')
+    ok(lad('craft', card='07_BLUE')[0] == 400, 'una carta bannata non si crea')
+    def decks(pool, **ds): lad('seen', deck='A'); put(1, pool=json.dumps(pool), decks=json.dumps(ds), chosen='A')
+    decks({'07_BLUE': 3, '01_BLUE': 3, '02_BLUE': 2}, A=['07_BLUE', '07_BLUE', '01_BLUE'], B=['01_BLUE'])
+    r = lad()[1]; ok(len(r['decks']['A']) == 3 and '07_BLUE' not in r['decks']['A'] and r['pool'] == {'07_BLUE': 3, '01_BLUE': 3, '02_BLUE': 2} and r['decks']['B'] == ['01_BLUE'], 'bannata sostituita con carte possedute, e non si perde')
+    ok(r['fixed'] == {'A': {'out': ['07_BLUE'] * 2, 'in': r['decks']['A'][1:], 'gift': [], 'seen': False}}, f"avviso sul mazzo {r['fixed']}")
+    ok(lad('seen')[1]['fixed']['A']['seen'] and lad('seen', deck='A')[1]['fixed'] == {}, 'avviso letto')
+    decks({'07_BLUE': 3, '01_BLUE': 1}, A=['07_BLUE'] * 3 + ['01_BLUE'])
+    s, e = inn('enter', user=1); r = lad()[1]; g = r['fixed']['A']['gift']; ok(s == 200 and len(e['deck']) == 4 and len(g) == 3 and all(ladder.rarity(k) == 'Comune' for k in g) and sum(r['pool'].values()) == 7 and r['pool']['07_BLUE'] == 3, f'senza altre carte arrivano Comuni in regalo {g}')
+    ok(inn('enter', user=1)[1]['pool'] == r['pool'] and lad()[1]['pool'] == r['pool'], 'il regalo arriva una volta sola')
+    r2 = lad('decks', decks={'A': r['decks']['A'] + ['07_BLUE'] * 3}, chosen='A')[1]; ok(r2['pool'] == r['pool'] and '07_BLUE' not in r2['decks']['A'], 'rimettere una bannata non regala carte')
+    ok(lad('decks', decks={'Z': ['01_BLUE']}, chosen='Z')[1]['fixed'] == {}, 'un mazzo eliminato non lascia avvisi')
+    decks({'07_BLUE': 3, '01_BLUE': 1}, A=['07_BLUE', '01_BLUE']); res = []; ts = [threading.Thread(target=lambda: res.append(lad()[0])) for _ in range(6)]
+    [t.start() for t in ts]; [t.join() for t in ts]; ok(res == [200] * 6 and sum(lad()[1]['pool'].values()) == 5, 'sei richieste insieme: un regalo solo')
+    put(1, pool='{"07_BLUE":3,"01_BLUE":3}', decks='{"A":["01_BLUE"],"B":["01_BLUE","01_BLUE","01_BLUE"]}', chosen='A')
     put(1, chosen='B'); ok(inn('enter', user=1)[0] == 200, 'chi dopo i ban ha meno di 25 carte gioca con quelle che restano')
     many = [app.draw({f'odds {x}': ladder.NUMBERS[f'odds {x}'][2] for x in ladder.RARITIES}, {k: ladder.normal_card(k) | ({'limit': 0} if k == '07_BLUE' else {}) for k in ladder.CARDS}) for _ in range(20000)]
     share = {x: sum(ladder.rarity(k) == x for k in many) / 200 for x in ladder.RARITIES}; ok('07_BLUE' not in many and abs(share['Rara'] - 8.5) < 1 and abs(share['Comune'] - 60) < 2, f'probabilita\' delle bustine {share}')
+    ok(adm('save', admin=A, rules={'cards': {'01_WHITE': {'limit': 1}}})[1]['rules']['cards'] == {'01_WHITE': {'limit': 1}} and lad()[1]['limits'] == {} and '01_WHITE' in lad()[1]['bannable'], "Olam'Akhel si puo' riammettere"); adm('undo', admin=A)
     adm('undo', admin=A); ok(lad()[1]['numbers']['pack'] == 6 and adm('undo', admin=A)[0] == 400, 'si torna ai valori di prima')
     # Risultati
     lad('start', tok=L, starter='RED'); put(1, points=50, tokens=10)

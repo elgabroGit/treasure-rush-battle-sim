@@ -7,6 +7,7 @@ signal done(name_, cards)      # premuto "Salva" o "Pronto"
 var usable := {}               # carta -> copie che si possono mettere
 var pool := {}                 # carta -> copie possedute
 var bans: Array = []           # le carte bannate in questo duello
+var loans: Array = []          # in prestito per questo duello
 var first_name := ""
 var first_deck: Array = []
 var taken: Array = []          # nomi degli altri mazzi
@@ -53,6 +54,8 @@ func _can_save() -> bool:
 func _rim(id: String, in_list: bool) -> Color:
 	if id in bans:
 		return RED
+	if id in loans:
+		return Style.PINK
 	return Style.GOLD if in_list and id in deck else Color.TRANSPARENT
 
 
@@ -60,6 +63,8 @@ func _count() -> void:
 	super()
 	if picked != "" and limit(picked) == 0:
 		preview_many.text = "Bannata" if pool.has(picked) else "Non ce l'hai"
+	elif picked in loans:
+		preview_many.text += " (in prestito)"
 
 
 # ---------------------------------------------------------------- un solo mazzo

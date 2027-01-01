@@ -97,6 +97,15 @@ func _initialize() -> void:
 	ok(P.fair_tokens(30, 12) == [17, 12] and P.fair_tokens(12, 80) == [12, 17] and P.fair_tokens(50, 28) == [30, 28] and P.fair_tokens(10, 10) == [10, 10], "Token con vantaggio limitato")
 	var few := P.ladder_usable({"01_BLUE": 3, "02_BLUE": 20, "07_BLUE": 2}, {"01_BLUE": 1, "02_BLUE": 3}, ["07_BLUE"])
 	ok(few == {"01_BLUE": 1, "02_BLUE": 3} and P.ladder_least(few) == 4 and P.ladder_repair(["07_BLUE", "01_BLUE", "01_BLUE"], few).size() == 4, "ban e limiti sul mazzo")
+	var own := {}
+	var deck: Array = DB.cards().keys().filter(func(id): return id.ends_with("_BLUE")).slice(0, 26)
+	for id in deck:
+		own[id] = 1
+	var bans: Array = [deck[3], deck[7]]
+	var none := {"01_WHITE": 0, "01_RED": 0}
+	var loans := P.ladder_loans(deck, P.ladder_usable(own, none, bans), none, bans)
+	ok(loans.size() == 1 and loans.all(func(id): return not id in bans and DB.cards()[id].rarita != "Segreta" and none.get(id, 1) > 0), "prestito: %s" % [loans])
+	ok(P.ladder_loans(deck, P.ladder_usable(own, none, [deck[3]]), none, [deck[3]]).is_empty(), "con 25 carte nessun prestito")
 	var tag := str(Time.get_ticks_msec() % 100000)
 	var a := await who("ScalA" + tag, "BLUE")
 	var b := await who("ScalB" + tag, "RED")
@@ -115,7 +124,7 @@ func _initialize() -> void:
 	ok(await until(func(): return told.text != "") and "altro dispositivo" in told.text, "due code con lo stesso account: %s" % told.text)
 	await seek(b)
 	ok(await until(func(): return a.net.prep.get("t") == "ban" and b.net.prep.get("t") == "ban"), "fase di ban")
-	ok(a.net.prep.rival.name == "ScalB" + tag and not a.net.prep.rival.bot and a.net.prep.list.size() == 24, "chi c'e' di fronte e cosa si banna")
+	ok(a.net.prep.rival.name == "ScalB" + tag and not a.net.prep.rival.bot and a.net.prep.list.size() == 23, "chi c'e' di fronte e cosa si banna")
 	a.net.ban("05_BLUE")
 	ok(not await until(func(): return a.net.prep.t == "bans", 0.6), "si aspetta la scelta di tutti e due")
 	# cade la linea a meta' preparazione: si rientra

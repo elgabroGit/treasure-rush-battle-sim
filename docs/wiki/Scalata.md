@@ -88,7 +88,7 @@ Nel server un bot è `Bot`, un `Player` che invece di chiedere al gioco chiede a
 Prima del duello la stanza passa per due fasi (`Room.phase`):
 
 1. **`ban`, 30 secondi.** Ognuno sceglie, senza vedere la scelta dell'altro, una carta dalla lista delle più forti. Si può anche non bannare.
-2. **`edit`, 60 secondi.** I ban si scoprono e valgono **per tutti e due**. Le carte bannate escono dal mazzo, i buchi si riempiono con altre carte possedute (`P.ladder_repair`) e si può ritoccare tutto. Il mazzo salvato non cambia.
+2. **`edit`, 60 secondi.** I ban si scoprono e valgono **per tutti e due**. Le carte bannate escono dal mazzo, i buchi si riempiono con altre carte possedute (`P.ladder_repair`) e si può ritoccare tutto. Il mazzo salvato non cambia. Se le carte possedute non bastano per arrivare a 25, `P.ladder_loans` ne presta di Comuni, Non Comuni e Rare: valgono solo per quel duello e non entrano nella raccolta.
 
 Se il tempo scade il duello parte comunque con il mazzo sistemato dal server. Uscire durante queste fasi è una sconfitta. Chi perde la linea rientra come in un duello normale.
 
@@ -96,12 +96,22 @@ Se il tempo scade il duello parte comunque con il mazzo sistemato dal server. Us
 
 Dal [pannello](Amministratore.md), linguetta "Scalata", con la password scelta sulla VPS:
 
-- **Ban list**: copie permesse di ogni carta, da 3 a 0. A 0 la carta è bannata da tutta la Scalata: non esce, non si vende, non si crea, e chi l'ha nel mazzo deve toglierla per giocare. Resta sua, e si può sbriciolare.
-- **Lista della Card Ban Phase**: quali carte si possono bannare prima di un duello. All'inizio sono le 20 più forti secondo le simulazioni e le 4 Bianche.
+- **Ban list permanente** (diversa dalla lista della Card Ban Phase, qui sotto): casella "Permanente" su ogni carta, ed elenco in alto (un clic le riammette). Una bannata non esce, non si vende, non si crea e non entra in nessun mazzo. Resta di chi ce l'ha, e si può sbriciolare. All'inizio c'è solo Olam'Akhel (`BANNED` in `ladder.py`).
+- **Copie permesse** delle altre carte, da 3 a 1.
+- **Lista della Card Ban Phase**: quali carte si possono bannare prima di un duello. All'inizio sono le 20 più forti secondo le simulazioni e le Bianche non già bannate.
 - Quali carte stanno nelle bustine e nel negozio.
 - Probabilità, prezzi, Frammenti, punti e Token.
 
 Si salvano solo le differenze dai valori normali, e ogni pubblicazione resta nel database: "Annulla pubblicazione" torna a quella di prima.
+
+### Se una bannata era in un mazzo
+
+Ci pensa `ladder_fix` in `ladder.py`, la prima volta che il giocatore apre la Scalata o cerca un duello. Ogni carta tolta viene sostituita (`stand_in`):
+
+1. con una carta che il giocatore possiede, dello stesso colore e di costo vicino, se c'è;
+2. altrimenti con una Comune in regalo, che resta nella sua raccolta.
+
+Cosa è cambiato resta in `ladder_notes`: il gioco lo racconta in una finestra, e il mazzo ha una riga dorata finché non lo si apre. Vale anche quando si riducono le copie permesse. Riammettere una carta non la rimette nei mazzi. Chi manda un mazzo con una bannata, con una versione vecchia del gioco, la vede sostituita ma senza regali: così non si possono accumulare carte.
 
 ## Le prove
 

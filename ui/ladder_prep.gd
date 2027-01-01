@@ -224,7 +224,17 @@ func _edit_page() -> void:
 		v.place(Vector2(x, 590), 1.5)
 		v.go(Vector2(x, 590), 1.0, 0.35)
 		layer.add_child(v)
+	var loans: Array = p.get("loans", []).filter(func(id): return DB.cards().has(id))
+	var lent := "" if loans.is_empty() else "In prestito per questo duello: %s." % ", ".join(loans.map(func(id): return DB.cards()[id].nome))
+	if lent != "":
+		var l := Style.label("Non hai abbastanza carte per sostituirle. " + lent, int(Style.px(30, 34)), Color.WHITE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size = Vector2(1720, 90)
+		l.position = Vector2(100, 930)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		layer.add_child(l)
 	editor = DeckEditor.new()
+	editor.loans = loans
 	editor.prep = true
 	editor.ends = p.ends
 	for id in [p.mine, p.foe]:
@@ -246,7 +256,7 @@ func _edit_page() -> void:
 	editor.material = null
 	editor.color = Color.TRANSPARENT
 	layer.hide()
-	editor._say("Ultimi ritocchi, poi premi Pronto. Il mazzo salvato non cambia.")
+	editor._say("Ultimi ritocchi, poi premi Pronto. Il mazzo salvato non cambia." if lent == "" else lent + " Poi premi Pronto.")
 
 
 func _on_refused(text: String) -> void:

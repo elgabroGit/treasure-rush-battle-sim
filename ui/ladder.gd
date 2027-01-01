@@ -45,7 +45,17 @@ static func clean(r: Dictionary) -> Dictionary:
 		out[k] = {}
 		for id in r.get(k, {}):
 			out[k][id] = int(r[k][id])
+	out.fixed = r.get("fixed", {})   # mazzi a cui il server ha sostituito le carte bannate
 	return out
+
+
+static func names(ids: Array) -> String:
+	return ", ".join(ids.map(func(id): return DB.cards()[id].nome if DB.cards().has(id) else "una carta tolta dal gioco"))
+
+
+## Cosa e' cambiato in un mazzo, in una riga.
+static func fix_text(x: Dictionary) -> String:
+	return "Bannate: %s. Al loro posto: %s." % [names(x.out), names(x["in"] + x.gift) if not (x["in"] + x.gift).is_empty() else "niente, non c'erano carte adatte"]
 
 
 static func usable(s: Dictionary, bans: Array = []) -> Dictionary:
@@ -194,6 +204,8 @@ func show_page(k: String) -> void:
 	Awards.sky(sky.material, climb.points)
 	status.text = ""
 	{"home": _home, "decks": _decks, "shop": _shop, "top": _top, "guide": _guide}[k].call()
+	if k != "guide":
+		_notice()
 
 
 func _clear() -> void:
@@ -391,6 +403,74 @@ func _shade_button(text: String, action: Callable) -> Button:
 	return b
 
 
+# ---------------------------------------------------------------- carte bannate
+
+## L'amministratore ha bannato delle carte che erano nei mazzi: il server le ha gia' sostituite, qui si racconta.
+func _notice() -> void:
+	var fresh: Array = climb.get("fixed", {}).keys().filter(func(d): return not climb.fixed[d].seen)
+	if fresh.is_empty() or shade != null or seek_from > 0:
+		return
+	_open_shade(0.94)
+	var title := Style.fancy("I tuoi mazzi sono cambiati", int(Style.px(60, 62)))
+	title.size = Vector2(1920, 80)
+	title.position = Vector2(0, 30)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shade.add_child(title)
+	var l := Style.label("Alcune carte non si possono più usare nella Scalata, o solo in meno copie. Restano nella tua collezione: nei mazzi le abbiamo sostituite.", int(Style.px(25, 30)), Color("dfe8ff"))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size = Vector2(1720, 80)
+	l.position = Vector2(100, 120)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shade.add_child(l)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(100, 215)
+	scroll.size = Vector2(1720, 725)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shade.add_child(scroll)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 16)
+	scroll.add_child(col)
+	for d in fresh:
+		var x: Dictionary = climb.fixed[d]
+		_line(col, d, Style.px(36, 42), Style.GOLD)
+		var both := HBoxContainer.new()
+		both.add_theme_constant_override("separation", 40)
+		col.add_child(both)
+		for part in [["out", "Uscite dal mazzo", Color("ff7b6b"), ""], ["in", "Entrate, dalla tua collezione", Color("7df09a"), ""], ["gift", "Comuni in regalo: restano tue", Style.GOLD, "NEW"]]:
+			if x[part[0]].is_empty():
+				continue
+			var side := VBoxContainer.new()
+			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			both.add_child(side)
+			_line(side, part[1], Style.px(25, 31), part[2])
+			var flow := HFlowContainer.new()
+			flow.add_theme_constant_override("h_separation", 16)
+			flow.add_theme_constant_override("v_separation", 16)
+			side.add_child(flow)
+			var many := {}
+			for id in x[part[0]]:
+				many[id] = many.get(id, 0) + 1
+			for id in many:
+				if not DB.cards().has(id):
+					continue
+				var v := _card(id, Style.px(170, 210))
+				v.slides(scroll)
+				v.outline(part[2], 4)
+				if many[id] > 1 or part[3] != "":
+					v.show_tag(part[3] if many[id] == 1 else "x%d" % many[id])
+				flow.add_child(v)
+	_shade_button("Ho capito", func():
+		if busy:
+			return
+		_close_shade()
+		for d in climb.fixed:
+			climb.fixed[d].seen = true
+		await _do("ladder_seen")
+		if is_inside_tree() and shade == null and seek_from == 0:
+			show_page(page))
+
+
 # ---------------------------------------------------------------- pagina "Gioca"
 
 func _home() -> void:
@@ -492,7 +572,9 @@ func _show_result() -> void:
 	var coins := _pop(Style.fancy("%+d Token" % int(g.tokens), 50, Style.GOLD if int(g.tokens) >= 0 else Color("ff8a7a"), false), Vector2(1150, 840), 0.75)
 	points.text = "%+d punti" % 0 if int(g.points) != 0 else points.text
 	coins.text = "%+d Token" % 0 if climb.points != was else coins.text
-	_shade_button("Continua", _close_shade)
+	_shade_button("Continua", func():
+		_close_shade()
+		_notice())
 	await get_tree().create_timer(0.5).timeout
 	if here != shade:
 		return
@@ -608,6 +690,8 @@ func _decks() -> void:
 		_line(texts, d + ("   (in uso)" if on else ""), Style.px(28, 34), Style.GOLD if on else Color.WHITE)
 		var bad := deck_problem(climb, d)
 		_line(texts, "%d carte%s" % [climb.decks[d].size(), "" if bad == "" else ": " + bad], Style.px(20, 26), Color(1, 1, 1, 0.6) if bad == "" else Color("ff9b8a"))
+		if climb.get("fixed", {}).has(d):
+			_line(texts, fix_text(climb.fixed[d]), Style.px(20, 26), Style.GOLD, true)
 		for b in [["Usa", func(): await _save_decks(climb.decks, d)], ["Modifica", func(): main.edit_ladder(d)], ["Elimina", func(): await _delete(d)]]:
 			var made: Button = main._button(row, b[0], b[1])
 			_narrow(made, Style.px(170, 210))
@@ -845,12 +929,12 @@ func _guide() -> void:
 	var texts := [
 		["Come si comincia", "Scegli uno dei tre mazzi di partenza: parti da Bronzo I con %d Token e 30 carte. Nella Scalata si gioca solo con le carte che possiedi qui, non con quelle degli altri modi di gioco." % BASE],
 		["Un duello", "5 passi per vincere, +1 passo ogni 10 turni. Il gioco cerca un giocatore del tuo livello; se non c'è arriva un avversario controllato dal computer, con il segno BOT. Più sali e più i bot sono bravi."],
-		["Card Ban Phase", "Prima di ogni duello ciascuno sceglie di nascosto una carta da bannare, fra le più forti. I due ban valgono per entrambi. Poi hai un minuto per ritoccare il mazzo: quello salvato non cambia."],
+		["Card Ban Phase", "Prima di ogni duello ciascuno sceglie di nascosto una carta da bannare, fra le più forti. I due ban valgono per entrambi. Poi hai un minuto per ritoccare il mazzo: quello salvato non cambia. Se non hai abbastanza carte per sostituire le bannate te ne prestiamo noi, solo per quel duello."],
 		["Punti", "Una vittoria dà circa %d punti, una sconfitta ne toglie circa %d a Bronzo e un po' di più a ogni divisione. Battere chi sta più in alto vale di più, perdere contro di lui costa meno. Si può scendere di rank, ma gli stemmi raggiunti restano nella Bacheca del profilo." % [num.call("win_points", 25), num.call("lose_points", 10)]],
 		["Token", "Una vittoria ne dà %d, una sconfitta ne toglie %d. I primi %d sono tuoi per sempre. In duello usi quelli che hai, al massimo %d e con non più di 5 di vantaggio sull'avversario." % [num.call("win_tokens", 4), num.call("lose_tokens", 2), BASE, P.PLAY_TOKENS]],
 		["Spendere o tenere?", "I Token oltre i %d si possono spendere, ma poi ne hai meno in partita: carte migliori oppure più Token, la scelta è tua." % BASE],
 		["Carte nuove", "Una bustina costa %d Token e ha 5 carte a caso. Nel negozio trovi ogni giorno carte diverse, uguali per tutti. Nell'Officina sbricioli quelle che non usi e con i Frammenti crei quelle che ti mancano." % num.call("pack", 6)],
-		["Carte limitate", "Per tenere equilibrato il gioco alcune carte possono essere bannate dalla Scalata o permesse in meno copie. Se ne hai una nel mazzo, il gioco te lo dice."],
+		["Ban list permanente", "Per tenere equilibrato il gioco alcune carte possono essere bannate dalla Scalata o permesse in meno copie. Se ne hai una in un mazzo la sostituiamo con un'altra delle tue, e se non ne hai abbastanza con una Comune in regalo. La carta bannata resta nella tua collezione, e il gioco ti mostra cosa è cambiato."],
 	]
 	for i in texts.size():
 		var side: Control = sides[0 if i < 4 else 1]

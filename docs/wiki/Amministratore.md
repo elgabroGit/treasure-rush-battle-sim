@@ -31,7 +31,7 @@ I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca 
 
 ## La linguetta "Scalata"
 
-Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **ban list** (copie permesse, 0 = bannata) e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
+Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **ban list permanente** (elenco in alto e casella su ogni carta), le copie permesse delle altre e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
 
 ## La linguetta "Giocatori"
 

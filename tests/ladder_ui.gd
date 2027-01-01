@@ -23,7 +23,7 @@ func _initialize() -> void:
 			base = a.trim_prefix("--db=")
 		elif not a.begins_with("--"):
 			shots = a
-	create_timer(85.0).timeout.connect(func():
+	create_timer(95.0).timeout.connect(func():
 		print("FALLITO  tempo scaduto")
 		quit(1))
 	_run()
@@ -84,7 +84,7 @@ func fits(what: String) -> void:
 
 
 func give(user: String, what: String) -> void:
-	OS.execute("python", ["-c", "import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=10);c.execute('update ladder set '+sys.argv[3]+' where user=(select id from users where username=?)',(sys.argv[2],));c.commit()", base, user, what])
+	OS.execute("python", ["-c", "import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=10);c.execute('update ladder set '+bytes.fromhex(sys.argv[3]).decode()+' where user=(select id from users where username=?)',(sys.argv[2],));c.commit()", base, user, what.to_utf8_buffer().hex_encode()])
 
 
 func _run() -> void:
@@ -209,6 +209,42 @@ func _run() -> void:
 	await shot("09_classifica")
 	await press("Gioca")
 	await shot("10_casa")
+	# Una carta bannata nel mazzo: sostituita, con l'avviso
+	var pool: Dictionary = main.climb.pool.duplicate()
+	pool["01_WHITE"] = 1
+	var cards: Array = main.climb.decks[main.climb.chosen].duplicate()
+	var gone: String = cards[0]
+	cards[0] = "01_WHITE"
+	var decks: Dictionary = main.climb.decks.duplicate()
+	decks[main.climb.chosen] = cards
+	give(user, "pool='%s',decks='%s'" % [JSON.stringify(pool), JSON.stringify(decks).replace("'", "''")])
+	main.show_ladder()
+	await ok(await until(func(): return find("Ho capito") != null), "avviso: carta bannata sostituita (era %s)" % gone)
+	await ok(main.climb.pool["01_WHITE"] == 1 and main.climb.decks[main.climb.chosen].size() == cards.size() and not "01_WHITE" in main.climb.decks[main.climb.chosen], "resta nella raccolta, non nel mazzo")
+	await fits("avviso dei ban")
+	await shot("10_bannate")
+	await press("Ho capito")
+	await until(func(): return not main.screen.busy)
+	await ok(main.screen.shade == null and main.climb.fixed.values()[0].seen, "avviso letto")
+	await press("Mazzi")
+	await fits("mazzi con avviso")
+	await shot("10_mazzi")
+	main.edit_ladder(main.climb.chosen)
+	await shot("10_editor")
+	await main.show_ladder()
+	await until(func(): return main.screen.get("page") == "home" and not main.screen.busy and main.climb.fixed.is_empty())
+	await create_timer(0.3).timeout
+	# 25 carte in tutto, una delle quali verra' bannata: serve un prestito
+	var exact: Array = main.climb.decks[main.climb.chosen].slice(0, 25)
+	if not "05_BLUE" in exact:
+		exact[0] = "05_BLUE"
+	var only := {}
+	for id in exact:
+		only[id] = only.get(id, 0) + 1
+	give(user, "pool='%s',decks='%s',chosen='Esatto'" % [JSON.stringify(only), JSON.stringify({"Esatto": exact}).replace("'", "''")])
+	await main.show_ladder()
+	await until(func(): return main.climb.decks.has("Esatto") and main.screen.get("page") == "home" and not main.screen.busy)
+	await create_timer(0.3).timeout
 	# Cerca: arriva un bot
 	await press("Cerca un avversario")
 	await until(func(): return main.screen.seek_note != null and "Cerco" in main.screen.seek_note.text)
@@ -216,7 +252,7 @@ func _run() -> void:
 	await ok(await until(func(): return main.screen is Prep), "si passa ai ban")
 	var prep = main.screen
 	await fits("ban")
-	await ok(prep.views.size() == 24, "24 carte tra cui scegliere")
+	await ok(prep.views.size() == 23, "23 carte tra cui scegliere")
 	prep._pick("05_BLUE")
 	await shot("12_ban")
 	prep.go.pressed.emit()
@@ -225,6 +261,7 @@ func _run() -> void:
 	await shot("13_ban_rivelati")
 	await ok(await until(func(): return prep.editor != null and prep.editor.is_inside_tree()), "si ritocca il mazzo")
 	await ok(prep.editor.limit("05_BLUE") == 0 and prep.editor.deck.size() >= 25, "la carta bannata non si puo' usare")
+	await ok(prep.editor.loans.size() >= 1 and prep.editor.deck.size() == 25 and prep.editor.loans.all(func(id): return id in prep.editor.deck), "carte in prestito: %s" % [prep.editor.loans])
 	await create_timer(0.3).timeout
 	await shot("14_ritocco")
 	await press("Pronto")
@@ -252,6 +289,7 @@ func _run() -> void:
 		await process_frame
 	await ok(shown.end and main.screen is Ladder, "finito il duello si torna alla Scalata")
 	await ok(await until(func(): return main.screen.shade != null, 8.0) and main.climb.lost + main.climb.won == 1, "risultato mostrato")
+	await ok(main.climb.pool.values().reduce(func(a, b): return a + b) == 25, "i prestiti non restano nella raccolta")
 	await create_timer(1.2).timeout
 	await shot("16_risultato")
 	await press("Continua")

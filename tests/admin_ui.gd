@@ -225,8 +225,13 @@ func _run() -> void:
 	ok(await until(func(): return a.body.get_child_count() > 0 and a.body.get_child(-1).get("boxes") != null and a.body.get_child(-1).boxes.size() > 100), "linguetta Scalata")
 	var lad = a.body.get_child(-1)
 	ok(a.story_btns.all(func(b): return b.disabled) and a._same_ladder(), "qui si puo' solo pubblicare")
-	lad.boxes["05_BLUE"].limit.step(-3)
+	ok(lad.banned("01_WHITE") and lad.out_row.get_child_count() == 1, "Olam'Akhel bannata in partenza")
 	lad.boxes["05_BLUE"].ban.button_pressed = false
+	lad.boxes["05_BLUE"].never.button_pressed = true
+	ok(lad.boxes["05_BLUE"].ban.disabled and "2" in lad.out_text.text, "bannata: le altre scelte si spengono")
+	lad.ban("01_WHITE", false)
+	ok(lad.value("01_WHITE", "limit") == 1 and lad.boxes["01_WHITE"].limit.value == 1, "riammessa")
+	lad.ban("01_WHITE", true)
 	lad.boxes["01_BLUE"].ban.button_pressed = true
 	lad.boxes["01_BLUE"].shop.button_pressed = false
 	lad.steppers.pack.step(2)
@@ -236,7 +241,7 @@ func _run() -> void:
 	ok(await shows("non ancora pubblicate") and lad.value("05_BLUE", "limit") == 0, "modifiche in attesa")
 	lad.show_only = 1
 	lad._fill()
-	ok(lad.boxes.keys() == ["05_BLUE"], "filtro delle carte bannate")
+	ok(lad.boxes.size() == 2 and lad.boxes.has("05_BLUE") and lad.boxes.has("01_WHITE"), "filtro delle carte bannate")
 	await press("Pubblica per tutti")
 	await press("Pubblica")
 	ok(await shows("usa queste regole"), "regole della Scalata pubblicate")

@@ -172,7 +172,7 @@ func _tell(text := "") -> void:
 ## "Per tutti" vale dalla prossima bustina o sfida di ogni giocatore.
 func _publish() -> void:
 	if state.tab == LADDER:
-		if not state.ladder.is_empty() and await Inspector.confirm(self, "Pubblico queste regole della Scalata?\nValgono subito: chi ha nel mazzo una carta bannata dovrà toglierla.", "Pubblica", "Annulla"):
+		if not state.ladder.is_empty() and await Inspector.confirm(self, "Pubblico queste regole della Scalata?\nValgono subito. Le carte bannate escono dai mazzi e vengono sostituite; chi le ha non le perde.", "Pubblica", "Annulla"):
 			_ladder_answer(await main.account.ask("admin_ladder_save", {"admin": state.token, "rules": state.ladder_draft}), "Pubblicato: la Scalata usa queste regole.")
 		return
 	if not main.account.on():

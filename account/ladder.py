@@ -31,7 +31,9 @@ NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more':
 for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
     NUMBERS |= {'odds ' + r: (0, 1000, odds), 'price ' + r: (1, 200, price), 'shard ' + r: (0, 2000, shard), 'craft ' + r: (1, 5000, craft)}
 # Per ogni carta: si trova nelle bustine, puo' stare nel negozio, si puo' bannare prima di un duello, copie permesse (0 = bannata)
-def normal_card(k): return {'pack': True, 'shop': True, 'ban': k in DATA['bannable'], 'limit': 1 if CARDS[k]['colore'] in ('WHITE', 'BLACK') else 3}
+BANNED = {'01_WHITE'}            # bannate se l'amministratore non dice altro: Olam'Akhel
+def most_copies(k): return 1 if CARDS[k]['colore'] in ('WHITE', 'BLACK') else 3
+def normal_card(k): return {'pack': True, 'shop': True, 'ban': k in DATA['bannable'], 'limit': 0 if k in BANNED else most_copies(k)}
 
 SCHEMA = """
 create table if not exists ladder(user integer primary key references users on delete cascade, points integer not null default 0,
@@ -40,6 +42,8 @@ create table if not exists ladder(user integer primary key references users on d
 create table if not exists ladder_log(id integer primary key, user integer not null references users on delete cascade, game text not null,
   at integer not null, foe text not null, foe_points integer not null, bot integer not null, result integer not null,
   points integer not null, tokens integer not null, unique(user, game));
+create table if not exists ladder_notes(user integer not null references users on delete cascade, deck text not null, data text not null,
+  seen integer not null default 0, primary key(user, deck));
 create table if not exists ladder_rules(id integer primary key autoincrement, at integer not null, data text not null);
 create index if not exists l0 on ladder(points); create index if not exists l1 on ladder_log(user, id);
 """
@@ -123,13 +127,59 @@ class Ladder:
             k = rng.choice([k for k in left if rarity(k) == r]); out.append(k); left.remove(k)
         return out, (day + 1) * 86400
 
+    # ---- carte bannate che stavano in un mazzo
+    def stand_in(self, gone, deck, pool, cards, gift):
+        """La carta che prende il posto di "gone": dello stesso colore, o di uno gia' nel mazzo, e di costo vicino.
+        Prima fra quelle possedute; se non bastano, e "gift" lo permette, una Comune in regalo. Restituisce (carta, regalata)."""
+        was = CARDS.get(gone, {'colore': '', 'costo': 4}); colours = {CARDS[k]['colore'] for k in deck}
+        def far(k): x = CARDS[k]; return 0 if x['colore'] == was['colore'] else 1 if x['colore'] in colours else 2, abs(x['costo'] - was['costo']), self.dice.random()
+        free = [k for k in CARDS if deck.count(k) < cards[k]['limit']]
+        mine = [k for k in free if deck.count(k) < pool.get(k, 0)]
+        if mine: return min(mine, key=far), False
+        new = [k for k in free if rarity(k) == 'Comune'] if gift else []
+        return (min(new, key=far), True) if new else (None, False)
+
+    def ladder_over(self, decks, cards):
+        return any(deck.count(k) > (cards[k]['limit'] if k in cards else 0) for deck in decks.values() for k in set(deck))
+
+    def ladder_fix(self, c, r, cards, gift=True):
+        """Toglie dai mazzi le carte bannate (o le copie di troppo) e le sostituisce una per una. Le tolte restano nella raccolta.
+        Cosa e' cambiato resta scritto in ladder_notes, finche' il giocatore non lo vede."""
+        for name, deck in r['decks'].items():
+            keep, out = [], []
+            for k in deck: (keep if k in cards and keep.count(k) < cards[k]['limit'] else out).append(k)
+            if not out: continue
+            old = c.execute('select data from ladder_notes where user=? and deck=?', (r['user'], name)).fetchone()
+            note = json.loads(old['data']) if old else {'out': [], 'in': [], 'gift': []}
+            for gone in out:
+                k, new = self.stand_in(gone, keep, r['pool'], cards, gift); note['out'].append(gone)
+                if k is None: continue
+                if new: r['pool'][k] = r['pool'].get(k, 0) + 1
+                keep.append(k); note['gift' if new else 'in'].append(k)
+            r['decks'][name] = keep
+            c.execute('insert or replace into ladder_notes(user,deck,data,seen) values(?,?,?,0)', (r['user'], name, json.dumps(note)))
+
+    def climber_fit(self, c, uid, cards):
+        """Il giocatore con i mazzi in regola con la ban list di adesso."""
+        r = self.climber(c, uid)
+        if self.ladder_over(r['decks'], cards):
+            r = self.climber(c, uid, True); self.ladder_fix(c, r, cards); self.climber_save(c, r)
+        return r
+
+    def api_ladder_seen(self, c, d, u):
+        """Avviso letto. Con il nome di un mazzo toglie anche il segno da quel mazzo."""
+        if isinstance(d.get('deck'), str): c.execute('delete from ladder_notes where user=? and deck=?', (u['id'], d['deck']))
+        else: c.execute('update ladder_notes set seen=1 where user=?', (u['id'],))
+        return self.ladder_state(c, u['id'])
+
     def ladder_state(self, c, uid):
-        r = self.climber(c, uid); n, cards = self.ladder_now(c); goods, until = self.shop(cards, n['shop_many'])
+        n, cards = self.ladder_now(c); r = self.climber_fit(c, uid, cards); goods, until = self.shop(cards, n['shop_many'])
         log = [dict(x) for x in c.execute('select at, foe, foe_points, bot, result, points, tokens from ladder_log where user=? order by id desc limit 10', (uid,))]
         return {'started': True} | {k: r[k] for k in ('points', 'best', 'tokens', 'shards', 'pool', 'decks', 'chosen', 'won', 'lost', 'drawn')} | {
             'place': c.execute('select count(*) n from ladder where points>?', (r['points'],)).fetchone()['n'] + 1,
-            'numbers': n, 'limits': {k: v['limit'] for k, v in cards.items() if v['limit'] != normal_card(k)['limit']}, 'bannable': [k for k in CARDS if cards[k]['ban'] and cards[k]['limit'] > 0],
-            'packs': [k for k in CARDS if cards[k]['pack']], 'shop': goods, 'shop_until': until, 'log': log}
+            'numbers': n, 'limits': {k: v['limit'] for k, v in cards.items() if v['limit'] != most_copies(k)}, 'bannable': [k for k in CARDS if cards[k]['ban'] and cards[k]['limit'] > 0],
+            'packs': [k for k in CARDS if cards[k]['pack']], 'shop': goods, 'shop_until': until, 'log': log,
+            'fixed': {x['deck']: json.loads(x['data']) | {'seen': bool(x['seen'])} for x in c.execute('select * from ladder_notes where user=?', (uid,)) if x['deck'] in r['decks']}}
 
     def api_ladder(self, c, d, u):
         if not c.execute('select 1 from ladder where user=?', (u['id'],)).fetchone(): return {'started': False, 'starters': DATA['starters'], 'numbers': self.ladder_now(c)[0]}
@@ -146,13 +196,17 @@ class Ladder:
 
     def api_ladder_decks(self, c, d, u):
         """Tutti i mazzi insieme. Possono essere incompleti: si controllano quando si gioca."""
-        decks, r = d.get('decks'), self.climber(c, u['id'], True)
+        decks, r = d.get('decks'), self.climber(c, u['id'], True); _, cards = self.ladder_now(c)
+        self.ladder_fix(c, r, cards)
         if not isinstance(decks, dict) or not 1 <= len(decks) <= MAX_DECKS: raise self.Bad(f'Puoi avere da 1 a {MAX_DECKS} mazzi.')
         for name, deck in decks.items():
             if not name.strip() or len(name) > 40 or not name.isprintable() or not isinstance(deck, list) or len(deck) > MAX_DECK or not all(isinstance(k, str) for k in deck): raise self.Bad('Mazzo non valido.')
             if any(deck.count(k) > r['pool'].get(k, 0) for k in set(deck)): raise self.Bad('Nel mazzo c\'è una carta che non hai.')
         if self.rude(c, *(k for k in decks if k not in r['decks'])): raise self.Bad('Il nome del mazzo contiene una parola non ammessa: scegline un altro.')
-        r['decks'] = decks; r['chosen'] = d['chosen'] if d.get('chosen') in decks else next(iter(decks))
+        # Chi manda un mazzo con una bannata (una versione vecchia del gioco) la vede sostituita, ma senza carte in regalo.
+        r['decks'] = decks; self.ladder_fix(c, r, cards, False); r['chosen'] = d['chosen'] if d.get('chosen') in decks else next(iter(decks))
+        for x in c.execute('select deck from ladder_notes where user=?', (r['user'],)).fetchall():
+            if x['deck'] not in decks: c.execute('delete from ladder_notes where user=? and deck=?', (r['user'], x['deck']))
         self.climber_save(c, r); return self.ladder_state(c, u['id'])
 
     def pay(self, r, price):
@@ -242,7 +296,7 @@ class Ladder:
         return ''
 
     def internal_ladder_enter(self, c, d):
-        r = self.climber(c, int(d['user'])); _, cards = self.ladder_now(c)
+        _, cards = self.ladder_now(c); r = self.climber_fit(c, int(d['user']), cards)
         deck = r['decks'].get(r['chosen'], [])
         bad = self.deck_problem(deck, r['pool'], cards)
         if bad: raise self.Bad(bad)

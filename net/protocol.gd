@@ -323,6 +323,35 @@ static func ladder_error(deck: Variant, usable: Dictionary) -> String:
 	return ""
 
 
+## Carte in prestito per un solo duello, quando dopo i ban non se ne hanno abbastanza per arrivare a 25.
+## Comuni, Non Comuni e Rare, con colore e costo vicini alle bannate che stavano nel mazzo. Mai una bannata.
+static func ladder_loans(deck: Array, usable: Dictionary, limits: Dictionary, bans: Array) -> Array:
+	var have := {}
+	var total := 0
+	for id in usable:
+		have[id] = usable[id]
+		total += usable[id]
+	var gone := deck.filter(func(id): return id in bans)
+	var colours := deck.map(func(id): return DB.cards()[id].colore)
+	var out: Array = []
+	while total < MIN_DECK:
+		var like: Dictionary = DB.cards()[gone[out.size() % gone.size()]] if not gone.is_empty() else {"colore": "", "costo": 4}
+		var far := func(id: String) -> int:
+			var c: Dictionary = DB.cards()[id]
+			return absi(int(c.costo) - int(like.costo)) + (0 if c.colore == like.colore else 100 if c.colore in colours else 200)
+		var some := DB.cards().keys().filter(func(id):
+			var c: Dictionary = DB.cards()[id]
+			return c.colore != "VOID" and c.rarita != "Segreta" and not id in bans and have.get(id, 0) < int(limits.get(id, DB.max_copies(id))))
+		if some.is_empty():
+			break
+		some.sort_custom(func(a, b): return far.call(a) < far.call(b) if far.call(a) != far.call(b) else a < b)
+		var id: String = some.slice(0, 5).pick_random()
+		have[id] = have.get(id, 0) + 1
+		out.append(id)
+		total += 1
+	return out
+
+
 ## Toglie dal mazzo cio' che non si puo' usare e lo completa con altre carte possedute, le piu' economiche prima.
 static func ladder_repair(deck: Array, usable: Dictionary) -> Array:
 	var out: Array = []

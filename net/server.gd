@@ -787,11 +787,15 @@ func _next_phase(room: Room) -> void:
 				room.bans.append(pl.ban)
 		for pl in room.players:
 			# Se il tempo scade vale questo: il mazzo senza le bannate, completato con altre sue carte.
+			# I prestiti stanno solo in questa copia della raccolta, che finisce con il duello.
+			var loans := P.ladder_loans(pl.deck, P.ladder_usable(pl.climb.pool, pl.climb.limits, room.bans), pl.climb.limits, room.bans)
+			for id in loans:
+				pl.climb.pool[id] = pl.climb.pool.get(id, 0) + 1
 			pl.deck = P.ladder_repair(pl.deck, P.ladder_usable(pl.climb.pool, pl.climb.limits, room.bans))
 			pl.ready = pl is Bot
 			var foe = room.players[1 - room.players.find(pl)]
 			pl.post({"t": "bans", "mine": pl.ban if pl.ban is String else "", "foe": foe.ban if foe.ban is String else "", "deck": pl.deck,
-				"pool": pl.climb.pool, "limits": pl.climb.limits, "secs": edit_ms / 1000})
+				"pool": pl.climb.pool, "limits": pl.climb.limits, "loans": loans, "secs": edit_ms / 1000})
 	else:
 		print("Scalata: partita iniziata%s" % (" con un bot" if room.players.any(func(x): return x is Bot) else ""))
 		room.start()

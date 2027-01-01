@@ -672,6 +672,10 @@ func edit_ladder(name_: String) -> void:
 			show_ladder("decks"))
 	_swap(e)
 	Ladder.Awards.sky_behind(e, climb.points)
+	if s.get("fixed", {}).has(name_):   # aprendo il mazzo l'avviso e' letto
+		e._say(Ladder.fix_text(s.fixed[name_]))
+		s.fixed.erase(name_)
+		account.ask("ladder_seen", {"deck": name_})
 
 
 ## Trovato l'avversario: prima si banna e si ritocca il mazzo.
