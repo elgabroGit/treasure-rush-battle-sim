@@ -236,6 +236,52 @@ func _chat() -> void:
 		x.net.queue_free()
 
 
+## Tempo scelto da chi crea la stanza.
+func _paces() -> void:
+	ok(P.clean_rules({"pace": "boh"}).pace == "normale" and P.clean_rules({}).pace == "normale", "tempo inventato accettato")
+	var all: Array = []
+	var times: Array = []
+	for pace in ["libero", "lampo"]:
+		var a := bot()
+		var b := bot()
+		all += [a, b]
+		a.net.enter({"t": "create", "deck": deck(0), "name": "A", "rules": {"pace": pace}})
+		await until(func(): return a.code != "")
+		a.stuck = true
+		b.stuck = true
+		b.net.enter({"t": "join", "code": a.code, "deck": deck(0), "name": "B"})
+		ok(await until(func(): return a.starts == 1 and b.starts == 1), "%s: partita non iniziata" % pace)
+		ok(a.info.rules.pace == pace and b.info.rules.pace == pace, "%s: i due giocatori non lo sanno" % pace)
+	var asks: Callable = func(x): return x.net.queue.filter(func(m): return m.t == "ask")
+	await until(func(): return false, 0.5)
+	var free: Array = asks.call(all[0]) + asks.call(all[1])
+	var fast: Array = asks.call(all[2]) + asks.call(all[3])
+	ok(free.size() == 1 and not free[0].has("left") and all[0].net.secs == 86400 and all[1].net.secs == 86400, "senza limiti: %s" % [free.size()])
+	ok(fast.size() == 1 and fast[0].get("left") == 30.0, "lampo: %s" % [fast.map(func(m): return m.get("left"))])
+	var told: Array = all[2].clocks + all[3].clocks
+	ok(told.size() == 1 and told[0][1] == 30.0, "lampo, tempo dell'avversario: %s" % [told])
+	# La domanda e' comparsa: il tempo diventa esatto per tutti e due, e non si ricomincia dicendolo ancora
+	var me: Bot = all[2] if not asks.call(all[2]).is_empty() else all[3]
+	var foe: Bot = all[5 - all.find(me)]
+	me.net.timed.connect(func(m): times.append(m))
+	foe.clocks.clear()
+	me.net.seen(fast[0].n)
+	ok(await until(func(): return times.size() == 1 and foe.clocks.size() == 1, 2.0), "tempo esatto non arrivato")
+	await until(func(): return false, 0.5)
+	me.net.seen(fast[0].n)
+	me.net.ask_time()
+	ok(await until(func(): return times.size() == 2, 2.0) and times[0].sure and times[0].left > 29.9 and times[1].left < 29.7 and times[1].secs < times[0].secs, "il tempo scorre sul server: %s" % [times])
+	if "--timeouts" in OS.get_cmdline_user_args():   # qui una mossa normale scade dopo 4 secondi
+		await until(func(): return false, 6.0)
+		ok((asks.call(all[0]) + asks.call(all[1])).size() == 1 and all[0].net.gone.is_empty(), "senza limiti la mossa non scade")
+	for x in all:
+		x.net.leave()
+	await until(func(): return false, 0.3)
+	for x in all:
+		clients.erase(x)
+		x.net.queue_free()
+
+
 func _initialize() -> void:
 	_go()
 
@@ -277,6 +323,7 @@ func _go() -> void:
 	raw.close()
 	await _lobby()
 	await _chat()
+	await _paces()
 	# Partite, con rivincite nella stessa stanza e cadute di linea
 	a.net.enter({"t": "create", "deck": deck(0), "name": "[b]Anna", "rules": {"goal": 5, "tokens": 30, "escalate": "x", "max_turns": 9999}})
 	ok(await until(func(): return a.code != ""), "stanza non creata")

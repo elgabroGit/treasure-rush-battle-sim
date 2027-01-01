@@ -368,6 +368,15 @@ func _run() -> void:
 	await ok(d.clocks[1].text == "8 s", "negli ultimi secondi: " + d.clocks[1].text)
 	d._foe_time(-1.0, -1.0)
 	await ok(d.clocks[1].text == "", "fermo quando non tocca a lui")
+	# Scheda del browser nascosta: il gioco si ferma, il tempo no
+	var was: Array = [d.turn_left, d.clock]
+	d._foe_time(80.0, 245.0)
+	d.set_process(false)
+	await create_timer(3.0).timeout
+	d.set_process(true)
+	await create_timer(0.2).timeout
+	await ok(was[0] - d.turn_left > 2.9 and was[0] - d.turn_left < 4.5 and was[1] - d.clock > 2.9 and d.foe_left < 242.1, "il tempo scorre anche a gioco fermo: %s -> %s" % [was, [d.turn_left, d.clock, d.foe_left]])
+	d._foe_time(-1.0, -1.0)
 	d.turn_left = 150.2
 	await ok(await until(func(): return d.warned == 1, 2.0) and root.find_children("*", "Label", true, false).any(func(x): return x.text.begins_with("Ti restano 2 minuti e 30 secondi")), "avviso a meta' del tempo")
 	await create_timer(0.4).timeout

@@ -55,7 +55,7 @@ var deck_boxes: Array = []           # le tendine dei mazzi sullo schermo
 var nick := ""
 var in_lobby := false
 var in_expert := false
-var opts := {"mine": 0, "foe": 0, "brain": 1, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
+var opts := {"mine": 0, "foe": 0, "brain": 1, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0, "pace": 0}
 var admin := {}             # pannello amministratore: accesso e modifiche, solo finche' il gioco e' aperto
 var free := FreeDuel.clean({})   # regole del Duello Libero
 var modes: Array = []       # le modalita' salvate dal giocatore: {name, rules}
@@ -723,7 +723,7 @@ func _open_table(s: DuelScreen, mode := "", foe := "") -> void:
 ## Le regole di una stanza online, tra quelle che il server accetta.
 func _rules() -> Dictionary:
 	return {"goal": GOALS[opts.goal], "escalate": ESCALATE[opts.grow], "tokens": TOKENS[opts.tokens],
-		"advantage": "costo" if opts.adv == 0 else "doppio", "open_slot_hits": opts.open == 0}
+		"advantage": "costo" if opts.adv == 0 else "doppio", "open_slot_hits": opts.open == 0, "pace": P.PACES.keys()[opts.pace]}
 
 
 ## Partite online: elenco, stanze e richieste stanno in ui/online.gd.

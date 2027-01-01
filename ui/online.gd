@@ -162,6 +162,7 @@ func _build_create(col: Control) -> void:
 	main._option(grid, "Token iniziali", "tokens", P.TOKENS)
 	main._option(grid, "Vantaggio di colore", "adv", ["Valore + costo", "Valore raddoppiato"])
 	main._option(grid, "Mostro senza nessuno di fronte", "open", ["Muove il segnalino", "Non succede nulla"])
+	main._option(grid, "Tempo per ogni turno", "pace", P.PACES.values().map(func(x): return x[0]))
 	for r in grid.get_children():
 		r.get_child(1).custom_minimum_size.x = Style.px(290, 380)
 	main._button(col, "Crea la stanza", _create)
@@ -359,6 +360,9 @@ static func _rules_text(r: Dictionary) -> String:
 		t += ", vantaggio x2"
 	if not r.open_slot_hits:
 		t += ", slot scoperti senza effetto"
+	var pace: String = r.get("pace", "normale")
+	if pace != "normale" and P.PACES.has(pace):
+		t = ("Senza limiti di tempo" if pace == "libero" else P.PACES[pace][0] + " a turno") + ", " + t
 	return t
 
 

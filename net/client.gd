@@ -10,6 +10,7 @@ signal failed(text)           # rifiuto o collegamento impossibile
 signal seeking(secs)          # Scalata: in coda
 signal preparing              # Scalata: e' cambiata la fase di ban o del mazzo (vedi "prep")
 signal refused(text)          # Scalata: mazzo non valido
+signal timed(msg)            # il tempo esatto della propria domanda
 signal talk                   # nuovo messaggio nella chat
 signal line(text)             # stato della linea, vuoto quando e' tutto a posto
 
@@ -26,6 +27,7 @@ var hello := {}               # primo messaggio da mandare appena collegati
 var token := ""
 var last_seq := 0
 var last_answer := {}
+var thinking := 0             # numero della domanda sullo schermo, 0 se nessuna
 var chat: Array = []          # messaggi con l'avversario: [mio?, testo]
 var talked: Array = []        # quando sono partiti gli ultimi
 var again := false            # rivincita chiesta e non ancora iniziata
@@ -99,6 +101,7 @@ func _reset() -> void:
 	hello = {}
 	last_seq = 0
 	last_answer = {}
+	thinking = 0
 	again = false
 	knocks = []
 	chat = []
@@ -108,10 +111,22 @@ func _reset() -> void:
 
 ## "over": nella Scalata e' finito il tempo del turno intero, la partita e' persa.
 func answer(n: int, what: Variant, late := false, over := false) -> void:
+	thinking = 0
 	last_answer = {"t": "answer", "n": n, "what": what, "late": late, "got": last_seq}
 	if over:
 		last_answer.over = true
 	_send(last_answer)
+
+
+## La domanda e' sullo schermo: il server comincia a contare da qui.
+func seen(n: int) -> void:
+	thinking = n
+	_send({"t": "seen", "n": n})
+
+
+## Il gioco era fermo: chiede al server i tempi di adesso.
+func ask_time() -> void:
+	_send({"t": "clock"})
 
 
 func admit(n: int, yes: bool) -> void:
@@ -244,6 +259,9 @@ func _receive(msg: Dictionary) -> void:
 			if not last_answer.is_empty():
 				last_answer.got = last_seq
 				_send(last_answer)
+			if thinking > 0:
+				_send({"t": "seen", "n": thinking})
+			_send({"t": "clock"})
 			if again:
 				_send({"t": "rematch"})
 		"peer":
@@ -260,6 +278,9 @@ func _receive(msg: Dictionary) -> void:
 			again = false
 			prep = {}
 			started.emit(msg)
+		"time":
+			timed.emit(msg)
 		"ev", "ask", "clock":   # anche l'orologio dell'avversario aspetta il suo turno, dopo le animazioni
+			msg.at = Time.get_ticks_msec()
 			queue.append(msg)
 			got.emit()

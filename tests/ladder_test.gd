@@ -219,6 +219,11 @@ func _initialize() -> void:
 							continue
 						if m.t == "ask":
 							seen.left = m.get("left", -1.0)
+							await create_timer(0.7).timeout   # animazioni: non contano
+							x.net.seen(m.n)   # la domanda compare, poi la scheda viene nascosta e non arriva piu' nulla
+							seen.at = Time.get_ticks_msec()
+			var gone_after := (Time.get_ticks_msec() - int(seen.get("at", 0))) / 1000.0
+			ok(gone_after > 3.5 and gone_after < 5.0, "scheda nascosta: si perde in tempo, dopo %s secondi" % gone_after)
 			ok(seen.left == 3.0 and "tavolino" in a.net.gone.get("text", "") and "tavolino" in b.net.gone.get("text", "") and a.net.gone.win != b.net.gone.win, "tempo del turno in una stanza libera: %s %s %s" % [seen.left, a.net.gone, b.net.gone])
 			var me := {}
 			for i in 20:   # il risultato arriva agli account un attimo dopo

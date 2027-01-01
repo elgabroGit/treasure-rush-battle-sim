@@ -75,7 +75,7 @@ func _initialize() -> void:
 	var invite := bot(tag + "Luca")
 	var p1 := bot(tag + "Sara")
 	var p2 := bot(tag + "Nico")
-	enter(open, {"t": "create", "vis": "open", "rules": {"goal": 5, "tokens": 20, "escalate": 5}})
+	enter(open, {"t": "create", "vis": "open", "rules": {"goal": 5, "tokens": 20, "escalate": 5, "pace": "libero"}})
 	enter(invite, {"t": "create", "vis": "invite"})
 	enter(p1, {"t": "create", "vis": "open"})
 	await until(func(): return p1.has_meta("code"))
@@ -96,6 +96,7 @@ func _initialize() -> void:
 				return w
 		return {}
 	ok(await until(func(): return not row.call("Marta").is_empty() and not row.call("Luca").is_empty() and not row.call("Sara").is_empty()), "elenco incompleto")
+	ok(row.call("Marta").info.text.begins_with("Senza limiti di tempo") and not "tempo" in row.call("Luca").info.text, "tempo nell'elenco: " + row.call("Marta").info.text)
 	await shot("elenco")
 	ok(row.call("Marta").button.visible and not row.call("Luca").button.visible and not row.call("Sara").button.visible, "pulsanti sbagliati")
 	# Rifiutato
@@ -107,6 +108,11 @@ func _initialize() -> void:
 	await shot("rifiuto")
 	# Crea, riceve due richieste, ne rifiuta una e accetta l'altra
 	await press(s, "Crea una stanza")
+	main.opts.pace = 4
+	s.show_page("create")
+	var picks: Array = s.pages.create.find_children("*", "OptionButton", true, false)
+	picks[-1].select(4)
+	ok(picks[-1].text == "Lampo: 30 secondi" and root.get_visible_rect().encloses(picks[-1].get_global_rect()), "scelta del tempo")
 	await shot("crea")
 	await press(s, "Crea la stanza")
 	ok(await until(func(): return s.page == "room"), "stanza non creata: %s" % s.status.text)
@@ -128,8 +134,10 @@ func _initialize() -> void:
 	await press(s.asks, "Accetta")
 	ok(await until(func(): return main.screen is DuelScreen), "partita non iniziata")
 	ok(guests.filter(func(g): return g.has_meta("started")).size() == 1 and guests.filter(func(g): return g.get_meta("error", "") != "").size() == 1, "ospiti sbagliati")
+	ok(main.screen.rules.pace == "lampo" and await until(func(): return get_nodes_in_group("avviso").size() == 1, 5.0), "la partita lampo si annuncia")
 	await wait(0.5)
 	await shot("partita")
+	main.opts.pace = 0
 	# Indietro dalla stanza riporta all'elenco e la chiude
 	main.show_online()
 	s = main.screen

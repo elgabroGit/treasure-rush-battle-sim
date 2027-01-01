@@ -78,6 +78,7 @@ var warned := 0            # avvisi gia' dati in questo turno
 var net_line := Style.label("", 20, Color("ff9f6b"))
 var foe_clock := -1.0      # lo stesso per l'avversario: glielo dice il server
 var foe_left := -1.0
+var tick := 0              # online: millisecondi dell'ultimo fotogramma
 var clocks: Array = []     # le scritte sul tavolo, sotto i due ritratti: io, avversario
 
 var sky: ColorRect
@@ -335,7 +336,15 @@ func _start_online() -> void:
 	track.material.set_shader_parameter("goal", float(rules.goal))
 	net.line.connect(func(t): net_line.text = t)
 	net.got.connect(_net_wake)
+	net.timed.connect(_on_time)
 	_log("Avversario: [b]%s[/b]" % foe_name)
+	var pace: String = rules.get("pace", "normale")
+	if pace != "normale" and P.PACES.has(pace):   # chi e' entrato col codice non lo sa ancora
+		var limit: int = P.PACES[pace][1]
+		_log("Tempo per ogni turno: [b]%s[/b]" % ("senza limiti" if limit < 0 else spell(limit)))
+		var note := create_tween()   # dopo la scritta del primo turno
+		note.tween_interval(2.2)
+		note.tween_callback(func(): _warn("Partita senza limiti di tempo." if limit < 0 else "Hai %s per ogni turno.\nSe finiscono, perdi." % spell(limit)))
 	var look := P.clean_look(info.get("look"))
 	if not look.is_empty():
 		var climb: Dictionary = info.get("ladder", {})
@@ -380,7 +389,8 @@ func _net_loop() -> void:
 		prompt.text = ""
 		var m: Dictionary = net.queue.pop_front()
 		if m.t == "clock":
-			_foe_time(m.secs, m.left)
+			var old: float = (Time.get_ticks_msec() - m.at) / 1000.0 if m.get("sure", false) else 0.0   # e' rimasto in coda durante le animazioni
+			_foe_time(maxf(m.secs - old, 0.0) if m.secs >= 0.0 else -1.0, maxf(m.left - old, 0.0) if m.left >= 0.0 else -1.0)
 			continue
 		mirror.apply(m.snap)
 		if m.t == "ev":
@@ -390,6 +400,7 @@ func _net_loop() -> void:
 		clock = float(net.secs)
 		late = false
 		_turn_time(m.get("left", -1.0))
+		net.seen(m.n)
 		var what: Variant = null
 		match m.kind:
 			"voids":
@@ -409,6 +420,14 @@ func _net_loop() -> void:
 			lates = lates + 1 if late else 0
 			if lates in [1, 2] and turn_left != 0.0:
 				_warn("Tempo scaduto per questa mossa.\n%s perdi la partita a tavolino." % ("Alla terza di fila" if lates == 1 else "Se scade anche la prossima"))
+
+
+## Il server dice quanto resta davvero: vale se e' meno di quello che si vede.
+func _on_time(m: Dictionary) -> void:
+	if clock >= 0.0 and m.n == net.thinking:
+		clock = minf(clock, m.secs)
+		if turn_left >= 0.0 and m.left >= 0.0:
+			turn_left = minf(turn_left, m.left)
 
 
 ## Tempo che resta all'avversario, per la mossa e per il turno. -1: non sta scegliendo.
@@ -441,6 +460,8 @@ func _turn_time(left: float) -> void:
 func _turn_tick(dt: float) -> void:
 	turn_left = maxf(turn_left - dt, 0.0)
 	var now := 2 if turn_left <= turn_whole * 0.25 else (1 if turn_left <= turn_whole * 0.5 else 0)
+	if turn_whole < 60.0:   # partita lampo: l'avviso coprirebbe il tavolo, basta l'orologio che diventa rosso
+		now = 0
 	if now > warned and turn_left > 0.0:
 		warned = now
 		_warn("Ti restano %s per finire il turno.\nPoi perdi la partita a tavolino." % spell(ceili(turn_left)), now == 2)
@@ -485,6 +506,14 @@ func _warn(text: String, hard := false) -> void:
 
 func _process(dt: float) -> void:
 	motes.visible = Settings.on("particelle")   # si puo' spegnere a duello in corso
+	if net != null:
+		# Tempo vero, non quello dei fotogrammi: cambiando scheda il browser ferma il gioco, e anche l'orologio resterebbe fermo.
+		var now := Time.get_ticks_msec()
+		if tick > 0:
+			dt = (now - tick) / 1000.0
+		tick = now
+		if dt > 2.0:
+			net.ask_time()
 	if foe_clock >= 0.0:
 		foe_clock = maxf(foe_clock - dt, 0.0)
 		foe_left = maxf(foe_left - dt, 0.0) if foe_left >= 0.0 else -1.0

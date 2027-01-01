@@ -14,6 +14,7 @@ const MAX_ROOMS := 100
 const MAX_WATCHERS := 100      # chi guarda l'elenco non toglie il posto a chi gioca
 const MAX_KNOCKS := 5          # richieste in attesa per stanza
 const KNOCK_MS := 60_000      # tempo per rispondere a una richiesta
+const ENDLESS_MS := 86_400_000   # stanze senza limiti di tempo: un giorno per mossa
 const MAX_STRIKES := 3        # mosse scadute di fila prima di perdere
 const NEAR := 200             # Scalata: differenza massima di punti tra due giocatori
 const AGAIN_MS := 600_000     # Scalata: per questo tempo non si ritrova lo stesso avversario
@@ -104,6 +105,9 @@ class Player:
 	var turn := -1            # Scalata: turno a cui si riferisce "used"...
 	var used := 0             # ...e quanto tempo ci ha gia' messo
 	var asked_at := 0
+	var seen := false         # il suo gioco ha detto "la domanda e' sullo schermo": da li' il tempo e' esatto
+	var start_at := 0         # da quando conta il tempo di questa domanda
+	var eased := 0            # tempo di animazioni gia' perdonato in questo turno, al massimo room.slack_ms
 	var lost_at := 0          # quando e' caduta la linea, 0 se connesso
 	var strikes := 0
 	var again := false
@@ -129,12 +133,15 @@ class Player:
 		asked += 1
 		pending = kind
 		asked_at = Time.get_ticks_msec()
+		start_at = asked_at
+		seen = false
 		deadline = asked_at + room.think_ms
 		var msg := {"t": "ask", "n": asked, "kind": kind, "snap": view.snapshot(), "info": info}
+		if turn != room.duel.turn:
+			turn = room.duel.turn
+			used = 0
+			eased = 0
 		if room.turn_ms > 0:
-			if turn != room.duel.turn:
-				turn = room.duel.turn
-				used = 0
 			msg.left = clampi(room.turn_ms + room.slack_ms - used, 0, room.turn_ms) / 1000.0
 		post(msg)
 		show_clock()
@@ -144,20 +151,39 @@ class Player:
 	func show_clock() -> void:
 		var msg := {"t": "clock", "secs": -1.0, "left": -1.0}   # fermo
 		if pending != "":
-			var now := Time.get_ticks_msec()
-			msg.secs = clampi(deadline - now, 0, room.think_ms - room.slack_ms) / 1000.0
-			if room.turn_ms > 0:
-				msg.left = clampi(room.turn_ms + room.slack_ms - used - (now - asked_at), 0, room.turn_ms) / 1000.0
+			msg = time_left("clock")
 		for x in room.players:
 			if x != self:
 				x.raw(msg)
 
+	## "sure": il tempo e' esatto, non c'e' dentro il margine per le animazioni.
+	func time_left(t: String) -> Dictionary:
+		var now := Time.get_ticks_msec()
+		var spare: int = room.tight_ms if seen else room.slack_ms
+		var msg := {"t": t, "n": asked, "sure": seen, "secs": clampi(deadline - spare - now, 0, room.move_ms) / 1000.0, "left": -1.0}
+		if room.turn_ms > 0:
+			msg.left = clampi(room.turn_ms + (0 if seen else room.slack_ms) - used - (now - start_at), 0, room.turn_ms) / 1000.0
+		return msg
+
+	## La domanda e' comparsa sul suo schermo: da adesso il tempo scorre, anche se poi il suo gioco si ferma
+	## (nel browser succede cambiando scheda). Le versioni vecchie non lo dicono: per loro resta il margine.
+	func started() -> void:
+		if seen or pending == "":
+			return
+		var free: int = mini(Time.get_ticks_msec() - asked_at, maxi(0, room.slack_ms - eased))
+		eased += free
+		start_at = asked_at + free
+		deadline = start_at + room.move_ms + room.tight_ms
+		seen = true
+		raw(time_left("time"))
+		show_clock()
+
 	## Ha finito il tempo del turno. Conta anche quello passato senza linea, altrimenti basterebbe staccarla.
 	func slow(now: int) -> bool:
-		return room.turn_ms > 0 and pending != "" and used + now - asked_at > room.turn_ms + room.slack_ms
+		return room.turn_ms > 0 and pending != "" and used + now - start_at > room.turn_ms + (room.tight_ms if seen else room.slack_ms)
 
 	func reply(what: Variant) -> void:
-		used += Time.get_ticks_msec() - asked_at
+		used += Time.get_ticks_msec() - start_at
 		pending = ""
 		show_clock()
 		answered.emit(what)
@@ -222,8 +248,10 @@ class Room:
 	var playing := false
 	var closed := false
 	var think_ms := 0
+	var move_ms := 0          # tempo per una mossa, senza il margine
 	var turn_ms := 0          # 0: nessun limite per il turno intero
 	var slack_ms := 0
+	var tight_ms := 0         # margine per la sola linea, quando si sa da che momento contare
 	var edit_ms := 0
 	var touched := Time.get_ticks_msec()
 	var began := 0
@@ -482,6 +510,16 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 					_leave(pl, "L'avversario non risponde più.")
 				else:
 					pl.reply(msg.get("what"))
+		"seen":
+			if pl != null and pl.room.playing and msg.get("n") is int and msg.n == pl.asked:
+				pl.started()
+		"clock":   # era fermo (scheda nascosta, telefono in tasca): vuole i tempi di adesso
+			if pl != null and pl.room.playing:
+				if pl.pending != "":
+					pl.raw(pl.time_left("time"))
+				for x in pl.room.players:
+					if x != pl:
+						x.show_clock()
 		"chat":
 			var text := P.clean_chat(msg.get("text"))
 			if pl == null or text == "" or pl.room.players.size() < 2:
@@ -553,8 +591,12 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 		# Chi ha una versione senza elenco non sa rispondere alle richieste: stanza nascosta.
 		room.vis = msg.vis if msg.get("vis") is String and msg.vis in P.VISIBILITY else "hidden"
 		room.rules = P.clean_rules(msg.get("rules"))
-		room.think_ms = move_ms + slack_ms
-		room.slack_ms = slack_ms
+		var pace: int = P.PACES[room.rules.pace][1]
+		# Con pochi secondi a turno le animazioni pesano di piu': il margine raddoppia. Il conto vero lo tiene il gioco.
+		room.slack_ms = slack_ms * (2 if pace > 0 else 1)
+		room.tight_ms = mini(3000, slack_ms)
+		room.move_ms = ENDLESS_MS if pace < 0 else move_ms
+		room.think_ms = room.move_ms + room.slack_ms
 		while room.code == "" or rooms.has(room.code):
 			room.code = "%s-%d" % [WORDS.pick_random(), randi_range(10, 99)]
 		rooms[room.code] = room
@@ -587,12 +629,13 @@ func _seat(c: Conn, room: Room, who: String, deck: Array, user: int, chat: bool,
 	tokens[pl.token] = pl
 	room.players.append(pl)
 	room.touched = Time.get_ticks_msec()
-	pl.raw({"t": "room", "code": room.code, "token": pl.token, "secs": move_ms / 1000})
+	pl.raw({"t": "room", "code": room.code, "token": pl.token, "secs": room.move_ms / 1000})
 	if room.players.size() == 2:
 		for k in room.knocks.duplicate():
 			_unknock(k, "La stanza ha appena iniziato con un altro giocatore.")
 		print("Partita iniziata, stanze aperte: %d" % rooms.size())
-		room.turn_ms = free_ms
+		var pace: int = P.PACES[room.rules.pace][1]
+		room.turn_ms = free_ms if pace == 0 else maxi(0, pace * 1000)
 		room.start()
 
 
@@ -804,6 +847,8 @@ func _open_ladder(two: Array) -> void:
 	room.ladder = true
 	room.report = _report
 	room.rules = {"goal": 5, "escalate": 10, "tokens": 10, "advantage": "costo", "open_slot_hits": true}
+	room.move_ms = move_ms
+	room.tight_ms = mini(3000, slack_ms)
 	room.think_ms = move_ms + slack_ms
 	room.turn_ms = _time(two[0].climb, "turn_min", turn_ms, 60_000)
 	room.slack_ms = slack_ms

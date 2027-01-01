@@ -45,6 +45,7 @@ GIOCARE ONLINE
 
 Hai 90 secondi per ogni mossa: dopo tre mosse scadute di fila perdi.
 Hai anche 5 minuti in tutto per ogni turno: il gioco ti avvisa, poi perdi.
+Chi crea una stanza puo' scegliere altri tempi: da 30 secondi a turno a nessun limite.
 Se cade la linea il gioco prova a rientrare da solo per circa due minuti.
 Se chiudi il gioco o premi "Abbandona" vince l'altro.
 Se dice che hai una versione diversa, aggiorna il gioco dal menu.

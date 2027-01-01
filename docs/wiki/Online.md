@@ -61,6 +61,7 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 | `seeking` | Scalata: sto cercando un avversario |
 | `ban`, `bans` | Scalata: scegli il ban; ecco i ban e il mazzo da ritoccare |
 | `clock` | Quanto tempo resta all'avversario: `secs` per la mossa, `left` per il turno, -1 quando non sta scegliendo |
+| `time` | Il proprio tempo esatto, dopo `seen` (domanda comparsa) o `clock` (il gioco era fermo) |
 | `peer` | L'avversario ha perso o ripreso la linea |
 | `resumed`, `gone`, `error` | Rientrato, partita chiusa, rifiuto |
 

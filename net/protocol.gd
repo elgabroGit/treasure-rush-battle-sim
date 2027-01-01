@@ -48,10 +48,16 @@ static func deck_error(deck: Variant) -> String:
 
 
 ## Accetta solo i valori previsti dal menu.
+## Tempo di un turno nelle stanze online, scelto da chi crea la stanza: [nome, secondi].
+## 0 = quello deciso dall'amministratore, -1 = nessun limite.
+const PACES := {"normale": ["Normale", 0], "libero": ["Senza limiti", -1], "breve": ["Breve: 2 minuti", 120],
+	"veloce": ["Veloce: 1 minuto", 60], "lampo": ["Lampo: 30 secondi", 30]}
+
+
 static func clean_rules(r: Variant) -> Dictionary:
 	var src: Dictionary = r if r is Dictionary else {}
-	var out := {"goal": 3, "escalate": 10, "tokens": 10, "advantage": "costo", "open_slot_hits": true}
-	for pair in [["goal", GOALS], ["escalate", ESCALATE], ["tokens", TOKENS], ["advantage", ["costo", "doppio"]], ["open_slot_hits", [true, false]]]:
+	var out := {"goal": 3, "escalate": 10, "tokens": 10, "advantage": "costo", "open_slot_hits": true, "pace": "normale"}
+	for pair in [["goal", GOALS], ["escalate", ESCALATE], ["tokens", TOKENS], ["advantage", ["costo", "doppio"]], ["open_slot_hits", [true, false]], ["pace", PACES.keys()]]:
 		var v: Variant = src.get(pair[0])
 		if typeof(v) == typeof(pair[1][0]) and v in pair[1]:
 			out[pair[0]] = v
