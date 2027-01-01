@@ -7,6 +7,7 @@ const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const P := preload("res://net/protocol.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const Climber := preload("res://ui/admin_climber.gd")
 const SHOW := ["Registrati", "Ospiti (IP)", "Parole vietate"]
 
 var panel                      # ui/admin.gd
@@ -21,6 +22,7 @@ var log_: VBoxContainer
 var head: Label
 var more_btn: Button
 var delete_btn: Button
+var edit_btn: Button            # apre ui/admin_climber.gd
 var veil_btn: Button           # copre le parole vietate che ha scritto
 var rude_in: Array = []        # dove le ha scritte, chi si sta guardando
 var words: Array = []          # parole vietate nei nomi e nella chat
@@ -58,6 +60,8 @@ func setup(p) -> void:
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.clip_text = true
 	line.add_child(head)
+	edit_btn = Style.glow(p._button(line, "Modifica", _edit), Style.ADD)
+	edit_btn.hide()
 	delete_btn = Style.glow(p._button(line, "Elimina account", _delete), Style.DANGER)
 	delete_btn.hide()
 	veil_btn = p._button(line, "Copri le parole", _veil)
@@ -88,6 +92,21 @@ func _ask(what: String, d := {}) -> Dictionary:
 			panel.state.token = ""
 		panel._tell(r.error)
 	return r
+
+
+## Rank, Token, carte e premi del giocatore scelto.
+func _edit() -> void:
+	var c := Climber.new()
+	panel.add_child(c)
+	c.setup(self, int(who.user))
+
+
+## La scheda ha salvato: si aggiorna il rank nell'elenco.
+func changed(id: int, points: int) -> void:
+	for u in data.users:
+		if int(u.id) == id:
+			u.points = points
+	_fill()
 
 
 func _delete() -> void:
@@ -198,6 +217,7 @@ func _fill() -> void:
 func _choose(w: Dictionary, title: String) -> void:
 	who = w
 	delete_btn.visible = w.has("user")
+	edit_btn.visible = w.has("user")
 	veil_btn.visible = w.has("user") and rude_in.any(func(x): return x != "nome utente")   # quello serve per entrare
 	head.text = title
 	games = []

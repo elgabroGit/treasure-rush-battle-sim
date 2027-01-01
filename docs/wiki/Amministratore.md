@@ -38,6 +38,7 @@ Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **
 
 Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Serve la password della VPS.
 
+- **Modifica** apre la scheda del giocatore ([ui/admin_climber.gd](../../ui/admin_climber.gd)): rank, punti, record, Token, Frammenti, vinte e perse, premi e copie di ogni carta. Serve per le prove, anche online. Se non ha mai giocato la Scalata la si può far iniziare da lì. Si manda solo ciò che cambia, e il server tiene le ultime 20 versioni: "Annulla l'ultima modifica" torna indietro di una, compresi i duelli giocati dopo. Una carta tolta esce anche dai mazzi.
 - **Elimina account**, in rosso, toglie per sempre un giocatore con mazzi, Storia e Scalata. Chiede conferma e non si annulla. Le sue partite restano nello storico degli avversari, senza nome; quelle tra due account eliminati non si mostrano.
 - "DA CONTROLLARE" segna chi ha scritto una parola vietata e dice dove: nomi, descrizione, città, carta preferita, mazzi. Agli altri giocatori quei testi arrivano già con gli asterischi. **Copri le parole** li cambia per sempre; il nome utente no, perché serve per entrare.
 

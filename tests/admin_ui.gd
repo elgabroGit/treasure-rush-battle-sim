@@ -321,6 +321,34 @@ func _run() -> void:
 	ok(await until(func(): return pe.games.size() == 1), "le partite di uno solo")
 	ok(pe.games.size() == 1 and pe.games[0].b == "Il Corsaro", "quella giusta")
 	await shot("giocatore")
+	await press("Modifica")
+	var cl = a.get_child(-1)
+	ok(await until(func(): return cl.state.get("started") == false), "scheda di chi non ha iniziato la Scalata")
+	await press("Mazzo Rosso")
+	ok(await until(func(): return cl.state.get("started") == true) and cl.numbers.tokens == 10 and not cl.dirty(), "Scalata iniziata dal pannello")
+	cl.rank.item_selected.emit(7)
+	cl.fields.tokens.text = "5"
+	cl.fields.tokens.text_changed.emit("5")
+	ok(cl.numbers.tokens == 10 and await shows("da 10 a 9999"), "Token fuori misura rifiutati")
+	cl.fields.tokens.text = "77"
+	cl.fields.tokens.text_changed.emit("77")
+	cl.steppers["01_WHITE"].step(1)
+	cl.prizes.dark = true
+	ok(cl.changes() == {"set": {"points": 700, "tokens": 77}, "pool": {"01_WHITE": 1}, "awards": {"dark": true}}, "si manda solo cio' che cambia: %s" % cl.changes())
+	await create_timer(0.3).timeout
+	await shot("scheda")
+	inside("scheda")
+	await press("Salva")
+	for b in cl.find_children("*", "Button", true, false):   # la conferma e' l'ultima finestra aperta
+		if b.text == "Salva" and b.is_visible_in_tree() and b.get_parent().get_child_count() == 2:
+			b.pressed.emit()
+	ok(await until(func(): return int(cl.state.points) == 700 and int(cl.state.pool.get("01_WHITE", 0)) == 1), "salvato sul server")
+	ok(pe.people.get_child(-1).text.contains("Oro II"), "il rank nell'elenco si aggiorna")
+	await press("Annulla l'ultima modifica")
+	await press("Torna indietro")
+	ok(await until(func(): return int(cl.state.points) == 0 and not cl.state.pool.has("01_WHITE")), "annullato")
+	await press("Chiudi")
+	await process_frame
 	pe.show_only = 2
 	pe._fill()
 	await pe._word("add", "mario*")

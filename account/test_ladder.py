@@ -66,6 +66,19 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     share = {x: sum(ladder.rarity(k) == x for k in many) / 200 for x in ladder.RARITIES}; ok('07_BLUE' not in many and abs(share['Rara'] - 8.5) < 1 and abs(share['Comune'] - 60) < 2, f'probabilita\' delle bustine {share}')
     ok(adm('save', admin=A, rules={'cards': {'01_WHITE': {'limit': 1}}})[1]['rules']['cards'] == {'01_WHITE': {'limit': 1}} and lad()[1]['limits'] == {} and '01_WHITE' in lad()[1]['bannable'], "Olam'Akhel si puo' riammettere"); adm('undo', admin=A)
     adm('undo', admin=A); ok(lad()[1]['numbers']['pack'] == 6 and adm('undo', admin=A)[0] == 400, 'si torna ai valori di prima')
+    # Un giocatore modificato dall'amministratore
+    cl = lambda what='', **d: go('/api/admin_climber' + ('_' + what if what else ''), **({'admin': A, 'user': 1} | d))
+    put(1, points=50, best=70, tokens=12, pool='{"01_BLUE":3,"02_BLUE":3}', decks='{"A":["01_BLUE","01_BLUE"]}', chosen='A')
+    ok(all(cl(w, admin=M)[0] == 403 for w in ('', 'save', 'undo', 'start')), 'i giocatori li cambia solo l\'amministratore')
+    was = cl()[1]; ok(was['started'] and was['points'] == 50 and was['undo'] == 0 and cl('undo')[0] == 400, 'scheda del giocatore')
+    ok(all(cl('save', **x)[0] == 400 for x in ({'set': {'points': -1}}, {'set': {'tokens': 9}}, {'set': {'x': 1}}, {'set': {'points': True}}, {'set': {'points': 1.5}}, {'set': 3}, {'pool': {'99_X': 1}}, {'pool': {'01_BLUE': 100}}, {'pool': {'00_VOID': 1}}, {'awards': {'x': True}}, {'awards': {'dark': 1}}, {'user': 99}, {'user': 'x'})) and cl()[1] == was, 'modifiche non valide: non cambia niente')
+    r = cl('save', set={'points': 1210, 'tokens': 40.0, 'shards': 9}, pool={'01_BLUE': 0, '05_RED': 2}, awards={'dark': True})[1]
+    ok((r['points'], r['best'], r['tokens'], r['shards'], r['pool']) == (1210, 1210, 40, 9, {'02_BLUE': 3, '05_RED': 2}) and 'dark' in r['awards'] and '01_BLUE' not in r['decks']['A'] and len(r['decks']['A']) == 2, 'rank, Token, carte e premi cambiati, mazzi in regola')
+    ok(lad()[1]['points'] == 1210 and go('/api/me', token=M)[1]['me']['awards'].keys() == {'dark'}, 'il giocatore li vede')
+    cl('save', set={'points': 0, 'best': 0}, awards={'dark': False}); ok(cl()[1]['best'] == 0 and cl()[1]['awards'] == {}, 'si puo\' anche togliere')
+    cl('undo'); r = cl('undo')[1]; ok({k: v for k, v in r.items()} == was, 'annullando due volte torna com\'era')
+    ok(cl(user=2)[1]['started'] is False and cl('save', user=2, set={'points': 5})[0] == 400 and cl('start', user=2, starter='GREEN')[1]['tokens'] == 10, 'chi non ha iniziato si puo\' far partire')
+    with app.db() as c: c.execute('delete from ladder where user=2')
     # Risultati
     lad('start', tok=L, starter='RED'); put(1, points=50, tokens=10)
     end = lambda game, a, b, pa=50, pb=0: inn('end', game=game, players=[dict(user=1, result=a, foe='Luigi', foe_points=pb, bot=False), dict(user=2, result=b, foe='Mario', foe_points=pa, bot=False)])

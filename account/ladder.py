@@ -30,6 +30,9 @@ NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more':
     'pack': (1, 100, 6), 'shop_many': (1, 12, 6)}
 for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
     NUMBERS |= {'odds ' + r: (0, 1000, odds), 'price ' + r: (1, 200, price), 'shard ' + r: (0, 2000, shard), 'craft ' + r: (1, 5000, craft)}
+# Cio' che l'amministratore puo' cambiare a un giocatore: minimo e massimo
+PLAYER = {'points': (0, 100000), 'best': (0, 100000), 'tokens': (BASE, 9999), 'shards': (0, 999999), 'won': (0, 99999), 'lost': (0, 99999), 'drawn': (0, 99999)}
+SAVES = 20                       # modifiche annullabili per ogni giocatore
 # Per ogni carta: si trova nelle bustine, puo' stare nel negozio, si puo' bannare prima di un duello, copie permesse (0 = bannata)
 BANNED = {'01_WHITE'}            # bannate se l'amministratore non dice altro: Olam'Akhel
 def most_copies(k): return 1 if CARDS[k]['colore'] in ('WHITE', 'BLACK') else 3
@@ -44,6 +47,7 @@ create table if not exists ladder_log(id integer primary key, user integer not n
   points integer not null, tokens integer not null, unique(user, game));
 create table if not exists ladder_notes(user integer not null references users on delete cascade, deck text not null, data text not null,
   seen integer not null default 0, primary key(user, deck));
+create table if not exists ladder_saves(id integer primary key autoincrement, user integer not null references users on delete cascade, at integer not null, data text not null);
 create table if not exists ladder_rules(id integer primary key autoincrement, at integer not null, data text not null);
 create index if not exists l0 on ladder(points); create index if not exists l1 on ladder_log(user, id);
 """
@@ -57,6 +61,7 @@ class Ladder:
     """Si unisce ad App di account/server.py, che mette a disposizione db, user e admin."""
     Bad = ValueError             # la sostituisce account/server.py con la sua
     dice = random.SystemRandom()
+    PRIZES = ('story', 'dark')    # i premi di AWARDS in account/server.py
 
     # ---- regole di adesso
     def ladder_rules(self, c):
@@ -104,6 +109,61 @@ class Ladder:
         self.admin(d)
         if not c.execute('delete from ladder_rules where id=(select max(id) from ladder_rules)').rowcount: raise self.Bad('Non c\'è niente da annullare: valgono già i valori originali.')
         return self.ladder_admin_view(c)
+
+    # ---- un giocatore, dal pannello amministratore
+    def climber_view(self, c, uid):
+        u = c.execute('select username, awards from users where id=?', (uid,)).fetchone()
+        if not u: raise self.Bad('Giocatore non trovato.')
+        last = c.execute('select at from ladder_saves where user=? order by id desc limit 1', (uid,)).fetchone()
+        out = {'user': uid, 'username': u['username'], 'awards': json.loads(u['awards']), 'undo': last['at'] if last else 0, 'limits': {k: list(v) for k, v in PLAYER.items()}}
+        if not c.execute('select 1 from ladder where user=?', (uid,)).fetchone(): return out | {'started': False}
+        r = self.climber(c, uid); return out | {'started': True} | {k: r[k] for k in (*PLAYER, 'pool', 'decks', 'chosen')}
+
+    def climber_id(self, d):
+        self.admin(d); uid = d.get('user')
+        if isinstance(uid, bool) or not isinstance(uid, (int, float)) or uid != int(uid): raise self.Bad('Richiesta non valida.')
+        return int(uid)
+
+    def api_admin_climber(self, c, d, ip): return self.climber_view(c, self.climber_id(d))
+
+    def api_admin_climber_start(self, c, d, ip):
+        uid = self.climber_id(d); self.climber_view(c, uid); self.api_ladder_start(c, d, {'id': uid}); return self.climber_view(c, uid)
+
+    def api_admin_climber_save(self, c, d, ip):
+        """Solo cio' che cambia: "set" i numeri, "pool" le copie di ogni carta (0 = tolta), "awards" {premio: si' o no}."""
+        uid = self.climber_id(d); r = self.climber(c, uid, True); new, pool, prizes = (d.get(k, {}) for k in ('set', 'pool', 'awards'))
+        whole = lambda v, a, b: not isinstance(v, bool) and isinstance(v, (int, float)) and a <= v <= b and v == int(v)
+        if not all(isinstance(x, dict) for x in (new, pool, prizes)): raise self.Bad('Valori non validi.')
+        for k, v in new.items():
+            if k not in PLAYER or not whole(v, *PLAYER[k]): raise self.Bad('Valori non validi.')
+        if not all(k in CARDS and whole(v, 0, 99) for k, v in pool.items()) or not all(k in self.PRIZES and isinstance(v, bool) for k, v in prizes.items()): raise self.Bad('Valori non validi.')
+        had = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
+        c.execute('insert into ladder_saves(user,at,data) values(?,?,?)', (uid, int(time.time()), json.dumps(r | {'awards': had}, ensure_ascii=False)))
+        c.execute('delete from ladder_saves where user=? and id not in (select id from ladder_saves where user=? order by id desc limit ?)', (uid, uid, SAVES))
+        r |= {k: int(v) for k, v in new.items()}
+        for k, v in pool.items():
+            r['pool'][k] = int(v)
+            if not v: del r['pool'][k]
+        _, cards = self.ladder_now(c)
+        for name, deck in r['decks'].items():   # le carte tolte escono dai mazzi, e al loro posto ne entrano altre fra quelle rimaste
+            keep = []
+            for k in deck:
+                if keep.count(k) < r['pool'].get(k, 0): keep.append(k)
+            for gone in [k for k in set(deck) for _ in range(deck.count(k) - keep.count(k))]:
+                k = self.stand_in(gone, keep, r['pool'], cards, False)[0]
+                if k: keep.append(k)
+            r['decks'][name] = keep
+        now = {k: v for k, v in had.items() if prizes.get(k, True)} | {k: int(time.time()) for k, v in prizes.items() if v and k not in had}
+        c.execute('update users set awards=? where id=?', (json.dumps(now), uid))
+        self.climber_save(c, r); return self.climber_view(c, uid)
+
+    def api_admin_climber_undo(self, c, d, ip):
+        """Il giocatore torna com'era prima dell'ultima modifica, duelli giocati dopo compresi."""
+        uid = self.climber_id(d); self.climber(c, uid, True)
+        x = c.execute('select id, data from ladder_saves where user=? order by id desc limit 1', (uid,)).fetchone()
+        if not x: raise self.Bad('Non c\'è niente da annullare per questo giocatore.')
+        r = json.loads(x['data']); c.execute('update users set awards=? where id=?', (json.dumps(r['awards']), uid))
+        self.climber_save(c, r); c.execute('delete from ladder_saves where id=?', (x['id'],)); return self.climber_view(c, uid)
 
     # ---- il giocatore
     def climber(self, c, uid, write=False):
