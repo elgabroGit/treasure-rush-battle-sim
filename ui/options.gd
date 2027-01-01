@@ -16,6 +16,8 @@ var songs_btn := Button.new()
 var songs: Control = null      # pagina delle canzoni, se aperta
 var rules_btn := Button.new()
 var rules: Control = null      # pagina delle regole, se aperta
+var credits_btn := Button.new()
+var credits: Control = null    # pagina dei crediti, se aperta
 
 
 ## three: la vista 3D e' accesa? on_three: cosa fare quando cambia.
@@ -89,6 +91,7 @@ func _build(three: bool, on_three: Callable, online: bool) -> void:
 		for e in switches:
 			switches[e].button_pressed = on)
 	_button(row, rules_btn, func(): rules = load("res://ui/rules.gd").show_in(self)).text = "Come si gioca"
+	_button(row, credits_btn, _open_credits).text = "Crediti"
 	var home := get_parent()
 	if home.has_method("show_admin"):   # dal menu, non durante un duello
 		_button(row, Button.new(), func():
@@ -196,8 +199,19 @@ func _open_songs() -> void:
 	songs.fill()
 
 
+func _open_credits() -> void:
+	credits = show_credits(self)
+
+
+static func show_credits(parent: Control) -> Control:
+	var me: Control = load("res://ui/credits.gd").new()
+	parent.add_child(me)
+	me.fill()
+	return me
+
+
 func close() -> void:
-	for page in [songs, rules]:
+	for page in [songs, rules, credits]:
 		if page != null and is_instance_valid(page) and not page.is_queued_for_deletion():
 			page.close()
 			return

@@ -13,4 +13,6 @@ La [licenza MIT](LICENSE) vale per il **codice** e per la documentazione. Il mat
 
 Per fare un gioco tuo: prendi il codice e sostituisci carte, illustrazioni, canzoni e nome.
 
-**In English:** the MIT license covers the source code, documentation and synthesized sound effects. Card art, icon, songs, card names and texts, and the "Treasure Rush" name are not covered: all rights reserved. Fonts are under the SIL Open Font License.
+Le illustrazioni sono state create con GPT (OpenAI), le canzoni con Suno, il codice con Claude (Anthropic). Regole, idee delle carte e impaginazione sono di elgabro: vedi [Chi ha fatto cosa](README.md#chi-ha-fatto-cosa).
+
+**In English:** the MIT license covers the source code, documentation and synthesized sound effects. Card art, icon, songs, card names and texts, and the "Treasure Rush" name are not covered: all rights reserved. Card art was generated with GPT (OpenAI), songs with Suno, and the code was written with Claude (Anthropic); the game design, rules, card ideas and card layout are by elgabro. Fonts are under the SIL Open Font License.

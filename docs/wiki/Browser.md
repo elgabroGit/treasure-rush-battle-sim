@@ -26,7 +26,7 @@ Il pacchetto usa la versione di Godot **senza thread**: va un po' più piano, ma
 
 Quando la scheda viene nascosta, la musica si mette in pausa.
 
-`web/privacy.html` spiega quali dati si conservano, `web/termini.html` le regole del servizio.
+`web/privacy.html` spiega quali dati si conservano, `web/termini.html` le regole del servizio, `web/crediti.html` chi ha fatto cosa e con quale IA.
 
 ## Il ponte con JavaScript
 

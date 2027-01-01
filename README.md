@@ -13,7 +13,7 @@ Contro il computer si gioca senza account. Per l'online ne serve uno gratuito, u
 
 Questo documento spiega **come è costruito**, perché possa servire da spunto per altri giochi di carte. Qui c'è la panoramica; ogni file, pattern e carta è descritto nel dettaglio nella [documentazione completa](docs/wiki/Home.md).
 
-**Indice:** [Il gioco in breve](#il-gioco-in-breve) · [Le idee principali](#le-idee-principali) · [Architettura](#architettura) · [Il motore](#il-motore) · [Gli effetti](#gli-effetti-delle-carte) · [Gli agenti e l'IA](#gli-agenti-chi-decide) · [L'interfaccia](#linterfaccia) · [L'online](#lonline) · [Gli account](#gli-account) · [Browser](#versione-browser) · [Test](#test-e-controlli) · [Ricette](#ricette) · [Usarlo per un altro gioco](#usarlo-per-un-altro-gioco) · [Avviare il progetto](#avviare-il-progetto)
+**Indice:** [Il gioco in breve](#il-gioco-in-breve) · [Le idee principali](#le-idee-principali) · [Architettura](#architettura) · [Il motore](#il-motore) · [Gli effetti](#gli-effetti-delle-carte) · [Gli agenti e l'IA](#gli-agenti-chi-decide) · [L'interfaccia](#linterfaccia) · [L'online](#lonline) · [Gli account](#gli-account) · [Browser](#versione-browser) · [Test](#test-e-controlli) · [Ricette](#ricette) · [Usarlo per un altro gioco](#usarlo-per-un-altro-gioco) · [Avviare il progetto](#avviare-il-progetto) · [Chi ha fatto cosa](#chi-ha-fatto-cosa)
 
 ---
 
@@ -508,6 +508,19 @@ godot --path . -- --server=ws://127.0.0.1:8787
 - [docs/REGOLE.md](docs/REGOLE.md): regole applicate e interpretazioni delle singole carte
 - [docs/AUDIO.md](docs/AUDIO.md): elenco dei suoni e delle canzoni
 - [docs/CONTESTO.md](docs/CONTESTO.md): decisioni prese e cose in sospeso
+
+## Chi ha fatto cosa
+
+Una parte del progetto è stata creata con l'intelligenza artificiale generativa.
+
+| Parte | Autore |
+|---|---|
+| Progetto, nato da una caccia al tesoro dal vivo | elgabro |
+| Regole, meccaniche, idee delle carte e degli effetti | elgabro |
+| Impaginazione delle carte, testi della Storia | elgabro |
+| Illustrazioni delle carte | GPT (OpenAI) |
+| Canzoni | Suno |
+| Codice, shader, effetti sonori, documentazione | Claude (Anthropic), seguendo le idee e le prove di elgabro |
 
 ## Licenza
 

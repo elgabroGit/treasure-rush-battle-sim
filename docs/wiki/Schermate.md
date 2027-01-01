@@ -69,6 +69,10 @@ La bacheca estende `deck_editor.gd`, come fa `story_deck.gd`: ne riusa elenco, r
 
 `options.gd` è la finestra, `settings.gd` i valori. Tutto si applica e si salva subito, senza un tasto "Conferma". In `settings.gd` sta anche la velocità dei duelli, che si cambia durante la partita e resta per le prossime. La stessa finestra si apre dal menu e a duello in corso.
 
+### `credits.gd`: i crediti
+
+Dalle Opzioni e dai collegamenti in basso a destra nel menu (`_build_links` di `ui/main.gd`), accanto a termini e dati: chi ha fatto cosa, compreso ciò che è stato creato con l'IA. Gli stessi contenuti sono in `web/crediti.html`, nel README e in `LICENZA-MATERIALI.md`: vanno aggiornati insieme.
+
 ### `rules.gd`: come si gioca
 
 Le regole in breve e una carta spiegata. I testi sono nell'elenco `TEXT`, in cima al file. Si apre dal menu e dalle Opzioni, quindi anche durante un duello.

@@ -77,6 +77,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `options.gd` | Finestra delle Opzioni | [Schermate](Schermate.md) |
 | `tutorial.gd` | Partita guidata con i fumetti | [Schermate](Schermate.md) |
 | `rules.gd` | Pagina "Come si gioca" | [Schermate](Schermate.md) |
+| `credits.gd` | Pagina "Crediti", dal menu e dalle Opzioni | [Schermate](Schermate.md) |
 | `settings.gd` | Volumi, effetti grafici e "Clicca e conferma" | [Shader](Shader.md) |
 | `audio.gd` | Suoni e dissolvenze | [Audio](Audio.md) |
 | `playlist.gd` | Quali canzoni e quando | [Audio](Audio.md) |
@@ -118,6 +119,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `index.html` | Pagina che ospita il gioco |
 | `privacy.html` | Quali dati si conservano |
 | `termini.html` | Termini di servizio |
+| `crediti.html` | Chi ha fatto cosa, e con quale IA |
 
 ## `shaders/`
 

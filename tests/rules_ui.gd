@@ -84,6 +84,22 @@ func _run() -> void:
 	await process_frame
 	ok(page(main) == null and main.screen != null, "Indietro chiude la pagina")
 
+	var links: Array = main.find_children("*", "LinkButton", true, false)
+	ok(links.size() == 3 and links.all(func(l): return all.encloses(l.get_global_rect()) and not main.screen.find_children("*", "Button", true, false).any(func(x): return x.is_visible_in_tree() and x.get_global_rect().intersects(l.get_global_rect()))), "tre collegamenti nel menu, dentro lo schermo e liberi")
+	var went := []
+	var Screen2 = load("res://ui/account.gd")
+	var usual: Callable = Screen2.launch
+	Screen2.launch = func(url): went.append(url.get_file())
+	for l in links:
+		await click(l)
+	Screen2.launch = usual
+	ok(went == ["termini.html", "privacy.html"], "aprono le pagine del sito: %s" % [went])
+	var made: Array = main.get_children().filter(func(c): return c.get_script() == load("res://ui/credits.gd"))
+	ok(made.size() == 1, "crediti dal menu")
+	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	ok(made[0].is_queued_for_deletion() and main.screen != null, "Indietro chiude i crediti")
+	await process_frame
+
 	main.start_duel()
 	await create_timer(0.4).timeout
 	if load("res://ui/style.gd").touch():  # sul telefono sta nel menu del duello
@@ -100,6 +116,11 @@ func _run() -> void:
 	ok(page(o) != null, "si apre anche durante il duello")
 	await click(button(page(o), "Indietro"))
 	ok(page(o) == null and not o.is_queued_for_deletion(), "si torna alle Opzioni")
+	await click(o.credits_btn)
+	ok(o.credits != null and all.encloses(o.credits.get_child(0).get_global_rect()), "crediti aperti, dentro lo schermo: %s" % o.credits.get_child(0).get_global_rect())
+	await shot("crediti")
+	await click(button(o.credits, "Indietro"))
+	ok((not is_instance_valid(o.credits) or o.credits.is_queued_for_deletion()) and not o.is_queued_for_deletion(), "dai crediti si torna alle Opzioni")
 	o.close()
 	ok(o.is_queued_for_deletion() and main.screen.get_script() == load("res://ui/duel_screen.gd"), "e poi al duello")
 	print("regole: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)

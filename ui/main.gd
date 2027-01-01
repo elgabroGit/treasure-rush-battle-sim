@@ -249,6 +249,32 @@ func _build_news(root: Control) -> void:
 	_show_news()
 
 
+## In basso a destra nel menu: termini, dati e crediti, come i collegamenti di una pagina web.
+func _build_links(root: Control) -> void:
+	if account.acting():   # li' c'e' gia' il pulsante per tornare amministratore
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(Style.px(28, 50)))
+	for m in [["Termini di servizio", func(): AccountScreen.launch.call(Account.SITE + "termini.html")],
+			["I tuoi dati", func(): AccountScreen.launch.call(Account.SITE + "privacy.html")],
+			["Crediti e uso dell'IA", func(): Options.show_credits(self)]]:
+		var l := LinkButton.new()
+		l.text = m[0]
+		l.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+		l.focus_mode = Control.FOCUS_NONE
+		l.custom_minimum_size.y = Style.px(30, 74)
+		l.add_theme_font_size_override("font_size", int(Style.px(18, 28)))
+		l.add_theme_color_override("font_color", Color("8fc7ff", 0.8))
+		l.add_theme_color_override("font_hover_color", Color.WHITE)
+		l.pressed.connect(func():
+			Audio.play("ui_click")
+			m[1].call())
+		row.add_child(l)
+	root.add_child(row)
+	row.size = row.get_combined_minimum_size()
+	row.position = Vector2(Style.px(1790, 1860) - row.size.x, 1076 - row.size.y)
+
+
 ## Tasto Indietro di Android.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST or screen == null:
@@ -366,6 +392,7 @@ func show_menu() -> void:
 	if Style.touch():
 		_touch_menu(root)
 		_build_news(root)
+		_build_links(root)
 		return
 	var panel := VBoxContainer.new()
 	panel.position = Vector2(1070, 205)
@@ -383,6 +410,7 @@ func show_menu() -> void:
 			b.add_theme_font_size_override("font_size", 24)
 			_invite(b)
 	_build_news(root)
+	_build_links(root)
 
 
 ## Cosa si gioca: i pulsanti grandi, in ordine.
