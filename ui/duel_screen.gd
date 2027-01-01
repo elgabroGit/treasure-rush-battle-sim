@@ -71,7 +71,7 @@ var flip := false          # sul server siamo il giocatore 1: sinistra e destra 
 var clock := -1.0          # secondi rimasti per la mossa, -1 fermo
 var late := false
 var lates := 0             # mosse scadute di fila: alla terza il server chiude la partita
-var turn_left := -1.0      # Scalata: secondi rimasti per il turno intero, -1 senza limite
+var turn_left := -1.0      # online: secondi rimasti per il turno intero, -1 senza limite
 var turn_whole := 0.0      # quanti erano all'inizio
 var turn_seen := -1        # a quale turno si riferiscono
 var warned := 0            # avvisi gia' dati in questo turno
@@ -129,6 +129,7 @@ var modal_acts: Array = []  # cosa fa ogni opzione della finestra aperta: serve 
 var swap_done := -1         # scambio mostrato in anteprima, indice in swap_pairs
 var hide_foe_tokens := false
 var speed := 1.0
+var resume := 0.0          # durante un attacco forte, che va sempre a x1: la velocita' a cui tornare
 var shown_marker := 0.0
 
 # Vista 3D
@@ -808,14 +809,18 @@ func _give_up() -> void:
 
 
 func _toggle_speed() -> void:
-	Settings.set_speed(1.0 if speed >= 4.0 else speed * 2.0)
+	var now := resume if resume > 0.0 else speed
+	Settings.set_speed(1.0 if now >= 4.0 else now * 2.0)
 	_set_speed(Settings.speed)
 
 
 func _set_speed(value: float) -> void:
+	speed_btn.text = "Velocità x%d" % int(value)
+	if resume > 0.0:
+		resume = value
+		return
 	speed = value
 	fx.speed = speed
-	speed_btn.text = "Velocità x%d" % int(speed)
 
 
 func _wait(t: float) -> void:
@@ -1437,6 +1442,7 @@ func _clash(e: Dictionary) -> void:
 
 
 ## Colpo su uno slot vuoto: l'effetto cresce col Valore (fino a 10, 11-20, 21-98, 99 e oltre).
+## I due piu' forti vanno sempre a x1, per goderseli anche quando il duello e' veloce.
 func _open_hit(card) -> void:
 	_refresh()
 	if not views.has(card):
@@ -1444,6 +1450,10 @@ func _open_hit(card) -> void:
 	var v: CardView = views[card]
 	var dir := Vector2.UP if duel.side_of(card) == 0 else Vector2.DOWN
 	var power: int = duel.value(card)
+	if power >= 21:
+		resume = speed
+		speed = 1.0
+		fx.speed = 1.0
 	if power >= 99:
 		await _cosmic_hit(v, dir, _tint(card))
 	elif power >= 21:
@@ -1452,6 +1462,10 @@ func _open_hit(card) -> void:
 		await _medium_hit(v, dir, _tint(card))
 	else:
 		await _small_hit(v, dir, _tint(card))
+	if resume > 0.0:
+		speed = resume
+		fx.speed = speed
+		resume = 0.0
 	v.z_index = 0
 
 
@@ -1518,41 +1532,40 @@ func _big_hit(v: CardView, dir: Vector2, c: Color) -> void:
 
 
 func _cosmic_hit(v: CardView, dir: Vector2, c: Color) -> void:
-	var pace := minf(speed, 2.0)  # anche a x4 si deve poter vedere
 	var from := _at(v.center() + dir * 90.0)
 	var to := _at(v.center() + dir * 360.0)
-	var total := 5.0 / pace
+	var total := 5.0 / speed
 	v.z_index = 61
 	v.outline(Color.WHITE, 6)
 	Audio.duck(total)
 	Audio.play("attack_cosmic_charge", "attack_charge", 0.0)
 	fx.cosmic(to, total)
-	fx.gather(_c(v), Style.VOID, 240, 520.0, 2.0 / pace)
-	v.charge(1.3, 2.0 / pace)
+	fx.gather(_c(v), Style.VOID, 240, 520.0, 2.0 / speed)
+	v.charge(1.3, 2.0 / speed)
 	for i in 8:  # il tavolo trema sempre di piu'
 		fx.shake = 2.0 + i * 1.7
-		await _wait(0.25 * speed / pace)
-	v.flash(Color.WHITE, 0.7 / pace)
-	v.lunge(dir, 90.0, pace)
-	await _wait(0.22 * speed / pace)
-	fx.beam(from, to, 520.0, Style.VOID, 1.1 / pace, 1.0)
-	fx.beam(from, to, 240.0, c, 1.0 / pace, 1.0)
+		await _wait(0.25)
+	v.flash(Color.WHITE, 0.7 / speed)
+	v.lunge(dir, 90.0, speed)
+	await _wait(0.22)
+	fx.beam(from, to, 520.0, Style.VOID, 1.1 / speed, 1.0)
+	fx.beam(from, to, 240.0, c, 1.0 / speed, 1.0)
 	fx.shake = 20.0
-	await _wait(0.5 * speed / pace)
+	await _wait(0.5)
 	# Collasso e supernova: istante 0.55 dello shader.
 	Audio.play("attack_cosmic", "attack_big", 0.0)
 	fx.shake = 46.0
 	for spark in [[GOLD, 1500.0], [Style.CYAN, 1200.0], [Style.PINK, 900.0], [Color.WHITE, 600.0]]:
 		fx.burst(to, spark[0], 170, spark[1])
-	await _wait(0.45 * speed / pace)
+	await _wait(0.45)
 	for i in 6:
 		var at := Vector2(randf_range(420, 1500), randf_range(90, 650))
 		var tint: Color = [GOLD, Style.CYAN, Style.PINK, Style.VOID].pick_random()
 		fx.impact(at, tint, randf_range(420, 800))
 		fx.burst(at, tint, 60, 520.0)
 		fx.shake = maxf(fx.shake, 16.0)
-		await _wait(0.16 * speed / pace)
-	await _wait(0.8 * speed / pace)
+		await _wait(0.16)
+	await _wait(0.8)
 
 
 ## Lo sfondo racconta la partita: da -1 (stai per perdere: rosso e buio) a 1 (stai per vincere: oro e luce).

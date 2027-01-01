@@ -71,7 +71,7 @@ I codici sono una parola e un numero, come `LUPO-42`: facili da dettare. L'elenc
 
 ## Il tempo
 
-90 secondi per mossa, più 30 di margine per le animazioni. Scaduto il tempo vale "nessuna risposta"; alla terza volta di fila si perde. Nella Scalata c'è anche un [limite per il turno intero](Scalata.md#il-tempo-di-un-turno).
+90 secondi per mossa, più 30 di margine per le animazioni. Scaduto il tempo vale "nessuna risposta"; alla terza volta di fila si perde. C'è anche un [limite per il turno intero](Scalata.md#il-tempo-di-un-turno), di solito 5 minuti, con un valore per la Scalata e uno per le stanze libere.
 
 ## Cosa non lascia passare
 

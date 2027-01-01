@@ -28,7 +28,7 @@ def division(points): return min(4, points // (STEP * 3))
 # Valori modificabili dal pannello amministratore: nome, minimo, massimo, normale
 NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more': (0, 20, 3), 'win_tokens': (0, 50, 4), 'lose_tokens': (0, 50, 2),
     'pack': (1, 100, 6), 'shop_many': (1, 12, 6),
-    'turn_min': (1, 30, 5), 'ban_secs': (10, 300, 30), 'edit_secs': (20, 600, 120)}   # tempi dei duelli: li applica net/server.gd
+    'turn_min': (1, 30, 5), 'free_min': (1, 30, 5), 'ban_secs': (10, 300, 30), 'edit_secs': (20, 600, 120)}   # tempi dei duelli (free_min: stanze online libere): li applica net/server.gd
 for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
     NUMBERS |= {'odds ' + r: (0, 1000, odds), 'price ' + r: (1, 200, price), 'shard ' + r: (0, 2000, shard), 'craft ' + r: (1, 5000, craft)}
 # Cio' che l'amministratore puo' cambiare a un giocatore: minimo e massimo

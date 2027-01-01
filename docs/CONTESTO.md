@@ -10,7 +10,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Editor dei mazzi: al centro le carte del mazzo, elenco completo e lista dei mazzi in due pannelli a scomparsa, un clic sceglie e due aggiungono, carta in grande tenendo premuto. I mazzi di base non si modificano, quelli del giocatore stanno in `user://mazzi.json`. Codici da copiare e importare, statistiche. Massimo 3 copie per carta, **1 per le Bianche**.
 - **Tutte le carte** (dalla 2.7): bacheca dal menu con ricerca, colori e carta in grande, solo da guardare. `ui/gallery.gd`.
 - Carte giocabili con clic o trascinamento, anche per il riordino del Delfino.
-- Attacchi su slot vuoto che crescono col Valore: fino a 10, 11-20, 21-98, 99 o più (effetto cosmico).
+- Attacchi su slot vuoto che crescono col Valore: fino a 10, 11-20, 21-98, 99 o più (effetto cosmico). Da 21 in su vanno sempre a x1, anche nei duelli veloci (dalla 3.2.1, scelta dell'utente).
 - **Canzoni dell'utente** (65, fatte con Suno, in `assets/audio/songs/`): menu, editor, battaglia, quasi vittoria, quasi sconfitta, fine partita, 9 per la Storia, 16 per la Storia Segreta e, dalla 2.31, 22 per la Scalata (due versioni per ogni momento). Dalle Opzioni si ascoltano e si spengono una per una. Elenco e regole in `ui/playlist.gd`. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
 - **Vista 3D** del tavolo, con un pulsante durante il duello (anche online). La scelta viene ricordata.
 - **Menu** (dalla 2.24): tre pulsanti grandi, Storia, Duello Libero e Gioca online, e sotto il resto. Dalla 2.25 il quarto è la Scalata.
@@ -45,7 +45,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Pannello amministratore** (dalla 2.6): prova di ogni sfida della Storia, valori di avversari, bustine e singole carte per ogni fase; dalla 2.29 anche tutti i testi e la carta di ogni sfida ("Testuale"). Dal sito (`/admin/`) e dalle Opzioni. La password del gioco installato vale solo su quel dispositivo; pubblicare per tutti chiede quella scelta sulla VPS con `sudo treasure-admin`. `docs/wiki/Amministratore.md`.
 - **Giocatori** nel pannello amministratore (dalla 2.26): utenti registrati, ospiti riconosciuti dall'IP e storico di tutte le partite. Dalla 2.30 "Modifica" cambia rank, Token, carte e premi di un giocatore, per le prove, e si può annullare. Dalla 3.2.0 "Vedi profilo" mostra tutto, anche le parti nascoste, e "Impersona" fa entrare nel gioco al posto del giocatore per 2 ore al massimo, senza poter toccare password ed email. Dalla scheda si azzerano Scalata e premi di uno solo, per le prove. Gli IP si cancellano dopo 90 giorni (scelta nostra, per la privacy).
 - **Copie del database** (dalla 3.2.0): una ogni volta che si entra nel pannello con la password del server, non a ogni operazione; ne restano 5 (scelta dell'utente). Si rimettono con `sudo treasure-copie` sulla VPS.
-- **Tempo nella Scalata** (dalla 3.2.0): 5 minuti in tutto per un turno, poi si perde a tavolino, con un avviso a metà e a un quarto (scelte dell'utente). Resta il limite di 90 secondi per ogni scelta. Dopo i ban 2 minuti per il mazzo, prima era 1. Si regolano dal pannello.
+- **Tempo di un turno** (Scalata dalla 3.2.0, stanze online dalla 3.2.1, con due valori separati): 5 minuti in tutto per un turno, poi si perde a tavolino, con un avviso a metà e a un quarto (scelte dell'utente). Resta il limite di 90 secondi per ogni scelta. Dopo i ban 2 minuti per il mazzo, prima era 1. Si regolano dal pannello.
 - **Caratteri** (dalla 3.2.0): i testi sono importati come MSDF, perché in una finestra diversa da 1920x1080 le lettere perdevano l'ultima riga di pixel. Il carattere dei titoli no: con quel metodo si sgrana. Si cambia nei file `.import` di `assets/fonts/`.
 - **Officina** (dalla 3.2.0): i Frammenti entrano in un portale quando si sbriciola e ne escono quando si crea (scelta dell'utente).
 - **Patte**: solo al turno 60 con il segnalino al centro. Si mostrano solo a chi ne ha avuta una.
@@ -54,7 +54,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni. Dalla 2.29 senza il rimando al video (scelta dell'utente).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.2.0), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.2.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).

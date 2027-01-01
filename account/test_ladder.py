@@ -67,6 +67,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     many = [app.draw({f'odds {x}': ladder.NUMBERS[f'odds {x}'][2] for x in ladder.RARITIES}, {k: ladder.normal_card(k) | ({'limit': 0} if k == '07_BLUE' else {}) for k in ladder.CARDS}) for _ in range(20000)]
     share = {x: sum(ladder.rarity(k) == x for k in many) / 200 for x in ladder.RARITIES}; ok('07_BLUE' not in many and abs(share['Rara'] - 8.5) < 1 and abs(share['Comune'] - 60) < 2, f'probabilita\' delle bustine {share}')
     ok(adm('save', admin=A, rules={'cards': {'01_WHITE': {'limit': 1}}})[1]['rules']['cards'] == {'01_WHITE': {'limit': 1}} and lad()[1]['limits'] == {} and '01_WHITE' in lad()[1]['bannable'], "Olam'Akhel si puo' riammettere"); adm('undo', admin=A)
+    tick = lambda: go('/internal/ticket', key='k', ticket=go('/api/ticket', token=M)[1]['ticket'])[1]['free_min']
+    was = tick(); adm('save', admin=A, rules={'numbers': {'free_min': 9}}); now = tick(); adm('undo', admin=A); ok((was, now, tick()) == (5, 9, 5), 'minuti per un turno nelle stanze libere')
     adm('undo', admin=A); ok(lad()[1]['numbers']['pack'] == 6 and adm('undo', admin=A)[0] == 400, 'si torna ai valori di prima')
     # Un giocatore modificato dall'amministratore
     cl = lambda what='', **d: go('/api/admin_climber' + ('_' + what if what else ''), **({'admin': A, 'user': 1} | d))

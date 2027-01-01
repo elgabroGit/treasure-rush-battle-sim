@@ -28,6 +28,7 @@ var seek_ms := 15_000         # Scalata: quanto si aspetta un giocatore vero pri
 var ban_ms := 30_000          # Scalata: tempo per scegliere la carta da bannare...
 var edit_ms := 120_000        # ...e per ritoccare il mazzo
 var turn_ms := 300_000        # Scalata: tempo di un giocatore per un turno intero, poi perde a tavolino
+var free_ms := 300_000        # ...e nelle stanze libere
 var fixed: Array = []         # tempi scelti all'avvio (prove): quelli del pannello amministratore non li cambiano
 
 var tcp := TCPServer.new()
@@ -138,7 +139,7 @@ class Player:
 		post(msg)
 		return await answered
 
-	## Scalata: ha finito il tempo del turno. Conta anche quello passato senza linea, altrimenti basterebbe staccarla.
+	## Ha finito il tempo del turno. Conta anche quello passato senza linea, altrimenti basterebbe staccarla.
 	func slow(now: int) -> bool:
 		return room.turn_ms > 0 and pending != "" and used + now - asked_at > room.turn_ms + room.slack_ms
 
@@ -290,7 +291,8 @@ func _ready() -> void:
 					fixed.append_array(["ban_secs", "edit_secs"])
 				"turn":
 					turn_ms = int(kv[1]) * 1000
-					fixed.append("turn_min")
+					free_ms = turn_ms
+					fixed.append_array(["turn_min", "free_min"])
 	Engine.max_fps = 30
 	var err := tcp.listen(port, bind)
 	if err != OK:
@@ -535,6 +537,7 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 		room.vis = msg.vis if msg.get("vis") is String and msg.vis in P.VISIBILITY else "hidden"
 		room.rules = P.clean_rules(msg.get("rules"))
 		room.think_ms = move_ms + slack_ms
+		room.slack_ms = slack_ms
 		while room.code == "" or rooms.has(room.code):
 			room.code = "%s-%d" % [WORDS.pick_random(), randi_range(10, 99)]
 		rooms[room.code] = room
@@ -572,6 +575,7 @@ func _seat(c: Conn, room: Room, who: String, deck: Array, user: int, chat: bool,
 		for k in room.knocks.duplicate():
 			_unknock(k, "La stanza ha appena iniziato con un altro giocatore.")
 		print("Partita iniziata, stanze aperte: %d" % rooms.size())
+		room.turn_ms = free_ms
 		room.start()
 
 
@@ -616,6 +620,8 @@ func _known(c: Conn, msg: Dictionary) -> bool:
 	msg.user = int(r.id)
 	msg.name = r.name
 	msg.look = P.clean_look(r)
+	if r.has("free_min") and not "free_min" in fixed:   # lo sceglie l'amministratore: vale dalla prossima partita
+		free_ms = int(r.free_min) * 60_000
 	return true
 
 

@@ -116,7 +116,7 @@ I due tempi si cambiano dal pannello amministratore (`ban_secs`, `edit_secs`). S
 
 ## Il tempo di un turno
 
-Nei duelli online ogni scelta ha 90 secondi, ma un turno ne ha molte. Per questo nella Scalata c'è anche un limite per il turno intero: 5 minuti, da cambiare nel pannello (`turn_min`).
+Nei duelli online ogni scelta ha 90 secondi, ma un turno ne ha molte. Per questo c'è anche un limite per il turno intero: 5 minuti, da cambiare nel pannello (`turn_min`). Le stanze online libere ne hanno uno loro (`free_min`), che il server di gioco riceve insieme al biglietto di chi entra.
 
 - L'orologio scorre solo quando tocca a te, e riparte a ogni turno.
 - A metà e a un quarto del tempo compare un avviso (`_turn_tick` in `ui/duel_screen.gd`). A zero si perde a tavolino.

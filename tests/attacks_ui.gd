@@ -1,6 +1,7 @@
 ## Mostra i quattro livelli d'attacco su slot vuoto e ne salva i fotogrammi.
 ## godot --path . --audio-driver Dummy --script res://tests/attacks_ui.gd -- <cartella output>
 extends SceneTree
+# Senza cartella non fotografa. A x4 i due attacchi piu' forti devono durare come a x1, e poi la velocita' torna quella di prima.
 
 const Card := preload("res://core/card.gd")
 const DB := preload("res://core/card_db.gd")
@@ -9,7 +10,9 @@ const CASES := [["13_BLUE", 0, [0.5]], ["30_BLUE", 0, [0.72, 0.85]], ["32_RED", 
 	["01_WHITE", 0, [0.9, 1.9, 2.5, 2.95, 3.4, 4.0]]]
 
 func _initialize() -> void:
-	var out: String = OS.get_cmdline_user_args()[0]
+	var args := OS.get_cmdline_user_args()
+	var out: String = args[0] if not args.is_empty() else ""
+	var bad := 0
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1920, 1080)
 	load("res://ui/main.gd").profile = "user://online_test_nessuno.cfg"  # non le impostazioni vere
@@ -31,7 +34,7 @@ func _initialize() -> void:
 		await create_timer(0.8).timeout
 		var t0 := Time.get_ticks_msec()
 		s._open_hit(c)
-		for at in CASES[k][2]:
+		for at in CASES[k][2] if out != "" else []:
 			while Time.get_ticks_msec() - t0 < at * 1000.0:
 				await process_frame
 			await RenderingServer.frame_post_draw
@@ -42,5 +45,28 @@ func _initialize() -> void:
 		s.duel.sides[c.owner].slots[1] = null
 		s._refresh()
 		await create_timer(0.9).timeout
-	print("OK")
-	quit()
+	for k in CASES.size():
+		var c := Card.new(CASES[k][0], DB.cards()[CASES[k][0]], CASES[k][1])
+		c.face_up = true
+		s.duel.sides[c.owner].slots[1] = c
+		s._set_speed(4.0)
+		s._refresh()
+		await create_timer(0.5).timeout
+		var strong: bool = s.duel.value(c) >= 21
+		var t0 := Time.get_ticks_msec()
+		if strong:   # il pulsante premuto durante l'attacco: da x4 si passa a x1, poi a x2
+			create_timer(0.3).timeout.connect(func():
+				s._toggle_speed()
+				s._toggle_speed())
+		await s._open_hit(c)
+		var took := (Time.get_ticks_msec() - t0) / 1000.0
+		var back := 2.0 if strong else 4.0
+		if (took < 1.9) == strong or s.speed != back or s.fx.speed != back or s.speed_btn.text != "Velocità x%d" % int(back):
+			bad += 1
+			print("FALLITO: a x4 Valore %d dura %.1f s, poi x%s" % [s.duel.value(c), took, s.speed])
+		else:
+			print("a x4 Valore %d: %.1f s" % [s.duel.value(c), took])
+		s.duel.sides[c.owner].slots[1] = null
+		s._refresh()
+	print("errori: %d" % bad)
+	quit(1 if bad else 0)

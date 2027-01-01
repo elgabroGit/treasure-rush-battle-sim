@@ -9,7 +9,7 @@ const Inspector := preload("res://ui/inspector.gd")
 const Forge := preload("res://ui/ladder_forge.gd")
 const NAMES := {"win_points": "Punti per una vittoria", "lose_points": "Punti persi a Bronzo", "lose_more": "Punti persi in più a ogni divisione",
 	"win_tokens": "Token per una vittoria", "lose_tokens": "Token persi con una sconfitta", "pack": "Costo di una bustina", "shop_many": "Carte nel negozio ogni giorno",
-	"turn_min": "Tempo per un turno, in minuti (poi si perde)", "ban_secs": "Tempo per bannare, in secondi", "edit_secs": "Tempo per il mazzo dopo i ban, in secondi"}
+	"turn_min": "Scalata: minuti per un turno (poi si perde)", "free_min": "Stanze online: minuti per un turno", "ban_secs": "Tempo per bannare, in secondi", "edit_secs": "Tempo per il mazzo dopo i ban, in secondi"}
 const GROUPS := [["odds ", "Bustine: peso di ogni rarità"], ["price ", "Negozio: prezzo in Token"], ["shard ", "Officina: Frammenti sbriciolando"], ["craft ", "Officina: Frammenti per creare"]]
 const SHOW := ["Tutte le carte", "Ban list permanente", "In meno copie", "Nella lista della Ban Phase", "Nel negozio", "Nelle bustine", "Modificate"]
 const RED := Color("ff7b6b")

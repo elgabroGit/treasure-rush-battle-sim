@@ -495,7 +495,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         u = c.execute('select id, username, name, avatar, awards, badge from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
         if not u: raise Bad('Accesso non valido: entra di nuovo nel tuo account.')
         have = list(json.loads(u['awards']))
-        return dict(u) | {'name': words.veil(u['name'], self.rx(c)), 'awards': have} | self.badge(u['badge'], have, self.ladder_points(c, u['id']))
+        return dict(u) | {'name': words.veil(u['name'], self.rx(c)), 'awards': have} | self.badge(u['badge'], have, self.ladder_points(c, u['id'])) | {'free_min': self.ladder_now(c)[0]['free_min']}
 
     def internal_match(self, c, d):
         ids = [d['p0'], d['p1']]

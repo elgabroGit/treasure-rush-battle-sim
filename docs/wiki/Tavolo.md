@@ -85,7 +85,7 @@ Si può partire dalla carta o dallo slot. Finché non si conferma il motore **no
 | Evento | Funzione | Particolarità |
 |---|---|---|
 | `clash` | `_clash` | Rincorsa, impatto a metà strada, forza secondo la differenza di Valore |
-| `open_hit` | `_open_hit` | Quattro livelli: fino a 10, 11-20, 21-98, 99 e oltre |
+| `open_hit` | `_open_hit` | Quattro livelli: fino a 10, 11-20, 21-98, 99 e oltre. Gli ultimi due vanno sempre a x1 (`resume` ricorda la velocità scelta) |
 | `marker` | `_marker` | Muove la sfera e cambia l'umore dello sfondo |
 | `end` | `_finish` | Scritta, raggi, musica, rivincita |
 

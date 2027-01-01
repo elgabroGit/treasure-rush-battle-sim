@@ -28,7 +28,7 @@ flowchart TB
 | `hover_ui.gd` | Due partite col mouse che passa di continuo sulle carte |
 | `drag_ui.gd` | Trascinamenti, e gli stessi col tocco |
 | `dolphin_ui.gd` | Riordino delle carte, scelta dello slot sul tavolo, elenco degli scarti |
-| `attacks_ui.gd` | Fotografa i quattro livelli di attacco |
+| `attacks_ui.gd` | Fotografa i quattro livelli di attacco e controlla che i più forti vadano a x1 anche nei duelli veloci |
 | `deck_ui.gd` | Editor dei mazzi e codici |
 | `free_ui.gd` | Menu e Duello Libero: modalità veloci, salvate e ricordate |
 | `ladder_ui.gd` | Scalata: tutte le schermate, ban, duello con un bot, risultato |

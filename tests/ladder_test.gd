@@ -194,5 +194,25 @@ func _initialize() -> void:
 				await until(func(): return false, 0.5)
 				s = await a.acc.ask("ladder")
 				ok(s.log[0].result == -1 and s.log.size() == (5 if honest else 4), "persa a tavolino")
+			# Stanza libera: stesso limite. a non risponde, oppure b se tocca prima a lui
+			b.net.url = a.net.url
+			a.net.gone = {}
+			b.net.gone = {}
+			var deck2: Array = DB.builtin_decks().values()[0]
+			var code := {"is": ""}
+			a.net.room_ready.connect(func(c): code.is = c)
+			a.net.enter({"t": "create", "deck": deck2, "vis": "hidden", "ticket": (await a.acc.ask("ticket")).get("ticket")})
+			await until(func(): return code.is != "")
+			b.net.enter({"t": "join", "code": code.is, "deck": deck2, "ticket": (await b.acc.ask("ticket")).get("ticket")})
+			var seen := {"left": -1.0}
+			var t2 := Time.get_ticks_msec()
+			while (a.net.gone.is_empty() or b.net.gone.is_empty()) and Time.get_ticks_msec() - t2 < 12000:
+				await process_frame
+				for x in [a, b]:
+					while not x.net.queue.is_empty():
+						var m: Dictionary = x.net.queue.pop_front()
+						if m.t == "ask":
+							seen.left = m.get("left", -1.0)
+			ok(seen.left == 3.0 and "tavolino" in a.net.gone.get("text", "") and "tavolino" in b.net.gone.get("text", "") and a.net.gone.win != b.net.gone.win, "tempo del turno in una stanza libera: %s %s %s" % [seen.left, a.net.gone, b.net.gone])
 	print("scalata: %d controlli, %d errori" % [checks, fails])
 	quit(1 if fails else 0)
