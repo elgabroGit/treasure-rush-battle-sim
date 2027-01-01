@@ -83,7 +83,9 @@ func fill() -> void:
 		_button(row, Button.new(), func():
 			close()
 			home.start_tutorial()).text = "Gioca il tutorial"
-	_button(row, Button.new(), close).text = "Indietro"
+	var back := _button(row, Button.new(), close)
+	back.text = "Indietro"
+	Style.back_glow(back)
 	col.add_child(row)
 
 

@@ -61,7 +61,7 @@ func _initialize() -> void:
 	for t in ["Gioca il tutorial", "Come si gioca", "Opzioni", "Esci"]:
 		var b := button(main, t)
 		ok(b != null and all.encloses(b.get_global_rect()) and b.size.x >= b.get_minimum_size().x, "nel menu: " + t)
-	ok(button(main, "Gioca il tutorial").has_node("Invito"), "pulsante illuminato se non l'hai mai fatto")
+	ok(button(main, "Gioca il tutorial").has_node("Luce"), "pulsante illuminato se non l'hai mai fatto")
 	await shot("menu")
 	# La proposta del primo avvio
 	main.offer_tutorial()
@@ -146,7 +146,7 @@ func _initialize() -> void:
 	await click(button(s.modal, "Menu").get_global_rect().get_center())
 	await create_timer(0.3).timeout
 	ok(main.screen != s and button(main, "Gioca il tutorial") != null, "ritorno al menu")
-	ok(not button(main, "Gioca il tutorial").has_node("Invito"), "tutorial fatto: pulsante normale")
+	ok(not button(main, "Gioca il tutorial").has_node("Luce"), "tutorial fatto: pulsante normale")
 	var again := ConfigFile.new()
 	again.load(Main.profile)
 	ok(again.get_value("tutorial", "fatto", false) == true, "resta ricordato al prossimo avvio")

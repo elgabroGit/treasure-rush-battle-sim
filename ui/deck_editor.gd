@@ -215,6 +215,7 @@ func show_menu(on: bool) -> void:
 func show_list(on: bool) -> void:
 	adding = on
 	add_btn.text = "Chiudi elenco" if on else "Aggiungi carte"
+	add_btn.get_node("Luce").visible = not on
 	_mark(add_btn, on)
 	if on and menu_open:   # serve spazio
 		show_menu(false)
@@ -375,7 +376,7 @@ func _drawer() -> void:
 	add_child(drawer)
 	var col := _column(drawer)
 	var h := Style.px(44, 80)
-	_button(col, "Nuovo mazzo", func(): await _new()).custom_minimum_size.y = h
+	Style.glow(_button(col, "Nuovo mazzo", func(): await _new())).custom_minimum_size.y = h
 	_button(col, "Importa", func(): await _import()).custom_minimum_size.y = h
 	deck_list.add_theme_constant_override("separation", 6)
 	_scroll(col, deck_list)
@@ -393,7 +394,7 @@ func _bar() -> void:
 	state.clip_text = true
 	state.mouse_filter = Control.MOUSE_FILTER_STOP   # per leggere tutto il testo se e' tagliato
 	bar.add_child(state)
-	add_btn = _button(bar, "Aggiungi carte", func(): show_list(not adding))
+	add_btn = Style.glow(_button(bar, "Aggiungi carte", func(): show_list(not adding)), Style.ADD)
 	add_btn.custom_minimum_size.x = Style.px(180, 260)
 	save_btn = _button(bar, "Salva", func(): await _save_pressed())
 	save_btn.custom_minimum_size.x = Style.px(110, 130)
@@ -447,7 +448,7 @@ func _more() -> void:
 		btn.custom_minimum_size.y = h
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if b[0] == "Elimina":
-			delete_btn = btn
+			delete_btn = Style.glow(btn, Style.DANGER)
 
 
 func _button(to: Control, text: String, action: Callable) -> Button:
@@ -457,7 +458,7 @@ func _button(to: Control, text: String, action: Callable) -> Button:
 		Audio.play("ui_click")
 		action.call())
 	to.add_child(b)
-	return b
+	return Style.back_glow(b)
 
 
 func _column(panel: Control) -> VBoxContainer:

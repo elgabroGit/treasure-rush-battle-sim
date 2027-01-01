@@ -344,7 +344,7 @@ func _button(t: String, r: Rect2, action: Callable, golden := false) -> Button:
 		Audio.play("ui_click")
 		action.call())
 	page.add_child(b)
-	return b
+	return b if golden else Style.back_glow(b)
 
 
 func _card(id: String, width: float) -> CardView:

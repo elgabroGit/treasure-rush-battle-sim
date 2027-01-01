@@ -51,7 +51,9 @@ func fill() -> void:
 			for song in Playlist.GROUPS[g][2]:
 				_song(side, song)
 	var row := HBoxContainer.new()
-	_button(row, Button.new(), close).text = "Indietro"
+	var back := _button(row, Button.new(), close)
+	back.text = "Indietro"
+	Style.back_glow(back)
 	col.add_child(row)
 	Audio.me.preview_changed.connect(_names)
 	_names()

@@ -385,18 +385,7 @@ func _more() -> Array:
 func _invite(b: Button) -> void:
 	if b.text != "Gioca il tutorial" or learned:
 		return
-	var glow := Style.shader_rect("beckon", Rect2())
-	var m := 26.0   # come "margin" nello shader
-	glow.name = "Invito"
-	b.add_child(glow)
-	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in [SIDE_LEFT, SIDE_TOP]:
-		glow.set_offset(side, -m)
-	for side in [SIDE_RIGHT, SIDE_BOTTOM]:
-		glow.set_offset(side, m)
-	glow.resized.connect(func(): glow.material.set_shader_parameter("box", glow.size))
-	glow.material.set_shader_parameter("box", glow.size)
-	b.add_theme_color_override("font_color", Color("ffe9b0"))
+	Style.glow(b)
 
 
 ## I pulsanti piu' importanti del menu.
@@ -783,7 +772,12 @@ func deck_names() -> Array:
 
 
 func _deck_option(col: Control, text: String, key: String) -> void:
-	_labelled(col, text, _deck_choice(key))
+	var box := _deck_choice(key)
+	_labelled(col, text, box)
+	if key == "mine":   # si deve capire subito che e' il mazzo con cui giochi
+		box.get_parent().get_child(0).add_theme_color_override("font_color", Style.GOLD)
+		box.add_theme_stylebox_override("normal", Style.box(Color(0.25, 0.18, 0.08, 0.95), Style.GOLD, 2, 10))
+		Style.glow(box)
 
 
 ## La tendina di un mazzo: prima "I tuoi mazzi", con la linguetta TUO, poi quelli di base.
@@ -851,4 +845,4 @@ func _button(col: Control, text: String, action: Callable) -> Button:
 		Audio.play("ui_click")
 		action.call())
 	col.add_child(b)
-	return b
+	return Style.back_glow(b)

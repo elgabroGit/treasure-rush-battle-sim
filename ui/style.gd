@@ -130,6 +130,37 @@ static func shader_rect(name: String, r: Rect2) -> ColorRect:
 	return c
 
 
+## Una luce che gira sul bordo di un pulsante (shaders/beckon.gdshader). "strength" sotto 1: piu' discreta.
+## Sparisce da sola quando il pulsante e' spento.
+const DANGER := Color("ff4a3d")
+const ADD := Color("4be38a")
+const BACK := Color("8fc7ff")
+const BACK_TEXTS := ["Torna al menu", "Menu", "Indietro"]
+
+static func glow(b: Button, tint := GOLD, strength := 1.0) -> Button:
+	var g := shader_rect("beckon", Rect2())
+	var m := 26.0   # come "margin" nello shader
+	g.name = "Luce"
+	g.material.set_shader_parameter("tint", tint)
+	g.material.set_shader_parameter("strength", strength)
+	b.add_child(g)
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in [SIDE_LEFT, SIDE_TOP]:
+		g.set_offset(side, -m)
+	for side in [SIDE_RIGHT, SIDE_BOTTOM]:
+		g.set_offset(side, m)
+	g.resized.connect(func(): g.material.set_shader_parameter("box", g.size))
+	g.material.set_shader_parameter("box", g.size)
+	b.draw.connect(func(): g.self_modulate.a = 0.0 if b.disabled else 1.0)
+	b.add_theme_color_override("font_color", tint.lightened(0.55))
+	return b
+
+
+## I pulsanti per tornare indietro si riconoscono dal testo, uguali in ogni schermata.
+static func back_glow(b: Button) -> Button:
+	return glow(b, BACK, 0.7) if b.text in BACK_TEXTS else b
+
+
 static func label(text: String, font_size: int, color := Color.WHITE, title := false) -> Label:
 	var l := Label.new()
 	l.text = text

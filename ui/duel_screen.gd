@@ -697,6 +697,7 @@ func _button(b: Button, text: String, r: Rect2, action: Callable) -> void:
 		Audio.play("ui_click")
 		action.call())
 	add_child(b)
+	Style.back_glow(b)
 
 
 func _give_up() -> void:
