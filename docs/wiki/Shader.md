@@ -18,6 +18,7 @@ Uno shader è un piccolo programma che gira sulla scheda grafica e decide il col
 | `rays` | Raggi del finale | Tavolo |
 | `title` | Titolo in metallo dorato | Menu |
 | `star` | Premi: stella d'oro, o nera che fuma | Bacheca, online, finale |
+| `beckon` | Luce che gira sul bordo di un pulsante | "Gioca il tutorial", finché non è stato fatto |
 | `rank` | Stemma del rank: colore, ali e corona per la divisione, gemme per il gradino | Scalata, profilo, duello |
 | `portrait` | Illustrazione di una carta ritagliata tonda | Immagine del profilo |
 | `intro`, `intro_title` | Vuoto e titolo dell'avvio | Intro |

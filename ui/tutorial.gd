@@ -4,6 +4,7 @@
 extends Control
 
 signal next
+signal learned                   # lezioni finite: da qui si gioca da soli
 
 const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
@@ -254,6 +255,7 @@ func on_event(type: String, e: Dictionary) -> void:
 
 
 func _last_lesson(d) -> void:
+	learned.emit()
 	var left: int = int(d.rules.goal) - d.marker
 	await _tell("Ora sai tutto quello che serve. Ti mancano [b]%d passi[/b]: finisci tu la partita!" % left, _track)
 	var c = _mine("27_RED")

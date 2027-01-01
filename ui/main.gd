@@ -58,6 +58,7 @@ var modes: Array = []       # le modalita' salvate dal giocatore: {name, rules}
 var climb := {}             # la Scalata, come l'ha mandata il server l'ultima volta
 var climb_wait := 0         # 1: e' appena finito un duello della Scalata, si aspetta il risultato
 var expert := {}            # valori della Modalita' esperto
+var learned := false              # lezioni del tutorial finite su questo dispositivo
 var three := false          # tavolo in 3D
 var updater := Updater.new()
 var intro: Intro = null       # solo all'avvio
@@ -96,6 +97,7 @@ func _ready() -> void:
 	if cfg.load(profile) == OK:
 		nick = str(cfg.get_value("online", "nome", ""))
 		three = cfg.get_value("schermo", "3d", false) == true
+	learned = cfg.get_value("tutorial", "fatto", false) == true
 	expert = Expert.clean(cfg.get_value("esperto", "valori", {}))
 	free = FreeDuel.clean(cfg.get_value("libero", "regole", {}))
 	modes = FreeDuel.clean_modes(cfg.get_value("libero", "modalita", []))
@@ -340,6 +342,7 @@ func show_menu() -> void:
 			var b := _button(row, m[0], m[1])
 			b.custom_minimum_size.y = 64
 			b.add_theme_font_size_override("font_size", 24)
+			_invite(b)
 	_build_news(root)
 
 
@@ -378,6 +381,24 @@ func _more() -> Array:
 	return out
 
 
+## "Gioca il tutorial" resta illuminato finche' il tutorial non e' stato fatto su questo dispositivo.
+func _invite(b: Button) -> void:
+	if b.text != "Gioca il tutorial" or learned:
+		return
+	var glow := Style.shader_rect("beckon", Rect2())
+	var m := 26.0   # come "margin" nello shader
+	glow.name = "Invito"
+	b.add_child(glow)
+	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in [SIDE_LEFT, SIDE_TOP]:
+		glow.set_offset(side, -m)
+	for side in [SIDE_RIGHT, SIDE_BOTTOM]:
+		glow.set_offset(side, m)
+	glow.resized.connect(func(): glow.material.set_shader_parameter("box", glow.size))
+	glow.material.set_shader_parameter("box", glow.size)
+	b.add_theme_color_override("font_color", Color("ffe9b0"))
+
+
 ## I pulsanti piu' importanti del menu.
 func _golden(b: Button) -> Button:
 	b.add_theme_font_size_override("font_size", 60)
@@ -411,6 +432,7 @@ func _touch_menu(root: Control) -> void:
 		var b := _button(grid, m[0], m[1])
 		b.custom_minimum_size.y = 150
 		b.add_theme_font_size_override("font_size", 38)
+		_invite(b)
 
 
 ## Duello Libero: mazzi, avversario, regole e modalita' salvate.
@@ -468,6 +490,9 @@ func start_tutorial() -> void:
 	s.guide = Tutorial.new()
 	s.decks = [Tutorial.MINE, Tutorial.FOE]
 	s.rules = Tutorial.RULES
+	s.guide.learned.connect(func():
+		learned = true
+		save_setting("tutorial", "fatto", true))
 	var end := {"winner": -1}
 	s.ended.connect(func(w: int): end.winner = w)
 	s.quit_to_menu.connect(show_menu)
