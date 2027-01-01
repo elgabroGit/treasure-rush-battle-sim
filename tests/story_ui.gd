@@ -309,6 +309,8 @@ func _go() -> void:
 		ok(find("Salta le bustine") != null, "le bustine iniziali si possono saltare")
 		await open_one()
 		if i == 1:   # tenendo premuto, anche sopra una carta, va al doppio
+			while cards().size() != 5:   # la bustina si e' caricata ed e' scoppiata
+				await wait(0.05)
 			await press(cards()[2], true)
 			await wait(1.0)
 			ok(Engine.time_scale == 2.0, "tenendo premuto va al doppio")

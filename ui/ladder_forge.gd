@@ -3,7 +3,10 @@
 extends "res://ui/gallery.gd"
 
 const Fx := preload("res://ui/fx.gd")
-const TINT := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
+const Unpack := preload("res://ui/unpack.gd")
+const TINT := Unpack.BY_RARITY
+## Suoni quando la carta si rompe e quando i Frammenti arrivano nel contatore, dal piu' semplice al piu' bello.
+const SOUNDS := [["card_draw", "marker_good"], ["crumble_uncommon", "shards_uncommon"], ["crumble_rare", "shards_rare"], ["crumble_secret", "shards_secret"]]
 
 var climb := {}                # stato della Scalata: vedi clean() di ui/ladder.gd
 var ask := Callable()          # fa una richiesta al server degli account e restituisce lo stato nuovo, vuoto se e' andata male
@@ -51,8 +54,7 @@ func _name_bar() -> void:
 
 
 static func kind(id: String) -> String:
-	var r: String = DB.cards()[id].rarita
-	return "Comune" if r.begins_with("Comune") else r
+	return Unpack.kind(id)
 
 
 func most(id: String) -> int:
@@ -65,6 +67,20 @@ func spare(id: String) -> int:
 	for k in climb.decks:
 		used = maxi(used, climb.decks[k].count(id))
 	return climb.pool.get(id, 0) - used
+
+
+## I mazzi che tengono occupate tutte le copie di una carta. Vuoto se se ne puo' sbriciolare una.
+func holders(id: String) -> String:
+	var have: int = climb.pool.get(id, 0)
+	if have == 0 or spare(id) > 0:
+		return ""
+	var who: Array = climb.decks.keys().filter(func(k): return climb.decks[k].count(id) >= have)
+	return who[0] + (" +%d" % (who.size() - 1) if who.size() > 1 else "")
+
+
+func _lock(v: CardView, id: String) -> void:
+	var who := holders(id)
+	v.show_note("Non sbriciolabile:\n" + who if who != "" else "")
 
 
 func _hint() -> String:
@@ -86,6 +102,7 @@ func _count() -> void:
 	minus_btn.text = "Sbriciola\n+%d" % n["shard " + kind(picked)]
 	plus_btn.text = "Crea\n−%d" % n["craft " + kind(picked)]
 	minus_btn.disabled = busy or spare(picked) < 1
+	_lock(preview, picked)
 	plus_btn.disabled = busy or have >= most(picked) or climb.shards < n["craft " + kind(picked)]
 
 
@@ -101,6 +118,7 @@ func _refresh() -> void:
 	for id in views:
 		var have: int = climb.pool.get(id, 0)
 		views[id].show_tag("x%d" % have if have > 0 else "")
+		_lock(views[id], id)
 		views[id].set_look(0.0 if have > 0 else 0.9, 1.0 if have > 0 else 0.4)
 		_outline(id)
 	_count()
@@ -134,6 +152,18 @@ func _mid(n: Control) -> Vector2:
 	return fx.get_global_transform().affine_inverse() * n.get_global_rect().get_center()
 
 
+## Quanto e' grande lo spettacolo, da 0 a 3: conta la carta piu' rara, oppure quanti Frammenti arrivano.
+## Abbastanza per creare una Rara valgono come una Rara, e cosi' via.
+func grade(ids: Array, gain: int) -> int:
+	var out := 0
+	for id in ids:
+		out = maxi(out, TINT.keys().find(kind(id)))
+	for i in TINT.size():
+		if gain >= int(climb.numbers["craft " + TINT.keys()[i]]):
+			out = maxi(out, i)
+	return out
+
+
 ## La carta grande brucia e i suoi pezzi volano nel contatore.
 func _crumble(id: String, gain: int) -> void:
 	var c: Color = TINT[kind(id)]
@@ -143,17 +173,27 @@ func _crumble(id: String, gain: int) -> void:
 	copy.place(at, 1.0)
 	fx.add_child(copy)
 	copy.burn(c, 0.75)
-	Audio.play("card_draw")
-	fx.impact(at, c, 620.0)
 	fx.embers(at, preview.size * 0.4, c)
-	_collect(at, preview.size * 0.38, c, 12 + 8 * TINT.keys().find(kind(id)), gain)
+	_collect(at, preview.size * 0.38, c, 12 + 8 * TINT.keys().find(kind(id)), gain, grade([id], gain))
 
 
-func _collect(at: Vector2, spread: Vector2, c: Color, amount: int, gain: int) -> void:
+func _collect(at: Vector2, spread: Vector2, c: Color, amount: int, gain: int, big: int) -> void:
 	var to := _mid(state)
+	Audio.play(SOUNDS[big][0])
+	fx.impact(at, c, 620.0 + big * 180.0)
+	if big > 0:
+		fx.burst(at, c, 40 * big, 380.0 + big * 140.0)
+	if big > 1:
+		fx.shockwave(at, 0.01 + big * 0.01)
+	if big > 2:
+		fx.dim(0.5, 0.1, 0.7)
+		for k in 2:
+			fx.burst(at, [Style.GOLD, Style.CYAN][k], 90, 800.0 + k * 200.0)
 	fx.shards(at, spread, to, c, amount, func():
-		Audio.play("marker_good")
-		fx.burst(to, Style.CYAN, 40, 320.0)
+		Audio.play(SOUNDS[big][1], "", 0.0 if big > 0 else 0.05)
+		fx.burst(to, Style.CYAN if big < 2 else c, 40 + big * 30, 320.0 + big * 120.0)
+		if big > 1:
+			fx.impact(to, c, 300.0 + big * 200.0)
 		fx.popup("+%d" % gain, to + Vector2(0, 62), Style.CYAN, 40)
 		state.pivot_offset = state.size / 2.0
 		state.create_tween().tween_property(state, "scale", Vector2.ONE, 0.45).from(Vector2.ONE * 1.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
@@ -190,8 +230,7 @@ func _extras_away() -> void:
 		return
 	if await Inspector.confirm(self, "Hai %d %s in più del massimo giocabile.\nSbriciolandole ottieni %d Frammenti." % [many, "copia" if many == 1 else "copie", gain], "Sbriciola", "Annulla"):
 		if await _send("shard", {"cards": out}, "Sbriciolate %d carte: +%d Frammenti" % [many, gain]):
-			Audio.play("card_draw")
-			_collect(Vector2(1120, 620), Vector2(500, 260), Style.GOLD, mini(20 + many * 4, 70), gain)
+			_collect(Vector2(1120, 620), Vector2(500, 260), Style.GOLD, mini(20 + many * 4, 70), gain, grade(out.keys(), gain))
 
 
 func _send(what: String, data: Dictionary, good: String) -> bool:

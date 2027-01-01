@@ -13,7 +13,7 @@ const StoryDeck := preload("res://ui/story_deck.gd")
 const Fx := preload("res://ui/fx.gd")
 const Settings := preload("res://ui/settings.gd")
 const Playlist := preload("res://ui/playlist.gd")
-const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
+const Unpack := preload("res://ui/unpack.gd")
 const NIGHT := Color("a24bff")     # il viola della Storia Segreta
 const ORDER := ["BLUE", "RED", "GREEN", "WHITE", "PURPLE", "BLACK"]
 
@@ -23,7 +23,6 @@ var page: Control             # la schermata di adesso
 var fx: Fx
 var draft: Array = []         # posti scelti tra le carte delle bustine
 var passed := false          # carta nera lasciata dov'era
-var opening := false         # una bustina si sta aprendo: tenendo premuto va al doppio
 var direct := false          # si torna da un duello: si salta la scelta della campagna
 var playing := false         # dentro una campagna
 var composer: StoryDeck       # l'editor del mazzo, se e' aperto
@@ -47,15 +46,6 @@ func setup(m: Node) -> void:
 	else:
 		main.sync.guest()
 		_begin()
-
-
-## Tenendo premuto lo schermo (o il mouse) la bustina si apre al doppio della velocita': attese, carte ed effetti insieme.
-func _process(_delta: float) -> void:
-	Engine.time_scale = 2.0 if opening and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 1.0
-
-
-func _exit_tree() -> void:
-	Engine.time_scale = 1.0
 
 
 func _begin() -> void:
@@ -296,7 +286,6 @@ func _new_page(title: String, music := "story_map") -> void:
 	Audio.music(Playlist.or_else(music, "menu"))
 	_night(1.0 if below else 0.0)
 	composer = null
-	opening = false
 	if page != null:   # mai free(): puo' contenere il pulsante appena premuto
 		page.hide()
 		page.queue_free()
@@ -410,7 +399,7 @@ func _show_black_card() -> void:
 	var table := Control.new()
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(table)
-	_aura(middle, NIGHT, 0.0, table)
+	Unpack.aura(middle, NIGHT, 0.0, table, 0)
 	var card := Button.new()
 	card.name = "CartaNera"
 	for k in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -441,7 +430,7 @@ func _show_black_card() -> void:
 		fx.gather(middle, NIGHT, 130, 460.0, 1.6)
 		fx.cosmic(middle, 3.2)
 		card.create_tween().tween_property(card, "scale", Vector2.ONE * 1.18, 1.6).set_trans(Tween.TRANS_SINE)
-		await _pause(1.76)
+		await get_tree().create_timer(1.76).timeout
 		if not is_instance_valid(here) or here != page or not story.enter_dark():
 			return
 		Audio.play("attack_cosmic")
@@ -491,159 +480,18 @@ func _skip_packs() -> void:
 
 
 func _open_pack(first: bool) -> void:
-	opening = true
-	var hint := _text("Tieni premuto per andare più veloce", int(Style.px(28, 34)), Rect2(360, 920, 1200, 50), Color("dfe8ff"))
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var had := story.owned.duplicate()
-	var ids := story.open_pack()
-	var here := page
-	var table := Control.new()    # tutto cio' che trema
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	here.add_child(table)
-	fx.shaken = [table]
-	# La luce che esce dalla bustina ha il colore della carta piu' rara: chi guarda bene lo capisce prima
-	var top := 0
-	for id in ids:
-		top = maxi(top, BY_RARITY.keys().find(Story.rarity(id)))
-	var light: Color = BY_RARITY.values()[top]
-	var middle := Vector2(960, 580)
-	Audio.play("card_draw")
-	fx.impact(middle, light, 900.0 + top * 200.0)
-	fx.burst(middle, light, 70 + top * 40, 700.0)
-	fx.shockwave(middle, 0.015 + top * 0.01)
-	fx.shake = 3.0 + top * 4.0
-	var views: Array = []
-	for i in ids.size():
-		var v := _card(ids[i], 340)
-		v.show_back(NIGHT if story.dark else Style.GOLD)
-		v.outline(Color.TRANSPARENT)
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE   # si leggono alla fine: adesso tenere premuto accelera
-		v.place(middle, 0.6)
-		v.go(Vector2(222 + i * 369, 550), 1.0, 0.45)
-		v.clicked.connect(func():
-			if v.face:
-				Inspector.zoom(self, ids[i], v))
-		table.add_child(v)
-		views.append(v)
-	await _pause(0.6)
-	for i in ids.size():
-		if not is_instance_valid(here) or here != page:
-			return
-		var r := Story.rarity(ids[i])
-		await _reveal(views[i], ids[i], r, table)
-		if not is_instance_valid(here) or here != page:
-			return
-		var l := _text(r + ("" if had.get(ids[i], 0) > 0 else "  ·  NUOVA"), 28, Rect2(52 + i * 369, 822, 340, 44), BY_RARITY[r])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		had[ids[i]] = 1
-		await _pause(0.3)
-	if not is_instance_valid(here) or here != page:
-		return
-	opening = false
-	hint.hide()
-	for v in views:
-		v.mouse_filter = Control.MOUSE_FILTER_STOP
-	var more := story.opened < story.packs.size()
-	if first and not more:
-		page.find_child("Salta", false, false).hide()
-	_button("Prossima bustina" if more else ("Scegli le carte" if first else "Continua"), Rect2(710, 910, 500, 110), func():
-		if not more:
-			story.packs_done()
-		show_phase(), true)
-
-
-func _pause(time: float) -> void:
-	await get_tree().create_timer(time).timeout
-
-
-## Scopre una carta. Piu' e' rara, piu' lo spettacolo e' grande.
-func _reveal(v: CardView, id: String, r: String, table: Control) -> void:
-	var c: Color = BY_RARITY[r]
-	var here := page
-	var at := v.goal_pos + v.size / 2.0
-	match r:
-		"Comune":
-			v.flip_to(id, 0.3)
-			v.outline(c, 3)
-			Audio.play("card_flip")
-			await _pause(0.14)
-			if here != page:
-				return
-			fx.impact(at, Color(c, 0.6), 420.0)
-		"Non Comune":
-			fx.gather(at, c, 30, 240.0, 0.3)
-			await _pause(0.3)
-			if here != page:
-				return
-			v.flip_to(id, 0.32)
-			v.outline(c, 4)
-			Audio.play("advantage", "card_flip")
-			await _pause(0.15)
-			if here != page:
-				return
-			v.flash(c, 0.5)
-			fx.impact(at, c, 720.0)
-			fx.burst(at, c, 50, 420.0)
-			fx.embers(at + Vector2(0, 200), Vector2(160, 10), c)
-		"Rara":
-			# Buio, energia che si raccoglie, poi una colonna d'oro dal cielo
-			v.z_index = 61
-			fx.dim(0.6, 0.3, 1.2)
-			Audio.play("attack_charge")
-			v.charge(1.12, 0.8)
-			fx.gather(at, c, 90, 320.0, 0.85)
-			await _pause(0.85)
-			if here != page:
-				return
-			fx.beam(at + Vector2(0, 260), Vector2(at.x, -80), 420.0, c, 0.7, 0.4)
-			v.flip_to(id, 0.4)
-			v.outline(c, 6)
-			Audio.play("attack_medium", "effect")
-			await _pause(0.18)
-			if here != page:
-				return
-			_aura(at, c, 0.0, table)
-			v.flash(c, 0.8)
-			fx.shake = 14.0
-			fx.shockwave(at, 0.04)
-			fx.impact(at, c, 1100.0)
-			fx.burst(at, c, 150, 760.0)
-			await _pause(0.8)
-			if here != page:
-				return
-			v.z_index = 0
-		"Segreta":
-			# Buco nero e supernova: la carta si gira nel mezzo dell'esplosione
-			Audio.play("attack_cosmic_charge")
-			v.charge(1.18, 1.7)
-			fx.gather(at, c, 130, 420.0, 1.6)
-			fx.cosmic(at, 3.2)
-			await _pause(1.76)
-			if here != page:
-				return
-			v.flip_to(id, 0.4)
-			v.outline(c, 7)
-			Audio.play("attack_cosmic")
-			fx.shake = 26.0
-			_aura(at, c, 1.0, table)
-			v.flash(Color.WHITE, 1.2)
-			for k in 3:
-				fx.burst(at, [Style.GOLD, Style.CYAN, Style.PINK][k], 90, 600.0 + k * 200.0)
-			await _pause(1.2)
-			if here != page:
-				return
-			fx.banner("Carta Segreta!", c, 1.0)
-			await _pause(1.0)
-
-
-## Luce che resta a girare dietro la carta.
-func _aura(at: Vector2, c: Color, rainbow: float, table: Control) -> void:
-	var a := Style.shader_rect("aura", Rect2(at - Vector2(480, 480), Vector2(960, 960)))
-	a.material.set_shader_parameter("tint", c)
-	a.material.set_shader_parameter("rainbow", rainbow)
-	table.add_child(a)
-	table.move_child(a, 0)
-	a.create_tween().tween_method(func(x: float): a.material.set_shader_parameter("power", x), 0.0, 0.9, 0.6)
+	var u := Unpack.new(story.open_pack(), had, NIGHT if story.dark else Style.GOLD, 550.0)
+	u.look.connect(func(id, v): Inspector.zoom(self, id, v))
+	u.done.connect(func():
+		var more := story.opened < story.packs.size()
+		if first and not more:
+			page.find_child("Salta", false, false).hide()
+		_button("Prossima bustina" if more else ("Scegli le carte" if first else "Continua"), Rect2(710, 935, 500, 110), func():
+			if not more:
+				story.packs_done()
+			show_phase(), true))
+	page.add_child(u)
 
 
 # ---------------------------------------------------------------- prima scelta

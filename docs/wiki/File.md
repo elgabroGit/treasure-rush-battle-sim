@@ -53,6 +53,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `intro.gd` | Animazione d'avvio | [Schermate](Schermate.md) |
 | `online.gd` | Stanze e richieste | [Schermate](Schermate.md) |
 | `account.gd` | Accesso, profilo, storico, dati | [Account](Account.md) |
+| `unpack.gd` | Apertura di una bustina, per Storia e Scalata | [Storia](Storia.md) |
 | `player_card.gd` | Il profilo di un giocatore in una finestra | [Account](Account.md) |
 | `deck_editor.gd` | Editor dei mazzi | [Schermate](Schermate.md) |
 | `story_deck.gd` | Lo stesso editor per la Storia: solo le carte trovate, 25 carte | [Storia](Storia.md) |

@@ -58,7 +58,7 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 ### Effetti
 
-`_reveal()` di `ui/story.gd` cambia lo spettacolo secondo la rarità: un lampo per le Comuni, scintille azzurre per le Non Comuni, buio e colonna d'oro per le Rare, buco nero e supernova per le Segrete. Il colore della luce che esce dalla bustina anticipa la carta più rara. `aura.gdshader` è la luce che resta dietro la carta.
+L'apertura è `ui/unpack.gd`, la stessa della [Scalata](Scalata.md): la bustina trema e si carica (`pack_charge`), scoppia (`pack_open`, o `pack_open_rare` se dentro c'è almeno una Rara), poi le carte si scoprono una per volta. Il colore della luce anticipa la carta migliore. `_reveal()` cambia lo spettacolo secondo la rarità: un lampo per le Comuni, scintille azzurre per le Non Comuni, buio e colonna d'oro per le Rare, buco nero e supernova per le Segrete. Il colore della luce che esce dalla bustina anticipa la carta più rara. `aura.gdshader` è la luce che resta dietro la carta.
 
 **Tenendo premuto** lo schermo (o il mouse) mentre una bustina si apre, tutto va al doppio: `_process()` mette `Engine.time_scale` a 2, che accelera insieme attese, carte ed effetti, e lo riporta a 1 quando si lascia. Le carte si possono ingrandire alla fine dell'apertura.
 

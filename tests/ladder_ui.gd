@@ -189,7 +189,7 @@ func _run() -> void:
 	await shot("04_bustina_carica")
 	await create_timer(0.1).timeout
 	await shot("04_bustina_scoppio")
-	await ok(await until(func(): return find("Continua") != null), "bustina aperta")
+	await ok(await until(func(): return find("Continua") != null, 30.0), "bustina aperta")
 	await ok(main.climb.tokens == 54 and main.climb.pool.values().reduce(func(a, b): return a + b) == 35, "pagata 6 Token, 5 carte in piu'")
 	await shot("04_bustina")
 	await press("Continua")
@@ -213,6 +213,16 @@ func _run() -> void:
 	var used: String = main.climb.decks[main.climb.chosen][0]
 	f._pick(used)
 	await ok(f.minus_btn.disabled == (f.spare(used) < 1), "le carte dei mazzi non si sbriciolano")
+	var stuck: Array = main.climb.pool.keys().filter(func(id): return f.spare(id) < 1)
+	await ok(not stuck.is_empty() and main.climb.pool.keys().all(func(id): return (f.views[id].note != null and f.views[id].note.visible) == (id in stuck)), "etichetta solo sulle %d non sbriciolabili" % stuck.size())
+	f._pick(stuck[0])
+	await ok(f.preview.note.visible and f.preview.note.text == "Non sbriciolabile:\n" + main.climb.chosen, "con il nome del mazzo: " + f.preview.note.text.replace("\n", " "))
+	await shot("05_bloccate")
+	var rare: String = DB.cards().keys().filter(func(id): return f.kind(id) == "Rara")[0]
+	await ok([f.grade([cheap], 5), f.grade([cheap], 50), f.grade([rare], 30), f.grade([cheap], 150), f.grade([cheap], 500)] == [0, 1, 2, 2, 3], "suoni piu' belli per carte rare o tanti Frammenti")
+	for two in f.SOUNDS:
+		for x in two:
+			await ok(not (load("res://ui/audio.gd").me.find("sfx", x) + load("res://ui/audio.gd").me.find("placeholder/sfx", x)).is_empty(), "suono " + x)
 	await press("Indietro")
 	# Mazzi
 	await ok(await until(func(): return main.screen.get("page") == "home"), "tornato alla Scalata")

@@ -25,6 +25,7 @@ var back := ColorRect.new()
 var frame := Panel.new()
 var badge := Label.new()
 var tag := Label.new()
+var note: Label = null      # seconda etichetta, su due righe: nasce quando serve
 
 var card_id := ""          # la carta che e' (o sta per essere) scoperta
 var shown_id := ""         # l'immagine gia' caricata
@@ -263,6 +264,26 @@ func lunge(dir: Vector2, dist: float, speed: float) -> void:
 func show_tag(text: String) -> void:
 	tag.text = text
 	tag.visible = text != ""
+
+
+## Avviso sotto l'etichetta: i nomi troppo lunghi finiscono con i puntini.
+func show_note(text: String) -> void:
+	if note == null:
+		if text == "":
+			return
+		note = tag.duplicate()
+		note.add_theme_font_size_override("font_size", maxi(11, int(size.x * 0.08)))
+		var b := Style.box(Color(0.16, 0.02, 0.07, 0.92), Color(Style.PINK, 0.8), 1, 0)
+		b.set_content_margin_all(2)
+		note.add_theme_stylebox_override("normal", b)
+		note.add_theme_constant_override("line_spacing", 0)
+		note.clip_text = true
+		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		body.add_child(note)
+		note.size = Vector2(size.x, size.x * 0.27)
+		note.position = tag.position + Vector2(0, tag.size.y + 3)
+	note.text = text
+	note.visible = text != ""
 
 
 func _enter() -> void:

@@ -13,7 +13,8 @@ const CardView := preload("res://ui/card_view.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Fx := preload("res://ui/fx.gd")
 const Forge := preload("res://ui/ladder_forge.gd")
-const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
+const Unpack := preload("res://ui/unpack.gd")
+const BY_RARITY := Unpack.BY_RARITY
 const METAL := [Color("e08a48"), Color("b9cdea"), Color("ffc23c"), Color("58e2e4"), Color("b072ff")]   # le scritte dei rank
 const TABS := [["home", "Gioca"], ["decks", "Mazzi"], ["shop", "Bustine e negozio"], ["forge", "Officina"], ["top", "Classifica"], ["guide", "Guida"]]
 const BASE := 10               # Token che restano sempre
@@ -723,14 +724,11 @@ func _delete(d: String) -> void:
 # ---------------------------------------------------------------- bustine e negozio
 
 static func kind(id: String) -> String:
-	return Forge.kind(id)
+	return Unpack.kind(id)
 
 
-## Scritta con il colore della rarita'; le Segrete cambiano colore.
 func _rarity(r: String, text: String, px: float, big := false) -> Label:
-	var l := Style.fancy(text, int(px), BY_RARITY[r], big)
-	l.material.set_shader_parameter("rainbow", 0.8 if r == "Segreta" else 0.0)
-	return l
+	return Unpack.rarity(r, text, px, big)
 
 
 func _shop() -> void:
@@ -819,79 +817,12 @@ func _open_pack() -> void:
 	if r.is_empty():
 		return
 	_open_shade(0.9)
-	var here := shade
-	var top := 0
-	for id in r.got:
-		top = maxi(top, BY_RARITY.keys().find(kind(id)))
-	var light: Color = BY_RARITY.values()[top]
-	var mid := Vector2(960, 480)
-	# La bustina trema e si carica. La luce tradisce la carta migliore.
-	var rays := fx.rays(mid, light, 0.5 + top * 0.12, 0.9)
-	shade.add_child(rays)
-	var pack := CardView.new(330)
-	pack.show_back(Style.GOLD)
-	pack.outline(light, 5)
-	pack.place(mid, 1.0)
-	shade.add_child(pack)
-	pack.charge(1.16, 0.95)
-	fx.gather(mid, light, 90, 420.0, 0.9)
-	Audio.play("card_draw")
-	pack.create_tween().tween_method(func(t: float): pack.position = mid - pack.size / 2.0 + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 13.0 * t * t, 0.0, 1.0, 0.95)
-	await get_tree().create_timer(0.95).timeout
-	if here != shade:
-		return
-	pack.burn(light, 0.45)
-	Audio.play("marker_good")
-	fx.shockwave(mid, 0.03 + top * 0.01)
-	fx.impact(mid, light, 900.0 + top * 250.0)
-	fx.burst(mid, light, 110 + top * 50, 900.0)
-	rays.create_tween().tween_method(func(x: float): rays.material.set_shader_parameter("power", x), 0.5 + top * 0.12, 0.22 + top * 0.06, 0.8)
-	var views: Array = []
-	for i in 5:
-		var v := CardView.new(330)
-		v.show_back(Style.GOLD)
-		v.holdable = true
-		v.place(Vector2(960, 480), 0.6)
-		shade.add_child(v)
-		v.go(Vector2(226 + i * 367, 480), 1.0, 0.4)
-		for s in [v.clicked, v.inspected]:
-			s.connect(func():
-				if v.face:
-					Inspector.zoom(self, r.got[i], v))
-		views.append(v)
-	await get_tree().create_timer(0.5).timeout
-	for i in 5:
-		if here != shade:
-			return
-		var id: String = r.got[i]
-		var c: Color = BY_RARITY[kind(id)]
-		var great := kind(id) in ["Rara", "Segreta"]
-		if great:   # un attimo di attesa prima delle carte migliori
-			views[i].outline(c, 5)
-			views[i].charge(1.12, 0.4)
-			fx.gather(Vector2(226 + i * 367, 480), c, 50, 260.0, 0.4)
-			await get_tree().create_timer(0.42).timeout
-			if here != shade:
-				return
-		views[i].flip_to(id, 0.35)
-		Audio.play("card_place")
-		await get_tree().create_timer(0.3).timeout
-		if here != shade:
-			return
-		views[i].outline(c, 4)
-		if great:
-			views[i].flash(c, 0.7)
-			fx.shockwave(Vector2(226 + i * 367, 480), 0.02)
-			fx.burst(Vector2(226 + i * 367, 480), c, 90, 600.0)
-			fx.impact(Vector2(226 + i * 367, 480), c, 600.0)
-		views[i].drift(8.0)
-		_pop(_rarity(kind(id), kind(id), 46, true), Vector2(226 + i * 367, 785))
-		if had.get(id, 0) == 0:
-			_pop(Style.fancy("Nuova!", 34, Color("7df09a")), Vector2(226 + i * 367, 838))
-		had[id] = had.get(id, 0) + 1
-	_shade_button("Continua", func():
+	var u := Unpack.new(r.got, had, Style.GOLD, 480.0)
+	u.look.connect(func(id, v): Inspector.zoom(self, id, v))
+	u.done.connect(func(): _shade_button("Continua", func():
 		_close_shade()
-		show_page("shop"))
+		show_page("shop")))
+	shade.add_child(u)
 
 
 # ---------------------------------------------------------------- guida
