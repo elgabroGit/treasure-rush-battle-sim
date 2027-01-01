@@ -225,14 +225,6 @@ func _edit_page() -> void:
 		v.go(Vector2(x, 590), 1.0, 0.35)
 		layer.add_child(v)
 	var loans: Array = p.get("loans", []).filter(func(id): return DB.cards().has(id))
-	var lent := "" if loans.is_empty() else "In prestito per questo duello: %s." % ", ".join(loans.map(func(id): return DB.cards()[id].nome))
-	if lent != "":
-		var l := Style.label("Non hai abbastanza carte per sostituirle. " + lent, int(Style.px(30, 34)), Color.WHITE)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.size = Vector2(1720, 90)
-		l.position = Vector2(100, 930)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		layer.add_child(l)
 	editor = DeckEditor.new()
 	editor.loans = loans
 	editor.prep = true
@@ -256,7 +248,63 @@ func _edit_page() -> void:
 	editor.material = null
 	editor.color = Color.TRANSPARENT
 	layer.hide()
-	editor._say("Ultimi ritocchi, poi premi Pronto. Il mazzo salvato non cambia." if lent == "" else lent + " Poi premi Pronto.")
+	if loans.is_empty():
+		editor._say("Ultimi ritocchi, poi premi Pronto. Il mazzo salvato non cambia.")
+	else:
+		_loan_page(loans)
+
+
+## Dopo i ban non ci sono piu' abbastanza carte: si dice quali arrivano in prestito. Il tempo intanto scorre.
+func _loan_page(loans: Array) -> void:
+	var cover := ColorRect.new()
+	cover.name = "Prestiti"
+	cover.color = Color(0.01, 0.01, 0.05, 0.94)
+	cover.size = Style.SIZE
+	Style.cover(cover)
+	cover.z_index = 60
+	add_child(cover)
+	clock = Style.label("", 56, Style.GOLD)
+	clock.position = Vector2(1660, 40)
+	clock.size = Vector2(200, 70)
+	clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cover.add_child(clock)
+	var title := Style.fancy("Attenzione", int(Style.px(72, 74)))
+	title.size = Vector2(1920, 90)
+	title.position = Vector2(0, 50)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cover.add_child(title)
+	var l := Style.label("Dopo i ban non hai abbastanza carte per giocare. %s" % (
+		"Aggiungiamo al tuo mazzo questa carta casuale.\nVale solo per questo duello: non entra nella tua collezione." if loans.size() == 1 else "Aggiungiamo al tuo mazzo queste carte casuali.\nValgono solo per questo duello: non entrano nella tua collezione."), int(Style.px(30, 34)), Color("dfe8ff"))
+	l.size = Vector2(1720, 110)
+	l.position = Vector2(100, 160)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cover.add_child(l)
+	var many := {}
+	for id in loans:
+		many[id] = many.get(id, 0) + 1
+	var wide := minf(380.0, 1720.0 / many.size() - 24.0)
+	var i := 0
+	for id in many:
+		var v := CardView.new(wide)
+		v.show_face(id)
+		v.holdable = true
+		v.outline(Style.PINK, 5)
+		if many[id] > 1:
+			v.show_tag("x%d" % many[id])
+		v.place(Vector2(960 + (i - (many.size() - 1) / 2.0) * (wide + 24.0), 610), 1.0)
+		for s in [v.clicked, v.inspected]:
+			s.connect(func(): Inspector.zoom(self, id, v))
+		cover.add_child(v)
+		i += 1
+	var ok: Button = main._golden(main._button(cover, "Ho capito", func():
+		clock = null
+		cover.hide()
+		cover.queue_free()
+		editor._say("In prestito per questo duello: %s. Poi premi Pronto." % ", ".join(loans.map(func(id): return DB.cards()[id].nome)))))
+	ok.position = Vector2(760, 940)
+	ok.size = Vector2(400, 92)
+	ok.add_theme_font_size_override("font_size", 38)
 
 
 func _on_refused(text: String) -> void:

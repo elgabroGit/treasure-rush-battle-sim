@@ -262,6 +262,11 @@ func _run() -> void:
 	await ok(await until(func(): return prep.editor != null and prep.editor.is_inside_tree()), "si ritocca il mazzo")
 	await ok(prep.editor.limit("05_BLUE") == 0 and prep.editor.deck.size() >= 25, "la carta bannata non si puo' usare")
 	await ok(prep.editor.loans.size() >= 1 and prep.editor.deck.size() == 25 and prep.editor.loans.all(func(id): return id in prep.editor.deck), "carte in prestito: %s" % [prep.editor.loans])
+	await ok(prep.find_child("Prestiti", true, false).find_children("*", "Label", true, false).any(func(x): return "non hai abbastanza carte" in x.text), "avviso dei prestiti")
+	await fits("avviso dei prestiti")
+	await shot("13_prestiti")
+	await press("Ho capito")
+	await ok(find("Ho capito") == null and prep.clock == null, "avviso chiuso")
 	await create_timer(0.3).timeout
 	await shot("14_ritocco")
 	await press("Pronto")

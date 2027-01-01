@@ -416,7 +416,7 @@ func _notice() -> void:
 	title.position = Vector2(0, 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shade.add_child(title)
-	var l := Style.label("Alcune carte non si possono più usare nella Scalata, o solo in meno copie. Restano nella tua collezione: nei mazzi le abbiamo sostituite.", int(Style.px(25, 30)), Color("dfe8ff"))
+	var l := Style.label("Alcune carte sono state bannate dalla Scalata, o si possono usare in meno copie. Restano nella tua collezione: nei mazzi le abbiamo sostituite così.", int(Style.px(25, 30)), Color("dfe8ff"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size = Vector2(1720, 80)
 	l.position = Vector2(100, 120)
@@ -437,7 +437,7 @@ func _notice() -> void:
 		var both := HBoxContainer.new()
 		both.add_theme_constant_override("separation", 40)
 		col.add_child(both)
-		for part in [["out", "Uscite dal mazzo", Color("ff7b6b"), ""], ["in", "Entrate, dalla tua collezione", Color("7df09a"), ""], ["gift", "Comuni in regalo: restano tue", Style.GOLD, "NEW"]]:
+		for part in [["out", "Uscite dal mazzo", Color("ff7b6b"), ""], ["in", "Entrate, dalla tua collezione", Color("7df09a"), ""], ["gift", "Aggiunte alla tua collezione: non avevi altre carte", Style.GOLD, "NEW"]]:
 			if x[part[0]].is_empty():
 				continue
 			var side := VBoxContainer.new()

@@ -88,7 +88,7 @@ Nel server un bot è `Bot`, un `Player` che invece di chiedere al gioco chiede a
 Prima del duello la stanza passa per due fasi (`Room.phase`):
 
 1. **`ban`, 30 secondi.** Ognuno sceglie, senza vedere la scelta dell'altro, una carta dalla lista delle più forti. Si può anche non bannare.
-2. **`edit`, 60 secondi.** I ban si scoprono e valgono **per tutti e due**. Le carte bannate escono dal mazzo, i buchi si riempiono con altre carte possedute (`P.ladder_repair`) e si può ritoccare tutto. Il mazzo salvato non cambia. Se le carte possedute non bastano per arrivare a 25, `P.ladder_loans` ne presta di Comuni, Non Comuni e Rare: valgono solo per quel duello e non entrano nella raccolta.
+2. **`edit`, 60 secondi.** I ban si scoprono e valgono **per tutti e due**. Le carte bannate escono dal mazzo, i buchi si riempiono con altre carte possedute (`P.ladder_repair`) e si può ritoccare tutto. Il mazzo salvato non cambia. Se le carte possedute non bastano per arrivare a 25, `P.ladder_loans` ne presta di Comuni, Non Comuni e Rare: valgono solo per quel duello e non entrano nella raccolta. Un avviso, "Attenzione", le mostra prima dell'editor (`_loan_page` in `ui/ladder_prep.gd`).
 
 Se il tempo scade il duello parte comunque con il mazzo sistemato dal server. Uscire durante queste fasi è una sconfitta. Chi perde la linea rientra come in un duello normale.
 

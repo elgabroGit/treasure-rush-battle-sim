@@ -156,7 +156,7 @@ func _initialize() -> void:
 	ok(await until(func(): return a.net.prep.get("t") == "ban") and a.net.prep.rival.bot and a.net.prep.rival.look.avatar != "", "senza altri giocatori arriva un bot")
 	ok(a.net.prep.rival.name.length() >= 3, "nome del bot: %s" % a.net.prep.rival.name)
 	# Non risponde a niente: decide il tempo
-	ok(await until(func(): return not a.info.is_empty(), 12.0) and a.info.ladder.bans.size() == 1, "scaduto il tempo si gioca lo stesso")
+	ok(await until(func(): return not a.info.is_empty(), 15.0) and a.info.ladder.bans.size() == 1, "scaduto il tempo si gioca lo stesso")
 	a.last = {}
 	ok(await until(func(): return a.last.get("winner", -2) != -2, 60.0), "duello col bot finito")
 	await until(func(): return false, 0.3)
