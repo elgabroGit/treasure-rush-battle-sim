@@ -108,6 +108,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 |---|---|
 | `index.html` | Pagina che ospita il gioco |
 | `privacy.html` | Quali dati si conservano |
+| `termini.html` | Termini di servizio |
 
 ## `shaders/`
 
