@@ -22,6 +22,21 @@ La fase attuale sta in `phase`: `intro`, `packs`, `draft`, `ladder`, `reward`, `
 - **Chi perde ricomincia da capo**: carte e sfide vinte si perdono, le bustine sono nuove. Resta il record (`best`) e il numero di cacce (`tries`). Una patta si rigioca.
 - Le carte scartate nella prima scelta restano nella collezione.
 
+## Le campagne
+
+"Storia" nel menu apre la scelta della campagna (`show_campaigns()` in `ui/story.gd`):
+
+| Campagna | Nome nel codice | Quando si gioca |
+|---|---|---|
+| Scalata del Forte | `forte` | Sempre |
+| Discesa sotto il Forte | `segreta` | Dopo aver vinto la [Storia Segreta](#la-storia-segreta) una volta. Prima è un riquadro "???" |
+
+Ogni campagna ha la sua partita: carte, mazzo, sfide vinte e duello in pausa. In `core/story.gd` quella che si sta giocando sta nelle variabili di sempre, le altre aspettano in `parked`. `select()` le scambia, `peek()` guarda a che punto è una campagna senza aprirla. I record e il numero di cacce valgono per tutte le partite di quella campagna.
+
+Dopo un duello si torna dov'eri, senza ripassare dalla scelta (`direct`).
+
+**Aggiungerne una:** nome in `CAMPAIGNS`, condizione in `can_play()`, riquadro in `_campaign()`. Se ha una struttura diversa servono anche le sue fasi in `show_phase()` e i suoi controlli in `_valid_run()`.
+
 ## Le bustine
 
 Questi sono i valori originali: il [pannello amministratore](Amministratore.md) può cambiarli per ogni fase.
@@ -76,7 +91,9 @@ I mazzi sono stati tarati con un simulatore: un giocatore finto apre le bustine,
 
 Chi vince la Storia trova, nella caccia dopo, una carta tutta nera alla fine delle cinque bustine iniziali. Può lasciarla dov'è e giocare la Storia normale, oppure toccarla: `enter_dark()` accende `dark` e da lì la scala è un'altra, con **10 ombre** e mazzi pieni di Nere. Si sceglie il mazzo dalle stesse bustine. 
 
-**Vale una volta sola** (`dark_key`): si guadagna vincendo la Storia e si consuma lasciando la carta (`skip_dark()`) o entrando. Dopo una sconfitta, o anche una vittoria nella Segreta, bisogna vincere di nuovo la Storia normale.
+**Vale una volta sola** (`dark_key`): si guadagna vincendo la Storia e si consuma lasciando la carta (`skip_dark()`) o entrando. Dopo una sconfitta bisogna vincere di nuovo la Storia normale.
+
+**Dopo averla vinta** (`dark_won()`) la carta nera non compare più: la Segreta diventa la campagna "Discesa sotto il Forte", da rigiocare quando si vuole. Comincia con le sue cinque bustine, uguali a quelle iniziali della Scalata, e chi perde ricomincia da lì. La prima discesa, quella della carta nera, resta invece dentro la Scalata: finché non è vinta, il "???" non svela niente.
 
 **Un solo elenco.** Le ombre stanno in `data/story.json` sotto `dark`, ma `data()` le accoda alle 21 sfide. `here()` dà la posizione nell'elenco (sfide vinte, più 21 se `dark`) e vale anche come fase delle bustine. Così regole, pannello amministratore, prove e duelli in pausa non hanno bisogno di casi a parte.
 
@@ -98,7 +115,7 @@ Le pari sono i boss: Snatcher, Vakoou, Compagna di morte, Mietitore e Zjerdonich
 
 **Atmosfera:** il parametro `dark` di `nebula.gdshader` spegne lo sfondo e aggiunge vene viola; le canzoni sono sue (`dark_...` in `ui/playlist.gd`, dalla 2.16). Nella pagina delle canzoni compaiono solo a chi ci è già entrato, per non svelarla.
 
-**Salvataggio:** la fase si scrive con `segreta:` davanti. Una versione del gioco che non conosce la Storia Segreta la rifiuta e chiede di aggiornare, invece di leggerla come una sfida normale.
+**Salvataggio:** la fase si scrive con `segreta:` davanti. Una versione del gioco che non conosce la Storia Segreta la rifiuta e chiede di aggiornare, invece di leggerla come una sfida normale. Con più campagne in corso davanti c'è anche `campagne:` (`MORE`): una versione prima della 2.23 cancellerebbe le altre.
 
 ## Pausa a metà duello
 

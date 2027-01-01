@@ -125,7 +125,7 @@ func _dark() -> void:
 	while not s.open_pack().is_empty():
 		pass
 	s.packs_done()
-	main.show_story()
+	main.show_story(true)
 	await wait(2.0)
 	var black: Button = main.screen.page.find_child("CartaNera", true, false)
 	ok(black != null, "compare la carta nera")
@@ -143,12 +143,12 @@ func _dark() -> void:
 	await click("Lasciala")
 	await wait(0.3)
 	ok(cards().size() == 25 and not main.screen.story.dark, "si puo' ignorare")
-	main.show_story()
+	main.show_story(true)
 	await wait(0.4)
 	ok(main.screen.page.find_child("CartaNera", true, false) == null, "lasciata, non torna")
 	main.screen.story.dark_key = true   # come dopo un'altra vittoria
 	main.screen.story.save()
-	main.show_story()
+	main.show_story(true)
 	await wait(0.4)
 	await tap(main.screen.page.find_child("CartaNera", true, false))
 	await wait(0.9)
@@ -192,18 +192,18 @@ func _dark() -> void:
 		s.win()
 	s.open_pack()
 	s.packs_done()
-	main.show_story()
+	main.show_story(true)
 	await wait(1.8)
 	await shot("segreta_ultima")
 	s = main.screen.story
 	s.lose()
-	main.show_story()
+	main.show_story(true)
 	await wait(0.4)
 	await shot("segreta_persa")
 	s = main.screen.story
 	s.phase = "ladder"
 	s.win()
-	main.show_story()
+	main.show_story(true)
 	await wait(0.4)
 	await click("Salta")
 	await wait(1.8)
@@ -212,6 +212,55 @@ func _dark() -> void:
 	await click("Ricomincia")
 	await wait(0.4)
 	ok(not main.screen.story.dark and main.screen.story.dark_best == 10, "di nuovo alla luce")
+	# Vinta la Segreta: le due campagne si giocano separate
+	await click("Salta")
+	s = main.screen.story
+	while not s.open_pack().is_empty():
+		pass
+	main.show_story(true)
+	await wait(0.4)
+	s = main.screen.story
+	ok(s.phase == "draft" and main.screen.page.find_child("CartaNera", true, false) == null, "chi l'ha vinta non trova piu' la carta nera")
+	s.draft(s.draft_cards().slice(0, 10))
+	main.screen.show_phase()
+	await wait(0.3)
+	await shot("scala_campagne")
+	await click("Campagne")
+	await wait(0.4)
+	await shot("campagne_aperte")
+	await tap(main.screen.page.find_child("Campagna_segreta", true, false))
+	await wait(1.6)
+	await shot("discesa_intro")
+	ok(s.campaign == "segreta" and s.dark and s.phase == "intro" and s.parked.has("forte"), "la Segreta si rigioca dall'inizio")
+	await click("Salta")
+	await wait(0.3)
+	ok(s.phase == "packs" and s.packs.size() == 5, "con le sue bustine")
+	await click("Salta le bustine")
+	await wait(0.3)
+	for i in 10:
+		await tap(cards()[i * 2])
+	await click("Conferma")
+	await wait(0.3)
+	ok(s.phase == "reward" and s.packs[0].any(func(id): return id.ends_with("BLACK")), "poi il dono")
+	s.open_pack()
+	main.screen.show_phase()
+	await wait(0.3)
+	await click("Combatti")
+	await wait(0.8)
+	main.screen._finish(1)
+	await until("Continua")
+	await click("Continua")
+	await wait(0.4)
+	await shot("discesa_persa")
+	await click("Nuova discesa")
+	await wait(0.4)
+	s = main.screen.story
+	ok(s.campaign == "segreta" and s.dark and s.phase == "intro", "chi perde ricomincia la discesa, senza rivincere la Scalata")
+	main.screen.back()
+	await wait(0.3)
+	ok(main.screen.page.find_child("Campagna_forte", true, false) != null, "Indietro porta alle campagne")
+	await tap(main.screen.page.find_child("Campagna_forte", true, false))
+	ok(s.campaign == "forte" and s.phase == "ladder" and s.step == 0 and s.deck.size() == 25 and not s.dark, "la Scalata e' rimasta dov'era")
 
 
 func _go() -> void:
@@ -232,13 +281,19 @@ func _go() -> void:
 		won.best = Story.main_count()
 		won.dark_key = true
 		won.save()
-		main.show_story()
+		main.show_story(true)
 		await wait(0.4)
 		await _dark()
 		await _end()
 		return
 	await shot("menu")
 	await click("Storia")
+	await wait(0.4)
+	await shot("campagne")
+	ok(main.screen.page.find_child("Campagna_segreta", true, false).disabled and main.screen.page.find_children("*", "Label", true, false).any(func(l): return l.text == "???"), "la seconda campagna e' coperta")
+	await tap(main.screen.page.find_child("Campagna_segreta", true, false))
+	ok(main.screen.story.campaign == "forte" and not main.screen.playing, "e non si apre")
+	await tap(main.screen.page.find_child("Campagna_forte", true, false))
 	await wait(0.4)
 	await shot("intro")
 	ok(find("Salta") == null, "la prima volta la presentazione non si salta")
@@ -271,7 +326,7 @@ func _go() -> void:
 			if not big.is_empty():
 				big[0].close()
 			await wait(0.4)
-			main.show_story()   # come chiudere e riaprire il gioco
+			main.show_story(true)   # come chiudere e riaprire il gioco
 			ok(main.screen.story.opened == 1, "riprende dalla seconda bustina")
 			continue
 		await click("Prossima bustina" if i < 4 else "Scegli le carte")
@@ -457,7 +512,7 @@ func _go() -> void:
 		pass
 	s.packs_done()
 	s.draft(s.draft_cards().slice(0, 10))
-	main.show_story()
+	main.show_story(true)
 	await wait(0.4)
 	await click("Combatti")
 	await wait(0.6)
@@ -493,7 +548,7 @@ func _go() -> void:
 		s.win()
 		s.open_pack()
 		s.packs_done()
-	main.show_story()
+	main.show_story(true)
 	await wait(0.4)
 	await shot("finale")
 	await click("Combatti")
@@ -522,6 +577,9 @@ func _go() -> void:
 	await _end()
 
 func _end() -> void:
+	main.screen.back()
+	await wait(0.3)
+	ok(find("Torna al menu") != null, "Indietro torna alle campagne")
 	main.screen.back()
 	await wait(0.3)
 	ok(find("Storia") != null, "Indietro torna al menu")

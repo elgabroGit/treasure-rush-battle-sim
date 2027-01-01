@@ -105,7 +105,8 @@ I mazzi restano salvati sul tuo PC anche se cambi versione del gioco.
 
 
 LA STORIA
-"Storia", nel menu, è un'avventura contro il computer in 21 sfide.
+"Storia", nel menu, fa scegliere una campagna contro il computer.
+La prima è la Scalata del Forte, in 21 sfide.
 - Parti con 15 carte, apri 5 bustine e ne scegli altre 10: il mazzo è sempre di 25.
 - Ogni vittoria regala una bustina da 5 carte. Tra una sfida e l'altra puoi cambiare il mazzo.
 - Più sali, più Token avete tutti e due, più passi servono e più in fretta cresce il passo.

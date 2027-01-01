@@ -24,6 +24,8 @@ var fx: Fx
 var draft: Array = []         # posti scelti tra le carte delle bustine
 var passed := false          # carta nera lasciata dov'era
 var opening := false         # una bustina si sta aprendo: tenendo premuto va al doppio
+var direct := false          # si torna da un duello: si salta la scelta della campagna
+var playing := false         # dentro una campagna
 var composer: StoryDeck       # l'editor del mazzo, se e' aperto
 
 
@@ -57,10 +59,11 @@ func _exit_tree() -> void:
 
 
 func _begin() -> void:
-	if story.restore():
-		if story.opened >= story.packs.size():
-			story.packs_done()   # il gioco si era chiuso dopo l'ultima bustina
-	show_phase()
+	story.restore()
+	if direct:
+		show_phase()
+	else:
+		show_campaigns()
 
 
 ## Il pannello amministratore puo' aprire la Storia Segreta su questo dispositivo, per provarla senza aver vinto.
@@ -128,17 +131,20 @@ static func _where(label: String) -> String:
 
 
 static func _describe(d: Dictionary) -> String:
-	if d.phase.begins_with(Story.DARK):
-		return "Storia Segreta, " + ("completata" if d.phase.ends_with("end") else "ombra %d%s" % [int(d.step) + 1, " (persa)" if d.phase.ends_with("over") else ""])
-	if d.phase in ["intro", "packs", "draft"]:
-		return "caccia n. %d, appena cominciata" % maxi(1, int(d.get("tries", 1)))
-	if d.phase == "end":
-		return "caccia n. %d, completata" % int(d.get("tries", 1))
-	return "caccia n. %d, sfida %d%s" % [int(d.get("tries", 1)), int(d.step) + 1, " (persa)" if d.phase == "over" else ""]
+	var now: String = d.phase.trim_prefix(Story.MORE)
+	var more := "" if d.get("parked", {}).is_empty() else ", più un'altra campagna in corso"
+	if now.begins_with(Story.DARK):
+		return Story.CAMPAIGNS.segreta + ", " + ("completata" if now.ends_with("end") else "ombra %d%s" % [int(d.step) + 1, " (persa)" if now.ends_with("over") else ""]) + more
+	if now in ["intro", "packs", "draft"]:
+		return "caccia n. %d, appena cominciata" % maxi(1, int(d.get("tries", 1))) + more
+	if now == "end":
+		return "caccia n. %d, completata" % int(d.get("tries", 1)) + more
+	return "caccia n. %d, sfida %d%s" % [int(d.get("tries", 1)), int(d.step) + 1, " (persa)" if now == "over" else ""] + more
 
 
 ## Un messaggio con i pulsanti, uno sotto l'altro. Il primo e' quello consigliato.
 func _notice(title: String, text: String, ways: Array) -> void:
+	playing = false
 	_new_page(title)
 	var l := _text(text, int(Style.px(38, 44)), Rect2(260, 170, 1400, 470))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -147,8 +153,94 @@ func _notice(title: String, text: String, ways: Array) -> void:
 		_button(ways[i][0], Rect2(660, 680 + i * 122, 600, 106), ways[i][1], i == 0 and ways.size() > 1)
 
 
+# ---------------------------------------------------------------- scelta della campagna
+
+func show_campaigns() -> void:
+	playing = false
+	_new_page("Scegli la campagna")
+	var names: Array = Story.CAMPAIGNS.keys()
+	var wide := 560.0
+	var gap := 80.0
+	var x := (Style.SIZE.x - names.size() * wide - (names.size() - 1) * gap) / 2.0
+	for k in names:
+		_campaign(k, Rect2(x, 160, wide, 770))
+		x += wide + gap
+	_button("Torna al menu", Rect2(60, 965, 340, 84), main.show_menu)
+
+
+## Il riquadro di una campagna: tutto cliccabile. Finche' non si puo' giocare non dice nemmeno come si chiama.
+func _campaign(key: String, r: Rect2) -> void:
+	var free := story.can_play(key)
+	var below := key == "segreta"
+	var tint: Color = NIGHT.lightened(0.2) if below else Style.GOLD
+	var b := _button("", r, func():
+		if story.select(key):
+			show_phase())
+	b.name = "Campagna_" + key
+	b.disabled = not free
+	for s in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var on: bool = s in ["hover", "pressed"]
+		b.add_theme_stylebox_override(s, Style.box(Style.INK, Color(tint, (1.0 if on else 0.55) if free else 0.18), 4 if on else 2, 18, 14))
+	var inside := func(n: Control, at: Vector2) -> void:
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.position = at
+		b.add_child(n)
+	var line := func(t: String, px: int, y: float, h: float, c: Color, title := false) -> void:
+		var l := Style.label(t, px, c, title)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size = Vector2(r.size.x - 40, h)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		inside.call(l, Vector2(20, y))
+	if not free:
+		var black := Panel.new()
+		black.add_theme_stylebox_override("panel", Style.box(Color.BLACK, Color(NIGHT, 0.3), 3, 14, 0))
+		black.size = Vector2(300, 437)
+		inside.call(black, Vector2((r.size.x - 300) / 2.0, 40))
+		line.call("?", 200, 130, 250, Color(NIGHT, 0.55), true)
+		line.call("???", 58, 500, 80, Color(1, 1, 1, 0.6), true)
+		line.call("Qualcosa che non si trova alla luce.", int(Style.px(28, 34)), 600, 100, Color(1, 1, 1, 0.5))
+		return
+	var total := Story.stages().size() - Story.main_count() if below else Story.main_count()
+	var best := story.dark_best if below else story.best
+	var v := CardView.new(300)
+	# L'avversario piu' lontano che si e' gia' incontrato
+	v.show_face(Story.stages()[(Story.main_count() if below else 0) + mini(best, total - 1)].face)
+	v.outline(tint, 4)
+	inside.call(v, Vector2((r.size.x - 300) / 2.0, 40))
+	if best >= total:
+		inside.call(Awards.star("dark" if below else "story", 150), Vector2(r.size.x / 2.0 + 75, 10))
+	line.call(Story.CAMPAIGNS[key], 50, 496, 80, Color.WHITE, true)
+	line.call(_progress(story.peek(key)), int(Style.px(32, 38)), 590, 60, tint)
+	line.call("Record: %d %s su %d" % [best, "ombre" if below else "sfide", total], int(Style.px(26, 32)), 664, 50, Color(1, 1, 1, 0.75))
+
+
+## A che punto e' una campagna, in due parole.
+static func _progress(run: Dictionary) -> String:
+	if run.is_empty():
+		return "Da cominciare"
+	var now: String = run.phase
+	var below := now.begins_with(Story.DARK)
+	now = now.trim_prefix(Story.DARK)
+	match now:
+		"packs", "draft":
+			return "Scelta delle carte"
+		"over":
+			return "Persa: si ricomincia"
+		"end":
+			return "Completata"
+	return "%s %d di %d%s" % ["Ombra" if below else "Sfida", int(run.step) + 1, Story.stages().size() - Story.main_count() if below else Story.main_count(),
+		"" if run.duel.is_empty() else ", in pausa"]
+
+
 func show_phase() -> void:
+	playing = true
+	if story.phase in ["packs", "reward"] and story.opened >= story.packs.size():
+		story.packs_done()   # il gioco si era chiuso dopo l'ultima bustina
 	match story.phase:
+		"intro" when story.dark:
+			_tale(Story.CAMPAIGNS.segreta, story.data().dark.intro, "Apri le bustine", func():
+				story.begin()
+				show_phase(), "story_intro", story.dark_tries > 0)
 		"intro":
 			_tale("La caccia comincia", story.data().intro, "Apri le bustine", func():
 				story.begin()
@@ -183,6 +275,8 @@ func back() -> void:
 			composer.chosen.emit(2)   # Annulla
 		elif not composer.back():
 			composer._quit()
+	elif playing:
+		show_campaigns()
 	else:
 		main.show_menu()
 
@@ -196,10 +290,11 @@ func fit() -> void:
 # ---------------------------------------------------------------- pezzi comuni
 
 func _new_page(title: String, music := "story_map") -> void:
-	if story.dark:   # la Storia Segreta ha le sue canzoni
+	var below := story.dark and playing
+	if below:   # la Storia Segreta ha le sue canzoni
 		music = music.replace("story_", "dark_")
 	Audio.music(Playlist.or_else(music, "menu"))
-	_night(1.0 if story.dark else 0.0)
+	_night(1.0 if below else 0.0)
 	composer = null
 	opening = false
 	if page != null:   # mai free(): puo' contenere il pulsante appena premuto
@@ -340,7 +435,7 @@ func _show_black_card() -> void:
 		if not is_instance_valid(here) or here != page or not story.enter_dark():
 			return
 		Audio.play("attack_cosmic")
-		_tale("La Storia Segreta", story.data().dark.intro, "Scegli le carte", show_phase, "story_intro", story.dark_tries > 1))
+		_tale(Story.CAMPAIGNS.segreta, story.data().dark.intro, "Scegli le carte", show_phase, "story_intro", story.dark_tries > 1))
 
 
 # ---------------------------------------------------------------- bustine
@@ -661,7 +756,8 @@ func _show_ladder() -> void:
 	var paused := not story.duel.is_empty()
 	_button("Riprendi" if paused else "Combatti", Rect2(x, 350, 490, 150), func(): main.start_story_duel(story), true).add_theme_font_size_override("font_size", 64)
 	_button("Il tuo mazzo", Rect2(x, 530, 490, 100), _show_composer).disabled = paused
-	_button("Torna al menu", Rect2(x, 655, 490, 100), main.show_menu)
+	_button("Campagne", Rect2(x, 655, 240, 100), show_campaigns)
+	_button("Menu", Rect2(x + 250, 655, 240, 100), main.show_menu)
 	_button("Ricomincia la storia", Rect2(x, 780, 490, 100), _restart)
 	var total := 0
 	for k in story.owned.values():
@@ -672,7 +768,7 @@ func _show_ladder() -> void:
 
 
 func _restart() -> void:
-	if await Inspector.confirm(self, "Vuoi ricominciare da capo?\nPerdi le carte trovate e le sfide vinte." + ("\nPer tornare qui dovrai vincere di nuovo la Storia." if story.dark and story.phase != "end" else ""), "Ricomincia", "Annulla"):
+	if await Inspector.confirm(self, "Vuoi ricominciare da capo?\nPerdi le carte trovate e le sfide vinte." + ("\nPer tornare qui dovrai vincere di nuovo la Storia." if story.dark and story.campaign == "forte" and story.phase != "end" else ""), "Ricomincia", "Annulla"):
 		_again()
 
 
@@ -687,14 +783,16 @@ func _show_over() -> void:
 	var foe: Dictionary = story.stages()[story.here()]
 	var best := story.dark_best if story.dark else story.best
 	_new_page("Il buio ti rimanda su" if story.dark else "La caccia finisce qui")
-	var l := _text(("%s ti ha fermato all'ombra %d di %d.\n\nTi risvegli nel bosco, con le tasche vuote.\nPer ritrovare la carta nera dovrai vincere di nuovo la Storia.\nIl tuo record: %s." if story.dark else
+	var again := "Nuova discesa" if story.campaign == "segreta" else "Nuova caccia"
+	var lost := "%s ti ha fermato all'ombra %d di %d.\n\nTi risvegli nel bosco, con le tasche vuote.\n" + ("" if story.campaign == "segreta" or story.dark_won() else "Per ritrovare la carta nera dovrai vincere di nuovo la Storia.\n") + "Il tuo record: %s."
+	var l := _text((lost if story.dark else
 		"%s ti ha fermato alla sfida %d di %d.\n\nLe carte tornano nella busta, ma la mappa la ricordi ancora.\nIl tuo record: %s.") % [
 		foe.name, story.step + 1, story.count(), "1 sfida vinta" if best == 1 else "%d sfide vinte" % best],
 		int(Style.px(42, 48)), Rect2(200, 150, 1520, 420))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_keep_deck(600.0)
-	_button("Nuova caccia", Rect2(460, 880, 480, 110), _again, true)
+	_button(again, Rect2(460, 880, 480, 110), _again, true)
 	_button("Torna al menu", Rect2(980, 880, 480, 110), main.show_menu)
 
 
@@ -740,11 +838,11 @@ func _show_composer() -> void:
 # ---------------------------------------------------------------- finale
 
 func _show_end() -> void:
-	_new_page("Storia Segreta completata" if story.dark else "Storia completata", "story_ending")
+	_new_page("%s: completata" % Story.CAMPAIGNS["segreta" if story.dark else "forte"], "story_ending")
 	for i in 5:
 		fx.burst(Vector2(400 + i * 280, 420), [NIGHT if story.dark else Style.GOLD, Style.CYAN, Style.VOID][i % 3], 90, 700.0)
-	var l := _text("Hai vinto tutti i %d duelli nel buio.\nCi sei riuscito alla discesa n. %d." % [story.count(), story.dark_tries] if story.dark else
-		"Hai vinto tutti i %d duelli.\nCi sei riuscito alla caccia n. %d.\n\nNella prossima caccia, guarda bene cosa resta sul tavolo dopo le bustine." % [story.count(), story.tries], 46, Rect2(260, 300, 1400, 300))
+	var l := _text("Hai vinto tutti i %d duelli nel buio.\nCi sei riuscito alla discesa n. %d.%s" % [story.count(), story.dark_tries, "" if story.campaign == "segreta" else "\n\nOra la trovi tra le campagne: puoi rigiocarla quando vuoi."] if story.dark else
+		"Hai vinto tutti i %d duelli.\nCi sei riuscito alla caccia n. %d.%s" % [story.count(), story.tries, "" if story.dark_won() else "\n\nNella prossima caccia, guarda bene cosa resta sul tavolo dopo le bustine."], 46, Rect2(260, 300, 1400, 300))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var won := "dark" if story.dark else "story"

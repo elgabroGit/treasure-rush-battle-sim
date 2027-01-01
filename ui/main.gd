@@ -477,12 +477,14 @@ func start_tutorial() -> void:
 	_open_table(s)
 
 
-## Modalita' Storia: la scala delle sfide sta in ui/story.gd, qui si apre solo il tavolo.
-func show_story() -> void:
+## Modalita' Storia: campagne e scala delle sfide stanno in ui/story.gd, qui si apre solo il tavolo.
+## "direct": dopo un duello si torna dov'eri, senza passare dalla scelta della campagna.
+func show_story(direct := false) -> void:
 	Tuning.fetch(account)   # senza aspettare: i valori nuovi valgono dalla prossima bustina o sfida
 	var s := StoryScreen.new()
 	_swap(s)
 	in_lobby = true   # il tasto Indietro chiama back()
+	s.direct = direct
 	s.setup(self)
 
 
@@ -490,6 +492,7 @@ func show_story() -> void:
 func _story_lost(label: String) -> void:
 	if screen is StoryScreen or (screen is DuelScreen and screen.story):
 		var s := StoryScreen.new()
+		s.direct = screen is DuelScreen or screen.playing   # "Continua qui" riporta dov'era
 		_swap(s)
 		in_lobby = true
 		s.main = self
@@ -520,7 +523,7 @@ func start_story_duel(story: StoryScreen.Story) -> void:
 			story.lose()
 		else:
 			story.draw())
-	s.quit_to_menu.connect(show_story)
+	s.quit_to_menu.connect(show_story.bind(true))
 	s.rematch.connect(start_story_duel.bind(story))
 	_open_table(s)
 

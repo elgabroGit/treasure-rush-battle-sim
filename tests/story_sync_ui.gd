@@ -96,7 +96,7 @@ func _run() -> void:
 
 	# Senza account: tutto resta qui
 	ready_story()
-	main.show_story()
+	main.show_story(true)
 	ok(await shows("Salvata su questo dispositivo") and Story.path() == Story.file, "senza account la Storia resta sul dispositivo")
 	main.show_menu()
 
@@ -107,7 +107,7 @@ func _run() -> void:
 	other.url = acc.url
 	root.add_child(other)
 	other.token = acc.token
-	main.show_story()
+	main.show_story(true)
 	ok(await shows("cominciata senza account"), "propone di portare la storia nell'account")
 	await shot("porta")
 	await press("Portala nell'account")
@@ -129,7 +129,7 @@ func _run() -> void:
 
 	# Si torna qui: avviso anche da questa parte, e si riparte dai progressi dell'altro
 	main.show_menu()
-	main.show_story()
+	main.show_story(true)
 	ok(await shows("Stai già giocando la Storia su un telefono Android"), "qui arriva l'avviso")
 	await shot("aperta_altrove")
 	await press("Continua qui")
@@ -158,7 +158,7 @@ func _run() -> void:
 	# Senza connessione: si gioca con la copia e poi si manda
 	var url: String = acc.url
 	acc.url = "http://127.0.0.1:1/api"
-	main.show_story()
+	main.show_story(true)
 	ok(await shows("Account irraggiungibile"), "senza connessione lo dice")
 	await shot("senza_connessione")
 	await press("Gioca senza connessione")
@@ -167,7 +167,7 @@ func _run() -> void:
 	main.screen.story.save()
 	main.show_menu()
 	acc.url = url
-	main.show_story()
+	main.show_story(true)
 	ok(await shows("Caccia n. 8") and await shows("Salvata nel tuo account"), "tornata la connessione, i progressi vanno nell'account")
 	await at_rest()
 	main.show_menu()
@@ -175,7 +175,7 @@ func _run() -> void:
 
 	# Progressi diversi su due dispositivi: decide il giocatore
 	acc.url = "http://127.0.0.1:1/api"
-	main.show_story()
+	main.show_story(true)
 	await press("Gioca senza connessione")
 	main.screen.story.tries = 9
 	main.screen.story.save()
@@ -187,7 +187,7 @@ func _run() -> void:
 	next.tries = 20
 	await other.ask("story_save", {"lease": there.lease, "data": next})
 	await other.ask("story_close", {"lease": there.lease})
-	main.show_story()
+	main.show_story(true)
 	ok(await shows("Quale vuoi tenere?"), "due storie diverse: si sceglie")
 	await shot("due_storie")
 	await press("Quella dell'account")
@@ -198,7 +198,7 @@ func _run() -> void:
 
 	# Uscito dall'account, la Storia dell'account non si vede
 	await acc.leave()
-	main.show_story()
+	main.show_story(true)
 	ok(await until(func(): return main.screen.story.phase == "intro") and Story.path() == Story.file, "senza accesso si torna alla storia del dispositivo")
 	print("storia-account: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)
 	quit(1 if bad else 0)

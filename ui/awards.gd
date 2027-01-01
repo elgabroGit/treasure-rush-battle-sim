@@ -7,8 +7,8 @@ const Style := preload("res://ui/style.gd")
 const CardView := preload("res://ui/card_view.gd")
 ## "secret": finche' non e' conquistato, in bacheca non si dice che cos'e'.
 const ALL := {
-	"story": {"name": "Stella del Tesoro", "text": "Hai vinto tutti i duelli della Storia.", "how": "Vinci tutti i duelli della Storia."},
-	"dark": {"name": "Stella Nera", "text": "Hai vinto tutti i duelli della Storia Segreta.", "how": "Qualcosa che non si trova alla luce.", "secret": true},
+	"story": {"name": "Stella del Tesoro", "text": "Hai vinto la Scalata del Forte, nella Storia.", "how": "Vinci la Scalata del Forte, nella Storia."},
+	"dark": {"name": "Stella Nera", "text": "Hai vinto la Discesa sotto il Forte.", "how": "Qualcosa che non si trova alla luce.", "secret": true},
 }
 
 

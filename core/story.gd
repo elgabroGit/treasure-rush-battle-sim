@@ -7,9 +7,15 @@
 ##
 ## Storia Segreta ("dark"): chi ha appena vinto la Storia, nella caccia dopo e prima della scelta delle carte, puo' entrare in un'altra scala.
 ## Le sue sfide stanno in fondo allo stesso elenco di stages(), dopo le 21 normali: vedi here().
+##
+## Campagne (CAMPAIGNS): ognuna ha la sua partita, con carte, mazzo e sfide vinte. Quella che si sta giocando sta nelle
+## variabili qui sotto, le altre aspettano in "parked". La prima Storia Segreta si gioca dentro "forte"; dopo averla
+## vinta si puo' rigiocare quando si vuole come campagna "segreta".
 extends RefCounted
 
 const DB := preload("res://core/card_db.gd")
+
+const CAMPAIGNS := {"forte": "Scalata del Forte", "segreta": "Discesa sotto il Forte"}   # nell'ordine della schermata
 
 const DECK_SIZE := 25
 const FIRST_PACKS := 5
@@ -35,6 +41,8 @@ static var _data := {}
 static var dark_open := false             # aperta dal pannello amministratore anche a chi non ha vinto
 static var _pools := {}
 
+var campaign := "forte"     # quella che si sta giocando
+var parked := {}              # campagna -> la sua partita lasciata a meta'
 var phase := "intro"
 var owned := {}               # id -> quante copie
 var found: Array = []         # le stesse carte in ordine di ottenimento, le ultime in fondo
@@ -84,8 +92,45 @@ func here() -> int:
 	return step + (main_count() if dark else 0)
 
 
+## La carta nera serve solo a scoprire la Storia Segreta: chi l'ha gia' vinta la trova tra le campagne.
 func dark_unlocked() -> bool:
-	return dark_key or dark_open
+	return (dark_key or dark_open) and not dark_won() and campaign == "forte"
+
+
+func dark_won() -> bool:
+	return dark_best >= stages().size() - main_count()
+
+
+# ---------------------------------------------------------------- campagne
+
+func can_play(name: String) -> bool:
+	return name != "segreta" or dark_won() or dark_open or campaign == name or parked.has(name)
+
+
+## Passa a un'altra campagna: la partita di adesso aspetta dov'e'.
+func select(name: String) -> bool:
+	if not CAMPAIGNS.has(name) or not can_play(name):
+		return false
+	if name == campaign:
+		return true
+	if phase != "intro":
+		parked[campaign] = _run()
+	var next: Dictionary = parked.get(name, {})
+	parked.erase(name)
+	campaign = name
+	if next.is_empty():
+		restart()
+	else:
+		_load_run(next)
+		save()
+	return true
+
+
+## La partita di una campagna com'e' nel salvataggio, vuota se non e' cominciata.
+func peek(name: String) -> Dictionary:
+	if name != campaign:
+		return parked.get(name, {})
+	return {} if phase == "intro" else _run()
 
 
 ## La carta nera lasciata sul tavolo: per rivederla bisogna vincere di nuovo la Storia.
@@ -334,7 +379,7 @@ func restart() -> void:
 	fresh = []
 	opened = 0
 	step = 0
-	dark = false
+	dark = campaign == "segreta"
 	duel = {}
 	phase = "intro"
 	save()
@@ -350,14 +395,18 @@ func begin() -> void:
 	fresh = []
 	opened = 0
 	step = 0
-	dark = false
+	dark = false   # le bustine iniziali sono quelle normali anche nella campagna segreta
 	duel = {}
-	tries += 1
+	if campaign == "segreta":
+		dark_tries += 1
+	else:
+		tries += 1
 	var have := owned.duplicate()
 	for i in FIRST_PACKS:
 		var p := new_pack(have)
 		_count(p, have)
 		packs.append(p)
+	dark = campaign == "segreta"
 	phase = "packs"
 	save()
 
@@ -538,6 +587,8 @@ static func _game() -> int:
 ## Nella Storia Segreta la fase si salva con questo davanti: una versione del gioco che non la conosce
 ## rifiuta il salvataggio e chiede di aggiornare, invece di scambiarla per la Storia normale.
 const DARK := "segreta:"
+## E questo quando ci sono piu' campagne: prima della 2.23 le altre andrebbero perse.
+const MORE := "campagne:"
 
 
 static func path() -> String:
@@ -566,9 +617,21 @@ static func read(from: String) -> Dictionary:
 	return d if _valid(d) else {}
 
 
+func _parts() -> Dictionary:
+	return {"phase": (DARK if dark else "") + phase, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
+		"opened": opened, "step": step, "duel": duel}
+
+
+## Una copia della partita di adesso, identica a come torna dal file.
+func _run() -> Dictionary:
+	return JSON.parse_string(JSON.stringify(_parts()))
+
+
 func save() -> void:
-	var d := {"version": 1, "phase": (DARK if dark else "") + phase, "dark_key": dark_key, "dark_tries": dark_tries, "dark_best": dark_best, "owned": owned, "found": found, "deck": deck, "packs": packs, "fresh": fresh,
-		"opened": opened, "step": step, "tries": tries, "best": best, "duel": duel}
+	var d := _parts()
+	if campaign != "forte" or not parked.is_empty():
+		d.phase = MORE + d.phase
+	d.merge({"version": 1, "campaign": campaign, "parked": parked, "dark_key": dark_key, "dark_tries": dark_tries, "dark_best": dark_best, "tries": tries, "best": best})
 	write(d)
 	if on_save.is_valid():
 		on_save.call(d)
@@ -582,10 +645,21 @@ func restore() -> bool:
 	if d.is_empty():
 		DirAccess.rename_absolute(path(), path() + ".rovinato")
 		return false
-	dark = d.phase.begins_with(DARK)
-	phase = d.phase.trim_prefix(DARK)
+	campaign = d.get("campaign", "forte")   # prima della 2.23 c'era solo questa
+	parked = d.get("parked", {})
+	_load_run(d)
 	dark_tries = int(d.get("dark_tries", 0))
 	dark_best = int(d.get("dark_best", 0))
+	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
+	best = maxi(0 if dark else step, int(d.get("best", 0)))
+	dark_key = d.get("dark_key", best >= main_count()) == true   # prima della 2.14 non c'era: chi ha gia' vinto la trova
+	return true
+
+
+func _load_run(d: Dictionary) -> void:
+	var now: String = d.phase.trim_prefix(MORE)
+	dark = now.begins_with(DARK)
+	phase = now.trim_prefix(DARK)
 	owned = {}
 	for id in d.owned:
 		owned[id] = int(d.owned[id])
@@ -599,21 +673,31 @@ func restore() -> bool:
 	_note(d.get("found", []).filter(func(id): return owned.has(id)))
 	opened = int(d.opened)
 	step = int(d.step)
-	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
-	best = maxi(0 if dark else step, int(d.get("best", 0)))
-	dark_key = d.get("dark_key", best >= main_count()) == true   # prima della 2.14 non c'era: chi ha gia' vinto la trova
 	var pending: Variant = d.get("duel", {})
 	duel = pending if pending is Dictionary and phase == "ladder" and pending.get("seed") is float and pending.get("moves") is Array else {}
-	return true
 
 
 static func _valid(d: Variant) -> bool:
+	if not d is Dictionary:
+		return false
+	var name: Variant = d.get("campaign", "forte")
+	var others: Variant = d.get("parked", {})
+	if not name is String or not CAMPAIGNS.has(name) or not others is Dictionary or others.has(name):
+		return false
+	for k in others:
+		if not CAMPAIGNS.has(k) or not _valid_run(others[k], k):
+			return false
+	return _valid_run(d, name)
+
+
+static func _valid_run(d: Variant, name: String) -> bool:
 	if not d is Dictionary or not d.has_all(["phase", "owned", "deck", "packs", "opened", "step"]) or not d.phase is String:
 		return false
-	var below: bool = d.phase.begins_with(DARK)
-	var now: String = d.phase.trim_prefix(DARK)
+	var now: String = d.phase.trim_prefix(MORE)
+	var below := now.begins_with(DARK)
+	now = now.trim_prefix(DARK)
 	var most := stages().size() - main_count() if below else main_count()
-	if below and now in ["intro", "packs"]:
+	if name == "segreta" and not below or name != "segreta" and below and now in ["intro", "packs"]:
 		return false
 	if not now in ["intro", "packs", "draft", "ladder", "reward", "over", "end"] or not d.owned is Dictionary or not d.deck is Array or not d.packs is Array:
 		return false

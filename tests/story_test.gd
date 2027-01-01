@@ -335,8 +335,10 @@ func _dark() -> void:
 	s.restart()
 	ok(not s.dark and s.dark_best == 10 and s.phase == "intro", "si torna alla Storia normale, col record")
 	to_draft.call(s)
-	ok(not s.enter_dark(), "anche dopo aver vinto la Segreta va guadagnata di nuovo")
 	s.dark_key = true
+	ok(not s.enter_dark(), "vinta la Segreta, niente piu' carta nera: sta tra le campagne")
+	_campaigns(s)
+	s.dark_best = 4   # come chi non l'ha ancora vinta
 	raw.phase = "segreta:draft"
 	for d in [{"phase": "segreta:packs"}, {"phase": "segreta:ladder", "step": 11.0}, {"phase": 3}, {"phase": "segreta:ladder", "step": 10.0}]:
 		var bad := raw.duplicate()
@@ -375,6 +377,55 @@ func _dark() -> void:
 			var b := Story.rules(21 + n)
 			ok(b.tokens > a.tokens and b.goal >= a.goal and b.escalate <= a.escalate, "l'ombra %d non e' piu' corta" % (n + 1))
 	Story.erase()
+
+
+## Due campagne insieme: ognuna resta dov'era, anche riaprendo il gioco. "s" e' alla scelta delle carte, con la Segreta vinta.
+func _campaigns(s: Story) -> void:
+	var lone := Story.new()
+	lone.best = 21
+	ok(not lone.can_play("segreta") and not lone.select("segreta"), "coperta a chi non ha vinto la Segreta")
+	ok(s.select("forte") and not s.select("boh") and s.peek("segreta").is_empty(), "scelta della campagna")
+	s.draft(s.draft_cards().slice(0, 10))
+	s.win()
+	s.open_pack()
+	s.packs_done()
+	s.fight()
+	s.duel.moves = [1, 2]
+	s.save()
+	ok(not JSON.parse_string(FileAccess.get_file_as_string(Story.path())).phase.begins_with(Story.MORE), "con una campagna sola il salvataggio si legge anche dalle versioni vecchie")
+	var was := JSON.stringify(s._run())
+	ok(s.select("segreta") and s.dark and s.phase == "intro" and s.owned.is_empty(), "l'altra parte da zero")
+	ok(Story.read(Story.path()).phase == "campagne:segreta:intro", "con due le versioni vecchie lo rifiutano")
+	var hunts := s.tries
+	s.begin()
+	ok(s.phase == "packs" and s.dark and s.tries == hunts and s.dark_tries == 2, "conta come discesa")
+	ok(s.packs.all(func(p): return p.filter(func(id): return Story.rarity(id) == "Comune").size() == 3), "bustine iniziali normali")
+	var t := Story.new()
+	ok(t.restore() and t.campaign == "segreta" and t.phase == "packs" and JSON.stringify(t.parked.forte) == was, "salvate tutte e due")
+	while t.open_pack():
+		pass
+	t.packs_done()
+	t.draft(t.draft_cards().slice(0, 10))
+	t.open_pack()
+	t.packs_done()
+	t.lose()
+	t.restart()
+	ok(t.dark and t.phase == "intro", "persa, si riparte dalla discesa")
+	ok(t.select("forte") and JSON.stringify(t._run()) == was and t.parked.is_empty() and t.best == 21, "la Scalata e' identica a prima")
+	# Salvataggi rovinati o di versioni future
+	s.select("forte")
+	var good := Story.read(Story.path())
+	ok(good.parked.has("segreta"), "la discesa aspetta")
+	for d in [{"campaign": "futura"}, {"campaign": 3}, {"parked": []}, {"parked": {"futura": {}}}, {"parked": {"segreta": {"phase": "ladder"}}}, {"campaign": "segreta", "parked": {}}]:
+		var bad := good.duplicate(true)
+		bad.merge(d, true)
+		ok(not Story._valid(bad), "campagne rovinate: %s" % [d])
+	s.parked = {}
+	s.restart()
+	s.begin()
+	while s.open_pack():
+		pass
+	s.packs_done()
 
 
 ## Ogni avversario, con le regole vere della sua sfida, contro l'avversario prima di lui.
