@@ -32,6 +32,7 @@ flowchart TB
 | `deck_ui.gd` | Editor dei mazzi e codici |
 | `free_ui.gd` | Menu e Duello Libero: modalità veloci, salvate e ricordate |
 | `ladder_ui.gd` | Scalata: tutte le schermate, ban, duello con un bot, risultato |
+| `ladder_bots_ui.gd` | Scalata con i bot spenti e riaccesi durante la ricerca |
 | `ladder_test.gd` | Scalata senza grafica: coda, ban, riconnessione, risultati |
 | `expert_ui.gd` | Opzioni, Modalità esperto, debug, vista 3D |
 | `story_test.gd` | Storia: 20.000 bustine contate, mazzo, salvataggio, duelli con tutti i 21 avversari |

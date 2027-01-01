@@ -58,7 +58,7 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 | `chat` | Un messaggio dell'avversario |
 | `ask` | Domanda: tipo, informazioni, fotografia |
 | `ev` | Evento, con fotografia |
-| `seeking` | Scalata: sto cercando un avversario |
+| `seeking` | Scalata: sto cercando un avversario. `bots` dice se può arrivarne uno finto |
 | `ban`, `bans` | Scalata: scegli il ban; ecco i ban e il mazzo da ritoccare |
 | `clock` | Quanto tempo resta all'avversario: `secs` per la mossa, `left` per il turno, -1 quando non sta scegliendo |
 | `time` | Il proprio tempo esatto, dopo `seen` (domanda comparsa) o `clock` (il gioco era fermo) |

@@ -7,7 +7,7 @@ signal started(info)
 signal waiting                # richiesta arrivata all'host, si aspetta la risposta
 signal knocked                # e' cambiato l'elenco delle richieste ricevute
 signal failed(text)           # rifiuto o collegamento impossibile
-signal seeking(secs)          # Scalata: in coda
+signal seeking(secs)          # Scalata: in coda, o e' cambiato "bots"
 signal preparing              # Scalata: e' cambiata la fase di ban o del mazzo (vedi "prep")
 signal refused(text)          # Scalata: mazzo non valido
 signal timed(msg)            # il tempo esatto della propria domanda
@@ -15,6 +15,7 @@ signal talk                   # nuovo messaggio nella chat
 signal line(text)             # stato della linea, vuoto quando e' tutto a posto
 
 const P := preload("res://net/protocol.gd")
+var bots := true               # Scalata: se manca un avversario arriva un bot
 var retry_s := 2.0
 const GIVE_UP_S := 115.0
 
@@ -232,6 +233,7 @@ func _receive(msg: Dictionary) -> void:
 			_reset()
 			failed.emit(msg.text)
 		"seeking":
+			bots = msg.get("bots") != false
 			seeking.emit(msg.secs)
 		"ban", "bans":
 			var foe: Dictionary = prep.get("rival", {})

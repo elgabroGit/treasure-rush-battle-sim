@@ -7,7 +7,7 @@ const Style := preload("res://ui/style.gd")
 const Stepper := preload("res://ui/stepper.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Forge := preload("res://ui/ladder_forge.gd")
-const NAMES := {"win_points": "Punti per una vittoria", "lose_points": "Punti persi a Bronzo", "lose_more": "In più a ogni divisione",
+const NAMES := {"bots": "BOT se manca un avversario", "win_points": "Punti per una vittoria", "lose_points": "Punti persi a Bronzo", "lose_more": "In più a ogni divisione",
 	"win_tokens": "Token per una vittoria", "lose_tokens": "Token persi con una sconfitta", "pack": "Costo di una bustina", "shop_many": "Carte nel negozio ogni giorno",
 	"turn_min": "Minuti per turno: Scalata", "free_min": "Minuti per turno: stanze", "ban_secs": "Secondi per bannare", "edit_secs": "Secondi per il mazzo"}
 const GROUPS := [["odds ", "Bustine: peso di ogni rarità"], ["price ", "Negozio: prezzo in Token"], ["shard ", "Officina: Frammenti sbriciolando"], ["craft ", "Officina: Frammenti per creare"]]
@@ -35,7 +35,8 @@ func setup(p) -> void:
 	draft = p.state.ladder_draft
 	var left: VBoxContainer = p._box(self, Rect2(60, 120, 760, Style.px(800, 780)), true)
 	for k in NAMES:
-		_number(left, k, NAMES[k])
+		if view.numbers.has(k):
+			_number(left, k, NAMES[k])
 	for g in GROUPS:
 		left.add_child(Style.label(g[1], int(Style.px(24, 30)), Style.GOLD))
 		for k in view.numbers:
@@ -101,7 +102,7 @@ func _number(col: Control, k: String, text: String) -> void:
 	var n: Array = view.numbers[k]
 	var usual := int(n[2])
 	var st := Stepper.new()
-	st.setup(number(k), int(n[0]), int(n[1]), {}, Style.px(130, 90))
+	st.setup(number(k), int(n[0]), int(n[1]), {0: "Spenti", 1: "Accesi"} if k == "bots" else {}, Style.px(130, 90))
 	var l: Label = panel._row(col, text, st)
 	var paint := func(): l.add_theme_color_override("font_color", Color.WHITE if number(k) == usual else Style.GOLD)
 	paint.call()

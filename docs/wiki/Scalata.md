@@ -91,6 +91,8 @@ Due richieste insieme non possono spendere gli stessi Token: `climber(write=True
 2. Chi aspetta finisce in `seekers`. Due persone si incontrano se sono nella stessa divisione o distano al massimo 200 punti, e non si sono appena affrontate.
 3. Dopo 15 secondi senza nessuno, `_call_bot()` chiede un avversario finto.
 
+L'amministratore può **spegnere i bot** (`bots` in `NUMBERS`). Allora `ladder_bot` risponde `off`, e il server lo richiede ogni 15 secondi: così vale anche per chi sta già cercando, in un verso e nell'altro. Il messaggio `seeking` porta `bots`, e il gioco scrive che si aspettano solo giocatori umani. Le regole degli incontri restano le stesse: livello vicino, e lo stesso avversario non torna prima di 10 minuti.
+
 ### I bot
 
 Nome inventato (mai quello di un giocatore vero), un segno "BOT", punti e Token vicini ai tuoi. Nella classifica non ci sono.
@@ -155,5 +157,6 @@ Cosa è cambiato resta in `ladder_notes`: il gioco lo racconta in una finestra, 
 | Prova | Cosa guarda |
 |---|---|
 | `account/test_ladder.py` | Conti, acquisti insieme, regole, bot, risultati doppi |
+| `tests/ladder_bots_ui.gd` | Bot spenti e riaccesi durante una ricerca, e cosa legge chi aspetta |
 | `tests/ladder_test.gd` | Coda, ban, riconnessione, duelli tra persone e con un bot |
 | `tests/ladder_ui.gd` | Tutte le schermate, su PC e telefono |

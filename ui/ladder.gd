@@ -34,6 +34,8 @@ var fx := Fx.new()
 var busy := false
 var seek_from := 0             # quando e' iniziata la ricerca, 0 se non si cerca
 var seek_note: Label
+var seek_who: Label            # chi si sta aspettando: anche un bot, o solo persone
+var queued := false            # il server ci ha messi in coda
 var starters := {}             # mazzi fra cui scegliere, la prima volta
 var first_numbers := {}        # prezzi e punti, prima di aver cominciato
 var shade: ColorRect           # finestra sopra la pagina: ricerca o bustina
@@ -520,11 +522,11 @@ func _home() -> void:
 	go.name = "Cerca"
 	go.custom_minimum_size.y = Style.px(110, 120)
 	go.disabled = bad != ""
-	_line(right, bad if bad != "" else "Entri con %d Token" % mini(climb.tokens, P.PLAY_TOKENS), Style.px(24, 30), Color("ff9b8a") if bad != "" else Style.GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line(right, bad if bad != "" else "Entri con %d Token%s" % [mini(climb.tokens, P.PLAY_TOKENS), "" if _bots() else ". BOT spenti: solo giocatori umani"], Style.px(24, 30), Color("ff9b8a") if bad != "" else Style.GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line(right, RULES, Style.px(21, 25), Color("dfe8ff"), true)
 	var log_ := _box(Rect2(650, Style.px(615, 725), 1210, Style.px(400, 290)), "Ultimi duelli", true)
 	if climb.log.is_empty():
-		_line(log_, "Ancora nessuno. Se non c'è un giocatore del tuo livello arriva un avversario controllato dal computer, con il segno BOT.", Style.px(23, 28), Color(1, 1, 1, 0.7), true)
+		_line(log_, "Ancora nessuno. " + ("Se non c'è un giocatore del tuo livello arriva un avversario controllato dal computer, con il segno BOT." if _bots() else "In questo momento si gioca solo contro altri giocatori umani."), Style.px(23, 28), Color(1, 1, 1, 0.7), true)
 	for g in climb.log:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 14)
@@ -642,11 +644,14 @@ func _seek() -> void:
 	seek_note.position = Vector2(0, 600)
 	seek_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shade.add_child(seek_note)
-	var l := Style.label("Cerco un giocatore del tuo livello. Se non c'è, tra poco arriva un avversario controllato dal computer.", int(Style.px(26, 32)), Color("dfe8ff"))
-	l.size = Vector2(1920, 50)
-	l.position = Vector2(0, 690)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shade.add_child(l)
+	seek_who = Style.label("", int(Style.px(26, 32)))
+	seek_who.size = Vector2(1920, 90)
+	seek_who.position = Vector2(0, 690)
+	seek_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shade.add_child(seek_who)
+	queued = false
+	main.net.bots = _bots()
+	_say_who()
 	_shade_button("Annulla", _stop_seek)
 	var r: Dictionary = await main.account.ask("ticket")
 	busy = false
@@ -660,12 +665,30 @@ func _seek() -> void:
 
 
 func _on_seeking(_secs: int) -> void:
-	seek_from = Time.get_ticks_msec()
+	if not queued:
+		seek_from = Time.get_ticks_msec()
+	queued = true
+	climb.numbers.bots = 1 if main.net.bots else 0
+	_say_who()
+
+
+## L'amministratore puo' spegnere i bot: chi cerca deve sapere che si aspettano solo persone.
+func _bots() -> bool:
+	return int((first_numbers if climb.is_empty() else climb.numbers).get("bots", 1)) != 0
+
+
+func _say_who() -> void:
+	if not is_instance_valid(seek_who):
+		return
+	seek_who.text = "Cerco un giocatore del tuo livello. Se non c'è, tra poco arriva un avversario controllato dal computer." if main.net.bots \
+			else "In questo momento i BOT sono spenti: aspettiamo solo giocatori umani del tuo livello.\nPuò volerci un po'. Puoi annullare quando vuoi, senza perdere niente."
+	seek_who.add_theme_color_override("font_color", Color("dfe8ff") if main.net.bots else Style.GOLD)
 
 
 func _process(_dt: float) -> void:
 	if seek_from > 0 and is_instance_valid(seek_note):
-		seek_note.text = "Cerco un avversario... %d s" % ((Time.get_ticks_msec() - seek_from) / 1000)
+		var secs := (Time.get_ticks_msec() - seek_from) / 1000
+		seek_note.text = ("Cerco un avversario... %s" if main.net.bots else "In attesa di un giocatore umano... %s") % ("%d s" % secs if secs < 60 else "%d:%02d" % [secs / 60, secs % 60])
 
 
 func _stop_seek() -> void:
@@ -864,7 +887,7 @@ func _guide() -> void:
 	var num := func(k: String, usual: int) -> int: return int(n.get(k, usual))
 	var texts := [
 		["Come si comincia", "Scegli uno dei tre mazzi di partenza: parti da Bronzo I con %d Token e 30 carte. Nella Scalata si gioca solo con le carte che possiedi qui, non con quelle degli altri modi di gioco." % BASE],
-		["Un duello", "5 passi per vincere, +1 passo ogni 10 turni. Il gioco cerca un giocatore del tuo livello; se non c'è arriva un avversario controllato dal computer, con il segno BOT. Più sali e più i bot sono bravi. Per le mosse di un turno hai %d minuti in tutto: il gioco ti avvisa a metà e a un quarto, poi perdi a tavolino." % num.call("turn_min", 5)],
+		["Un duello", "5 passi per vincere, +1 passo ogni 10 turni. Il gioco cerca un giocatore del tuo livello%s Per le mosse di un turno hai %d minuti in tutto: il gioco ti avvisa a metà e a un quarto, poi perdi a tavolino." % ["; se non c'è arriva un avversario controllato dal computer, con il segno BOT. Più sali e più i bot sono bravi." if _bots() else ". In questo momento gli avversari controllati dal computer sono spenti: si aspetta finché non arriva una persona.", num.call("turn_min", 5)]],
 		["Card Ban Phase", "Prima di ogni duello ciascuno sceglie di nascosto una carta da bannare, fra le più forti. I due ban valgono per entrambi. Poi hai un po' di tempo, che vedi in alto, per ritoccare il mazzo: quello salvato non cambia. Se non hai abbastanza carte per sostituire le bannate te ne prestiamo noi, solo per quel duello."],
 		["Punti", "Una vittoria dà circa %d punti, una sconfitta ne toglie circa %d a Bronzo e un po' di più a ogni divisione. Battere chi sta più in alto vale di più, perdere contro di lui costa meno. Si può scendere di rank, ma gli stemmi raggiunti restano nella Bacheca del profilo." % [num.call("win_points", 25), num.call("lose_points", 10)]],
 		["Token", "Una vittoria ne dà %d, una sconfitta ne toglie %d. I primi %d sono tuoi per sempre. In duello usi quelli che hai, al massimo %d e con non più di 5 di vantaggio sull'avversario." % [num.call("win_tokens", 4), num.call("lose_tokens", 2), BASE, P.PLAY_TOKENS]],

@@ -58,6 +58,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     decks({'07_BLUE': 3, '01_BLUE': 1}, A=['07_BLUE'] * 3 + ['01_BLUE'])
     s, e = inn('enter', user=1); r = lad()[1]; g = r['fixed']['A']['gift']; ok(s == 200 and len(e['deck']) == 4 and len(g) == 3 and all(ladder.rarity(k) == 'Comune' for k in g) and sum(r['pool'].values()) == 7 and r['pool']['07_BLUE'] == 3, f'senza altre carte arrivano Comuni in regalo {g}')
     ok(inn('enter', user=1)[1]['pool'] == r['pool'] and lad()[1]['pool'] == r['pool'], 'il regalo arriva una volta sola')
+    # Bot spenti
+    now = go('/api/admin_ladder', admin=A)[1]['rules']; rules = lambda n: go('/api/admin_ladder_save', admin=A, rules={'numbers': now['numbers'] | n, 'cards': now['cards']})
+    ok(inn('enter', user=1)[1]['bots'] is True and 'name' in inn('bot', user=1)[1], 'bot accesi in partenza'); ok(rules({'bots': 2})[0] == 400 and rules({'bots': 0})[0] == 200 and inn('enter', user=1)[1]['bots'] is False and inn('bot', user=1)[1] == {'off': True} and lad()[1]['numbers']['bots'] == 0, 'bot spenti: nessun avversario finto')
+    go('/api/admin_ladder_undo', admin=A); ok('name' in inn('bot', user=1)[1], 'riaccesi')
     r2 = lad('decks', decks={'A': r['decks']['A'] + ['07_BLUE'] * 3}, chosen='A')[1]; ok(r2['pool'] == r['pool'] and '07_BLUE' not in r2['decks']['A'], 'rimettere una bannata non regala carte')
     ok(lad('decks', decks={'Z': ['01_BLUE']}, chosen='Z')[1]['fixed'] == {}, 'un mazzo eliminato non lascia avvisi')
     decks({'07_BLUE': 3, '01_BLUE': 1}, A=['07_BLUE', '01_BLUE']); res = []; ts = [threading.Thread(target=lambda: res.append(lad()[0])) for _ in range(6)]

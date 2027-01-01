@@ -84,6 +84,7 @@ class Seeker:
 	var climb := {}           # punti, Token, mazzo, carte possedute e regole, da account/ladder.py
 	var at := Time.get_ticks_msec()
 	var calling := false      # sta arrivando un bot
+	var bots := true          # falso: l'amministratore li ha spenti, si aspettano solo persone
 
 
 ## Un giocatore. Durante il duello e' anche il suo "agente": gira le domande al client.
@@ -735,7 +736,12 @@ func _seek(c: Conn, msg: Dictionary) -> void:
 	s.climb = _climb(r)
 	c.seek = s
 	seekers.append(s)
-	c.ws.send(P.encode({"t": "seeking", "secs": seek_ms / 1000}))
+	s.bots = r.get("bots") != false
+	_tell_seeker(s)
+
+
+func _tell_seeker(s: Seeker) -> void:
+	s.conn.ws.send(P.encode({"t": "seeking", "secs": seek_ms / 1000, "bots": s.bots}))
 
 
 ## Dal server degli account i numeri arrivano con la virgola.
@@ -758,7 +764,8 @@ func _unseek(c: Conn) -> void:
 		c.born = Time.get_ticks_msec()
 
 
-## Prima si cercano due persone della stessa divisione, o vicine di punti. Chi aspetta troppo trova un bot.
+## Prima si cercano due persone della stessa divisione, o vicine di punti. Chi aspetta troppo trova un bot,
+## se l'amministratore non li ha spenti: lo si richiede ogni volta, cosi' vale anche per chi sta gia' cercando.
 func _match(now: int) -> void:
 	for a in seekers.duplicate():
 		if a.conn == null or a.calling:
@@ -802,6 +809,13 @@ func _call_bot(s: Seeker) -> void:
 		var c: Conn = s.conn
 		_unseek(c)
 		_refuse(c, r.error)
+		return
+	if r.get("off") == true:
+		s.calling = false
+		s.at = Time.get_ticks_msec()
+		if s.bots:
+			s.bots = false
+			_tell_seeker(s)
 		return
 	var bot := Bot.new()
 	bot.name = P.clean_name(r.name)

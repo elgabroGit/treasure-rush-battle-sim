@@ -27,6 +27,7 @@ def division(points): return min(4, points // (STEP * 3))
 
 # Valori modificabili dal pannello amministratore: nome, minimo, massimo, normale
 NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more': (0, 20, 3), 'win_tokens': (0, 50, 4), 'lose_tokens': (0, 50, 2),
+    'bots': (0, 1, 1),               # 0: nella Scalata si aspettano solo persone
     'pack': (1, 100, 6), 'shop_many': (1, 12, 6),
     'turn_min': (1, 30, 5), 'free_min': (1, 30, 5), 'ban_secs': (10, 300, 30), 'edit_secs': (20, 600, 120)}   # tempi dei duelli (free_min: stanze online libere): li applica net/server.gd
 for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
@@ -460,12 +461,14 @@ class Ladder:
         bad = self.deck_problem(deck, r['pool'], cards)
         if bad: raise self.Bad(bad)
         return {'points': r['points'], 'tokens': r['tokens'], 'deck': deck, 'pool': r['pool'], 'limits': {k: v['limit'] for k, v in cards.items()},
-            'times': {k: n[k] for k in ('turn_min', 'ban_secs', 'edit_secs')},
+            'bots': bool(n['bots']), 'times': {k: n[k] for k in ('turn_min', 'ban_secs', 'edit_secs')},
             'bannable': [k for k in CARDS if cards[k]['ban'] and cards[k]['limit'] > 0]}
 
     def internal_ladder_bot(self, c, d):
         """Un avversario finto del livello del giocatore. A volte usa il mazzo di un giocatore vero della stessa divisione."""
-        r = self.climber(c, int(d['user'])); _, cards = self.ladder_now(c); div = division(r['points']); dice = self.dice
+        r = self.climber(c, int(d['user'])); n, cards = self.ladder_now(c)
+        if not n['bots']: return {'off': True}   # spenti dall'amministratore, anche se la ricerca era gia' partita
+        div = division(r['points']); dice = self.dice
         for _i in range(20):
             name = (dice.choice(NAMES) + dice.choice(['', '_', '']) + dice.choice(NICKS) + dice.choice(TAILS))[:16]
             if not c.execute('select 1 from users where username=? or name=? collate nocase', (name, name)).fetchone(): break
