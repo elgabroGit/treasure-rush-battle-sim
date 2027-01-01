@@ -8,7 +8,7 @@ La modalità classificata: si parte da Bronzo I con un mazzo semplice, si vincon
 |---|---|
 | [account/ladder.py](../../account/ladder.py) | Tutti i conti: punti, Token, carte possedute, bustine, negozio, Officina, classifica, bot, regole dell'amministratore |
 | [net/server.gd](../../net/server.gd) | Coda, ricerca dell'avversario, Card Ban Phase, duello (anche contro i bot), risultato |
-| [ui/ladder.gd](../../ui/ladder.gd) | Le schermate: Gioca, Mazzi, Bustine e negozio, Classifica |
+| [ui/ladder.gd](../../ui/ladder.gd) | Le schermate: Gioca, Mazzi, Bustine e negozio, Classifica, Guida |
 | [ui/ladder_forge.gd](../../ui/ladder_forge.gd) | Officina: sbriciola e crea carte |
 | [ui/ladder_deck.gd](../../ui/ladder_deck.gd) | Editor con le sole carte possedute, usato anche dopo i ban |
 | [ui/ladder_prep.gd](../../ui/ladder_prep.gd) | Scelta del ban e ritocco del mazzo |
@@ -25,6 +25,10 @@ Cinque divisioni (Bronzo, Argento, Oro, Platino, Maestro), tre gradini ciascuna,
 - Vittoria: +25. Sconfitta: -10 a Bronzo, 3 in più a ogni divisione (-22 a Maestro).
 - Battere chi sta più in alto vale fino a 8 punti in più, perdere contro di lui costa fino a 8 in meno. E viceversa.
 - Sotto zero non si scende.
+
+La linguetta "Guida" mostra i cinque stemmi completi e spiega tutto; si apre anche dalla scelta del primo mazzo. Punti e prezzi li legge dal server (`numbers`), quindi restano giusti se l'amministratore li cambia. Se cambiano le regole vanno rivisti i testi di `_guide()` in `ui/ladder.gd`.
+
+Nella Bacheca del profilo ci sono gli stemmi raggiunti (`_ranks()` in `ui/account.gd`), che non si perdono scendendo. Il rank più alto viene da `best`; le date (`reached`) non sono salvate: il server le ricava ripercorrendo i duelli giocati.
 
 ## Token
 

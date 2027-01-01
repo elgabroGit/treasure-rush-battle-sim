@@ -26,7 +26,8 @@ I mazzi e le opzioni restano.
 
 
 GIOCARE ONLINE
-0. La prima volta crea un account: nome utente, email e password. Vale anche
+0. La prima volta crea un account: nome utente, email e password, oppure
+   "Registrati con Google" e scegli solo il nome. Vale anche
    su telefono e browser (https://treasurerushgame.elgabroweb.it).
    Contro il computer non serve, ma con l'account ritrovi i tuoi mazzi
    e la tua Storia su ogni dispositivo.
@@ -133,4 +134,5 @@ CONSIGLI
   e regole, oppure tocca una modalità veloce. Le tue regole preferite le puoi salvare.
 - "Scalata", nel menu, è la classificata: serve un account. Parti da Bronzo con un mazzo semplice,
   vinci punti e Token, apri bustine e sali fino a Maestro. Prima di ogni duello ognuno banna una carta.
+  La linguetta "Guida" spiega tutto; gli stemmi raggiunti restano nella Bacheca del profilo.
 - "Modalità esperto", dentro Duello Libero, ha ancora più regole e il debug.

@@ -16,6 +16,7 @@ Ogni richiesta è un POST con dentro del JSON. L'indirizzo decide la funzione: `
 | Gruppo | Richieste |
 |---|---|
 | Senza accesso | `register`, `login`, `forgot`, `reset` |
+| Con Google | `ways`, `google_poll`, `google_register`, e le pagine `/api/google_go`, `/api/google`, `/api/google_yes` |
 | Accesso | `me`, `logout`, `password`, `email`, `verify`, `resend` |
 | Profilo | `update`, `avatar`, `profile` |
 | Mazzi e partite | `decks`, `save_decks`, `matches` |
@@ -35,7 +36,9 @@ erDiagram
     users {
         text username
         text email
-        text pw "impronta"
+        text pw "impronta, vuota con il solo Google"
+        text google "numero dell'account Google"
+        int accepted "quando ha accettato i termini"
         text name
         text shown "campi visibili"
         text decks
@@ -64,6 +67,52 @@ erDiagram
         text reason
     }
 ```
+
+## Entra con Google
+
+File: [account/gauth.py](../../account/gauth.py). Il gioco gira su Windows, Android e browser, ma Google vuole una pagina web. Perciò l'accesso si fa nel browser, e il gioco aspetta la risposta dal server.
+
+```mermaid
+sequenceDiagram
+    participant G as Gioco
+    participant B as Browser
+    participant A as Account
+    participant O as Google
+    Note over G: inventa una chiave segreta
+    G->>B: apre google_go con l'impronta della chiave
+    B->>A: google_go
+    A-->>B: vai da Google
+    B->>O: scelgo il mio account
+    O-->>B: torna ad /api/google con un codice
+    B->>A: /api/google
+    A->>O: il codice è valido? (con il segreto)
+    O-->>A: email e numero dell'account
+    A-->>B: "Sei tu?" e quattro cifre
+    B->>A: Sì, entra
+    G->>A: google_poll, con la chiave
+    A-->>G: accesso, oppure "scegli il nome utente"
+```
+
+- **Le quattro cifre** compaiono nel gioco e nella pagina. Se qualcuno ti manda un suo collegamento per entrare al posto tuo, le cifre non sono quelle che vedi tu.
+- A Google si chiedono solo `openid email`. La password di Google non passa mai da qui.
+- Si riconosce l'account dal numero dato da Google (`sub`), non dall'email, che può cambiare.
+- **Niente doppioni:** se l'email è già di un account del gioco, Google si collega a quello solo se l'email è confermata da entrambe le parti. Altrimenti un estraneo potrebbe iscriversi con la tua email e aspettarti dentro.
+- Il segreto sta solo sulla VPS: lo chiede `sudo treasure-google`. Finché manca, `ways` risponde di no e il tasto non compare.
+- Chi entra solo con Google non ha una password. Per cambiare email, aggiungere una password o eliminare l'account deve essere entrato da meno di 15 minuti.
+
+Per creare un account, con o senza Google, bisogna dichiarare di avere almeno 14 anni o il permesso di un genitore e accettare i [termini](../../web/termini.html). Il server salva quando.
+
+## Parole vietate
+
+File: [account/words.py](../../account/words.py). Nei nomi e nel profilo una parola vietata viene rifiutata; nella chat diventa asterischi.
+
+| Voce | Cosa blocca |
+|---|---|
+| `culo` | Solo quella parola: "calcolo" e "ridicolo" passano |
+| `troiett*` | Tutto ciò che comincia così |
+| `*cazz*` | Anche dentro altre parole |
+
+Le grafie simili si riconoscono da sole: accenti, numeri al posto delle lettere ("c4zzo"), lettere ripetute, punti in mezzo. Ogni voce diventa un'espressione regolare, scritta in modo da valere sia in Python sia in Godot: il server di gioco la chiede ogni 5 minuti (`/internal/words`) e non ha un elenco suo. L'elenco si cambia dal [pannello amministratore](Amministratore.md#parole-vietate).
 
 ## La Storia, un dispositivo alla volta
 

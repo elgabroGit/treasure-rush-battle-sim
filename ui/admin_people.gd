@@ -1,12 +1,13 @@
 ## Pannello amministratore, linguetta "Giocatori": chi si e' registrato, chi gioca senza account (si conosce solo
 ## l'indirizzo IP, che il server cancella dopo 90 giorni) e lo storico delle partite. I dati stanno solo sul server:
-## account/people.py. Qui si guarda e basta.
+## account/people.py. Da qui si elimina anche un account e si scelgono le parole vietate (account/words.py).
 extends Control
 
 const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const P := preload("res://net/protocol.gd")
-const SHOW := ["Registrati", "Ospiti (IP)"]
+const Inspector := preload("res://ui/inspector.gd")
+const SHOW := ["Registrati", "Ospiti (IP)", "Parole vietate"]
 
 var panel                      # ui/admin.gd
 var data := {}                 # users, guests, games: cio' che manda il server
@@ -19,6 +20,9 @@ var people: VBoxContainer
 var log_: VBoxContainer
 var head: Label
 var more_btn: Button
+var delete_btn: Button
+var words: Array = []          # parole vietate nei nomi e nella chat
+var chosen := ""                # nome utente di chi si sta guardando
 
 
 func setup(p) -> void:
@@ -52,6 +56,8 @@ func setup(p) -> void:
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.clip_text = true
 	line.add_child(head)
+	delete_btn = Style.glow(p._button(line, "Elimina account", _delete), Style.DANGER)
+	delete_btn.hide()
 	p._button(line, "Mostra tutte", func(): _choose({}, "Tutte le partite"))
 	log_ = _scroll(right)
 	_load()
@@ -80,11 +86,59 @@ func _ask(what: String, d := {}) -> Dictionary:
 	return r
 
 
+func _delete() -> void:
+	var w := who.duplicate()
+	var name_ := chosen
+	if not await Inspector.confirm(panel, "Eliminare per sempre l'account di %s?\nSpariscono profilo, mazzi, Storia, Scalata e premi. Non si può annullare." % name_, "Elimina", "Annulla"):
+		return
+	var r := await _ask("admin_delete", {"user": w.user, "username": name_})
+	if not r.has("error"):
+		await _load()
+		panel._tell(r.text)
+
+
+## Aggiunge o toglie una parola. Vale subito per i nomi, entro 5 minuti per la chat.
+func _word(what: String, word: String) -> void:
+	var r := await _ask("admin_words", {what: word})
+	if r.has("error"):
+		return
+	words = r.words
+	_fill()
+	panel._tell("%s: %s. Nella chat vale entro 5 minuti." % ["Aggiunta" if what == "add" else "Tolta", word])
+
+
+func _fill_words() -> void:
+	people.add_child(panel._wrapped("Nei nomi e nei profili si rifiutano, nella chat diventano asterischi. Numeri al posto delle lettere, lettere ripetute e punti in mezzo si riconoscono da soli.\nparola = solo quella. parola* = anche come inizio. *parola* = anche dentro altre parole."))
+	var row := HBoxContainer.new()
+	people.add_child(row)
+	var e := LineEdit.new()
+	e.placeholder_text = "Nuova parola"
+	e.max_length = 32
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(e)
+	var add := func(): _word("add", e.text)
+	e.text_submitted.connect(func(_t): add.call())
+	Style.glow(panel._button(row, "Aggiungi", add), Style.ADD)
+	for w in words:
+		if search != "" and not w.contains(search):
+			continue
+		var b := Button.new()
+		b.text = "Togli"
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.custom_minimum_size = Vector2(Style.px(110, 150), Style.px(36, 70))
+		b.pressed.connect(func():
+			Audio.play("ui_click")
+			_word("remove", w))
+		panel._row(people, w, b)
+
+
 func _load() -> void:
 	var r := await _ask("admin_people")
 	if r.has("error"):
 		return
 	data = r
+	var l := await _ask("admin_words")
+	words = l.get("words", [])
 	panel._tell("%d registrati, %d ospiti negli ultimi 90 giorni, %d partite in tutto." % [r.users.size(), r.guests.size(), int(r.games)])
 	_fill()
 	_choose({}, "Tutte le partite")
@@ -103,6 +157,9 @@ func _clear(col: Control) -> void:
 
 func _fill() -> void:
 	_clear(people)
+	if show_only == 2:
+		_fill_words()
+		return
 	var any := false
 	for u in data.get(["users", "guests"][show_only], []):
 		var name_: String = u.username if show_only == 0 else u.ip
@@ -121,9 +178,13 @@ func _fill() -> void:
 		b.clip_text = true
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.add_theme_font_size_override("font_size", int(Style.px(18, 25)))
+		if u.get("rude") == true:
+			b.text = "NOME DA CONTROLLARE: " + text
+			b.add_theme_color_override("font_color", Color("ff9b8a"))
 		b.pressed.connect(func():
 			Audio.play("ui_click")
-			_choose({"user": u.id} if show_only == 0 else {"guest": u.ip}, "Partite di " + name_))
+			chosen = name_
+			_choose({"user": u.id} if show_only == 0 else {"guest": u.ip}, name_))
 		people.add_child(b)
 	if not any:
 		people.add_child(panel._wrapped("Nessuno."))
@@ -131,6 +192,7 @@ func _fill() -> void:
 
 func _choose(w: Dictionary, title: String) -> void:
 	who = w
+	delete_btn.visible = w.has("user")
 	head.text = title
 	games = []
 	_clear(log_)
@@ -156,8 +218,8 @@ func _more() -> void:
 
 
 func _game(g: Dictionary) -> Label:
-	var a := str(g.a) if g.a != null else (str(g.ip) if g.ip != "" else "Eliminato")
-	var b := str(g.b) if g.b != null else "Eliminato"
+	var a := str(g.a) if g.a != null else (str(g.ip) if g.ip != "" else "Giocatore eliminato")
+	var b := str(g.b) if g.b != null else "Giocatore eliminato"
 	var won: String = "patta" if g.winner < 0 else "vince " + (a if g.winner == 0 else b)
 	var long := "" if g.turns == 0 else ", %d turni, %d min" % [int(g.turns), ceili(g.secs / 60.0)]
 	var l: Label = panel._wrapped("%s   %s\n%s contro %s: %s%s" % [when(g.at), g.mode, a, b, won, long])

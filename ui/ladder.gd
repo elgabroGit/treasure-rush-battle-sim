@@ -13,7 +13,7 @@ const Inspector := preload("res://ui/inspector.gd")
 const Fx := preload("res://ui/fx.gd")
 const Forge := preload("res://ui/ladder_forge.gd")
 const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
-const TABS := [["home", "Gioca"], ["decks", "Mazzi"], ["shop", "Bustine e negozio"], ["forge", "Officina"], ["top", "Classifica"]]
+const TABS := [["home", "Gioca"], ["decks", "Mazzi"], ["shop", "Bustine e negozio"], ["forge", "Officina"], ["top", "Classifica"], ["guide", "Guida"]]
 const BASE := 10               # Token che restano sempre
 const MOST_DECKS := 12
 const RULES := "5 passi per vincere, +1 passo ogni 10 turni. Prima di ogni duello ciascuno banna una carta e può ritoccare il mazzo.\n\nChi vince guadagna punti e Token, chi perde ne perde un po'. Si gioca con i Token che si hanno, al massimo 30, e mai con più di 5 di vantaggio. I Token oltre i 10 si possono spendere: ma spendendoli ne hai meno in partita."
@@ -29,6 +29,8 @@ var fx := Fx.new()
 var busy := false
 var seek_from := 0             # quando e' iniziata la ricerca, 0 se non si cerca
 var seek_note: Label
+var starters := {}             # mazzi fra cui scegliere, la prima volta
+var first_numbers := {}        # prezzi e punti, prima di aver cominciato
 var shade: ColorRect           # finestra sopra la pagina: ricerca o bustina
 
 
@@ -107,7 +109,9 @@ func setup(m, first := "home") -> void:
 			status.text = r.error
 			return
 		if r.get("started") == false:
-			_choose_start(r.starters)
+			starters = r.starters
+			first_numbers = r.get("numbers", {})
+			_choose_start(starters)
 			return
 		_take(r)
 		if main.climb_wait == 0 or _games() > before:
@@ -138,7 +142,9 @@ func back() -> void:
 		_stop_seek()
 	elif shade != null:
 		_close_shade()
-	elif page in ["home", ""]:
+	elif page == "guide" and climb.is_empty():
+		_choose_start(starters)
+	elif page in ["home", "", "start"]:
 		main.show_menu()
 	else:
 		show_page("home")
@@ -183,7 +189,7 @@ func show_page(k: String) -> void:
 		tabs[t].add_theme_color_override("font_color", Style.GOLD if t == k else Color(1, 1, 1, 0.8))
 	_purse()
 	status.text = ""
-	{"home": _home, "decks": _decks, "shop": _shop, "top": _top}[k].call()
+	{"home": _home, "decks": _decks, "shop": _shop, "top": _top, "guide": _guide}[k].call()
 
 
 func _clear() -> void:
@@ -263,9 +269,16 @@ func _choose_start(starters: Dictionary) -> void:
 	body.add_child(l)
 	var hint := Style.label("Parti da Bronzo I con 10 Token e 30 carte: le 25 del mazzo e altre 5. Le altre le conquisti vincendo.", int(Style.px(25, 30)), Color("dfe8ff"))
 	hint.size = Vector2(1920, 40)
-	hint.position = Vector2(0, Style.px(180, 184))
+	hint.position = Vector2(0, Style.px(180, 200))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(hint)
+	var help: Button = main._button(body, "Come funziona la Scalata?", func():
+		page = "guide"
+		_clear()
+		_guide())
+	help.position = Vector2(1420, Style.px(112, 108))
+	help.size = Vector2(440, Style.px(56, 76))
+	help.add_theme_font_size_override("font_size", int(Style.px(24, 30)))
 	var i := 0
 	for c in ["BLUE", "RED", "GREEN"]:
 		var s: Dictionary = starters[c]
@@ -693,6 +706,54 @@ func _open_pack() -> void:
 	_shade_button("Continua", func():
 		_close_shade()
 		show_page("shop"))
+
+
+# ---------------------------------------------------------------- guida
+
+## I rank, tutti completi, e le regole. I numeri sono quelli del server: l'amministratore li puo' cambiare.
+func _guide() -> void:
+	var n: Dictionary = first_numbers if climb.is_empty() else climb.numbers
+	var col := _box(Rect2(60, 165, 1800, 850), "I rank della Scalata", true)
+	var row := HBoxContainer.new()
+	row.name = "Rank"
+	col.add_child(row)
+	var here := -1 if climb.is_empty() else P.rank_index(climb.points) / 3
+	for d in P.DIVISIONS.size():
+		var from := d * 3 * P.RANK_STEP
+		var one := VBoxContainer.new()
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_theme_constant_override("separation", 0)
+		row.add_child(one)
+		one.add_child(Awards.division(d, 3, Style.px(270, 290)))
+		for t in [[P.DIVISIONS[d], Style.px(34, 40), Color.WHITE], ["da %d a %d punti" % [from, from + 3 * P.RANK_STEP - 1] if d < P.DIVISIONS.size() - 1 else "da %d punti in su" % from, Style.px(21, 26), Color("dfe8ff")],
+				["Sei qui: %s" % P.rank_name(climb.points) if d == here else "", Style.px(22, 27), Style.GOLD]]:
+			_line(one, t[0], t[1], t[2]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line(col, "Ogni divisione ha tre gradini, I, II e III: sono le gemme sotto lo stemma. Se ne accende una ogni %d punti, e dopo la terza si passa alla divisione successiva." % P.RANK_STEP, Style.px(24, 30), Color("dfe8ff"), true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 50)
+	col.add_child(both)
+	var sides: Array = []
+	for i in 2:
+		var side := VBoxContainer.new()
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side.add_theme_constant_override("separation", int(Style.px(6, 10)))
+		both.add_child(side)
+		sides.append(side)
+	var num := func(k: String, usual: int) -> int: return int(n.get(k, usual))
+	var texts := [
+		["Come si comincia", "Scegli uno dei tre mazzi di partenza: parti da Bronzo I con %d Token e 30 carte. Nella Scalata si gioca solo con le carte che possiedi qui, non con quelle degli altri modi di gioco." % BASE],
+		["Un duello", "5 passi per vincere, +1 passo ogni 10 turni. Il gioco cerca un giocatore del tuo livello; se non c'è arriva un avversario controllato dal computer, con il segno BOT. Più sali e più i bot sono bravi."],
+		["Card Ban Phase", "Prima di ogni duello ciascuno sceglie di nascosto una carta da bannare, fra le più forti. I due ban valgono per entrambi. Poi hai un minuto per ritoccare il mazzo: quello salvato non cambia."],
+		["Punti", "Una vittoria dà circa %d punti, una sconfitta ne toglie circa %d a Bronzo e un po' di più a ogni divisione. Battere chi sta più in alto vale di più, perdere contro di lui costa meno. Si può scendere di rank, ma gli stemmi raggiunti restano nella Bacheca del profilo." % [num.call("win_points", 25), num.call("lose_points", 10)]],
+		["Token", "Una vittoria ne dà %d, una sconfitta ne toglie %d. I primi %d sono tuoi per sempre. In duello usi quelli che hai, al massimo %d e con non più di 5 di vantaggio sull'avversario." % [num.call("win_tokens", 4), num.call("lose_tokens", 2), BASE, P.PLAY_TOKENS]],
+		["Spendere o tenere?", "I Token oltre i %d si possono spendere, ma poi ne hai meno in partita: carte migliori oppure più Token, la scelta è tua." % BASE],
+		["Carte nuove", "Una bustina costa %d Token e ha 5 carte a caso. Nel negozio trovi ogni giorno carte diverse, uguali per tutti. Nell'Officina sbricioli quelle che non usi e con i Frammenti crei quelle che ti mancano." % num.call("pack", 6)],
+		["Carte limitate", "Per tenere equilibrato il gioco alcune carte possono essere bannate dalla Scalata o permesse in meno copie. Se ne hai una nel mazzo, il gioco te lo dice."],
+	]
+	for i in texts.size():
+		var side: Control = sides[0 if i < 4 else 1]
+		_line(side, texts[i][0], Style.px(28, 34), Style.GOLD)
+		_line(side, texts[i][1], Style.px(23, 29), Color("dfe8ff"), true)
 
 
 # ---------------------------------------------------------------- classifica

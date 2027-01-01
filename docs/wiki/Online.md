@@ -26,6 +26,7 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 - Al massimo 200 caratteri, e 8 messaggi ogni 10 secondi. Il server controlla da solo: un client modificato non può superarli.
 - Passa dalla stessa coda degli eventi (`post`), quindi chi perde la linea riceve i messaggi quando rientra.
 - Nessuno salva i messaggi. Ognuno può silenziare l'avversario.
+- Le [parole vietate](Account.md#parole-vietate) diventano asterischi sul server, prima di partire: nessuno dei due giochi deve saperle.
 - Il testo si scrive con `add_text`, mai come formattazione: altrimenti un giocatore potrebbe inserire immagini o collegamenti.
 - Le versioni vecchie ignorano `chat`, perciò `PROTOCOL` non è cambiato. Ogni gioco dice al server se ha la chat, così l'altro viene avvisato se non può essere letto.
 

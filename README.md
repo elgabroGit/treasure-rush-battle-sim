@@ -379,6 +379,8 @@ sequenceDiagram
 - **Il biglietto** evita di dare al server di gioco la chiave d'accesso.
 - **Nome e risultato** li stabilisce il server, mai il client.
 - **Tentativi limitati** su accesso, registrazione e codici.
+- **Google:** si entra anche con Google ([account/gauth.py](account/gauth.py)), chiedendo solo l'email.
+- **Linguaggio:** le parole vietate ([account/words.py](account/words.py)) si rifiutano nei nomi e si coprono nella chat.
 - **Dati:** ogni giocatore sceglie cosa mostrare, può scaricare tutto o eliminare l'account.
 
 ---
@@ -487,6 +489,8 @@ godot --path . --audio-driver Dummy --script res://tests/play_ui.gd
 python account/test_server.py
 python account/test_ladder.py
 python account/test_people.py
+python account/test_google.py
+python account/test_words.py
 ```
 
 **Online in locale**, senza account: un server e due finestre di gioco.

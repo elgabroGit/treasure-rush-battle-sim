@@ -2,6 +2,8 @@
 ## Qui non si salva mai la password, solo la chiave d'accesso ricevuta dal server.
 extends Node
 
+const SITE := "https://treasurerushgame.elgabroweb.it/"   # termini e privacy
+
 signal changed                 # entrato, uscito o profilo cambiato
 
 ## I test usano un altro file. Quelli che se ne dimenticano ("--script") non trovano comunque l'accesso vero:
@@ -78,6 +80,20 @@ func trial() -> bool:
 func played(mode: String, foe: String, winner: int, turns: int, secs: int) -> void:
 	if on() and not trial():
 		ask("played", {"mode": mode, "foe": foe, "winner": winner, "turns": turns, "secs": secs}, 8.0)
+
+
+## Accesso con Google (account/gauth.py): la chiave resta nel gioco, nell'indirizzo va solo la sua impronta.
+static func google_key() -> String:
+	return Crypto.new().generate_random_bytes(32).hex_encode()
+
+
+func google_page(key: String) -> String:
+	return "%s/google_go?k=%s" % [url, key.sha256_text()]
+
+
+## Il codice che deve comparire uguale nella pagina: stesso conto di "pin" in account/gauth.py.
+static func google_pin(key: String) -> String:
+	return "%04d" % (key.sha256_text().left(12).hex_to_int() % 10000)
 
 
 func leave() -> void:

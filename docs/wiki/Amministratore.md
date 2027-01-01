@@ -35,11 +35,18 @@ Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **
 
 ## La linguetta "Giocatori"
 
-Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Si guarda e basta, e serve la password della VPS.
+Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Serve la password della VPS.
+
+- **Elimina account**, in rosso, toglie per sempre un giocatore con mazzi, Storia e Scalata. Chiede conferma e non si annulla. Le sue partite restano nello storico degli avversari, senza nome; quelle tra due account eliminati non si mostrano.
+- "NOME DA CONTROLLARE" segna chi ha nel nome una parola vietata. Chi c'era già prima del divieto non viene toccato: decidi tu.
 
 - Di chi non ha un account si conosce solo l'**indirizzo IP**. Non è una persona: in una casa lo condividono in tanti, e il telefono lo cambia spesso.
 - È un dato personale: si cancella da solo dopo 90 giorni (`KEEP` in `account/people.py`) ed è dichiarato in `web/privacy.html`. Di chi ha un account l'IP non si salva.
 - Le partite contro il computer le racconta il gioco (`played` in `net/account.gd`), dalla versione 2.26 e solo con la connessione. Non danno premi, quindi il server si fida.
+
+### Parole vietate
+
+Il terzo elenco della linguetta: le parole rifiutate nei nomi e coperte nella chat. `parola` blocca solo quella, `parola*` anche ciò che comincia così, `*parola*` anche se è dentro un'altra. Le varianti come "p4rola" o "paaarola" si riconoscono da sole. Si possono togliere anche le voci di partenza. Vale subito per i nomi, entro 5 minuti per la chat. [Come funziona](Account.md#parole-vietate).
 
 ## Quali valori valgono
 Il pannello lavora su una **bozza**. Fuori dal pannello la Storia usa, in ordine:

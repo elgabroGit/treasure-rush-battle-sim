@@ -37,5 +37,6 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     c.close(); go('/api/tuning', ip='9.9.9.9')
     ok('5.5.5.5' not in str(P()) and G(guest='5.5.5.5')['games'] == [] and len(G(user=1)['games']) == 3, 'dopo 90 giorni gli IP spariscono, le partite degli utenti no')
     ok(len(go('/api/export', token=T)[1]['dump']['contro_il_computer']) == 1, 'nei dati esportati')
+    go('/internal/match', key='k', p0=77, p1=78, winner=1, turns=1, secs=1, reason='abbandono', rules={}); ok(all(x['a'] or x['b'] or x['ip'] for x in G()['games']), 'le partite tra account eliminati non si vedono')
     go('/api/delete', token=T, old='password1'); ok('Mario' not in str(P()) and all(x['a'] != 'Mario' for x in G()['games']), 'account eliminato: sparisce')
 print('utenti:', 'tutto OK' if not bad else f'{bad} ERRORI'); sys.exit(bad > 0)

@@ -15,7 +15,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Vista 3D** del tavolo, con un pulsante durante il duello (anche online). La scelta viene ricordata.
 - **Menu** (dalla 2.24): tre pulsanti grandi, Storia, Duello Libero e Gioca online, e sotto il resto. Dalla 2.25 il quarto è la Scalata.
 - **Duello Libero** (dalla 2.24): contro il computer, con mazzi, avversario e regole a scelta. Modalità veloci "Classica" (10 Token, 3 passi, +1 ogni 10 turni) ed "Epica" (30, 5, ogni 2: come gioca di solito l'utente), più fino a 6 salvate dal giocatore sul dispositivo. `ui/free_duel.gd`.
-- **Scalata** (dalla 2.25, regole dell'utente): classificata con account. Si parte da Bronzo I con 10 Token e 30 carte (un mazzo e 5 Comuni; dalla 2.26 i mazzi hanno 15 carte Blu, Rosse o Verdi e 10 degli altri due colori, scelta dell'utente: di un colore solo perdevano sempre), si sale fino a Maestro III. Token che si guadagnano e si spendono, mai sotto 10; in duello al massimo 30 e con 5 di vantaggio (scelte dell'utente). Bustine, negozio del giorno, Officina con i Frammenti, classifica, rank nel profilo. Se manca un avversario arriva un bot con il segno "BOT", sempre più forte. 5 passi, +1 ogni 10 turni. Prima di ogni duello la **Card Ban Phase**: ognuno banna una carta, per tutti e due, e ritocca il mazzo. Dal pannello amministratore si regolano ban list, lista della Ban Phase, probabilità, prezzi e Frammenti. `docs/wiki/Scalata.md`.
+- **Scalata** (dalla 2.25, regole dell'utente): classificata con account. Si parte da Bronzo I con 10 Token e 30 carte (un mazzo e 5 Comuni; dalla 2.26 i mazzi hanno 15 carte Blu, Rosse o Verdi e 10 degli altri due colori, scelta dell'utente: di un colore solo perdevano sempre), si sale fino a Maestro III. Token che si guadagnano e si spendono, mai sotto 10; in duello al massimo 30 e con 5 di vantaggio (scelte dell'utente). Bustine, negozio del giorno, Officina con i Frammenti, classifica, rank nel profilo. Se manca un avversario arriva un bot con il segno "BOT", sempre più forte. 5 passi, +1 ogni 10 turni. Prima di ogni duello la **Card Ban Phase**: ognuno banna una carta, per tutti e due, e ritocca il mazzo. Dal pannello amministratore si regolano ban list, lista della Ban Phase, probabilità, prezzi e Frammenti. Dalla 2.27 la linguetta "Guida" spiega rank e regole, e la Bacheca del profilo mostra gli stemmi raggiunti, che non si perdono. `docs/wiki/Scalata.md`.
 - **Modalità esperto** dal Duello Libero: regole libere contro l'IA, "Controlla carte e motore" (dati delle carte e 200 partite casuali) e modalità debug: carte avversarie visibili, Token, segnalino e carte modificabili, spiegazione di ogni Valore, controlli a ogni mossa.
 - **Avvio**: al posto del logo di Godot, titolo grande con uno swoosh sul vuoto cosmico che da blu diventa viola. Nel menu quattro carte a caso, una per colore.
 - **Scarti consultabili** (dalla 2.4): un clic sugli scarti, tuoi o avversari, mostra quali carte ci sono. Sui mazzi no (scelta dell'utente).
@@ -41,10 +41,12 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Tutorial** (dalla 2.5): "Gioca il tutorial" nel menu e in "Come si gioca", proposto da solo al primissimo avvio; il pulsante resta illuminato finché non si finiscono le lezioni su quel dispositivo (dalla 2.25, `shaders/beckon.gdshader`). Partita vera ma preparata, con fumetti che indicano cosa toccare (niente voce, scelta dell'utente). Cinque turni guidati, poi si finisce da soli contro l'IA facile. `ui/tutorial.gd`.
 - **Pannello amministratore** (dalla 2.6): prova di ogni sfida della Storia, valori di avversari, bustine e singole carte per ogni fase. Dal sito (`/admin/`) e dalle Opzioni. La password del gioco installato vale solo su quel dispositivo; pubblicare per tutti chiede quella scelta sulla VPS con `sudo treasure-admin`. `docs/wiki/Amministratore.md`.
 - **Giocatori** nel pannello amministratore (dalla 2.26): utenti registrati, ospiti riconosciuti dall'IP e storico di tutte le partite. Gli IP si cancellano dopo 90 giorni (scelta nostra, per la privacy).
+- **Entra con Google** (dalla 2.27): si sceglie solo il nome utente. Si chiede a Google solo l'email. Se l'email è già di un account del gioco si collega a quello, ma solo se è confermata da entrambe le parti (scelta dell'utente). Il tasto compare dopo `sudo treasure-google` sulla VPS.
+- **Regole della comunità** (dalla 2.27): per creare un account si accettano i termini e si dichiara di avere 14 anni o il permesso di un genitore. Parole vietate rifiutate nei nomi e coperte nella chat, con elenco nel pannello amministratore, da cui si eliminano anche gli account.
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.26), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.27), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -74,6 +76,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 
 ## Cose in sospeso
 Da verificare:
+- **Entra con Google** con il Google vero: provato solo con uno finto.
 - Email dei codici: la casella è `treasurerush@elgabroweb.it`. Provare il recupero della password con un indirizzo vero.
 - Gioco nel browser su un telefono vero e su Safari/iPhone (provato in Chrome sul PC, anche simulando un telefono).
 - **Vista 3D su un telefono vero**: provata solo sul PC in modalità telefono. Guardare la fluidità.
@@ -92,7 +95,6 @@ Domande senza risposta dell'utente:
 - Ordine degli effetti: il video dice "prima la carta con il Valore più alto, a parità quella che costa di più". Il gioco usa copie, spostamenti, poi il resto a partire da chi comincia il turno. Va cambiato?
 
 Proposte non ancora decise:
-- "Registrati con Google": chiesto dall'utente, servono le credenziali create da loro su Google Cloud.
 - Guardare le partite in corso, senza rivelare le carte coperte.
 - Effetto cosmico anche quando Olam'Akhel batte una carta.
 - Passaggi "Annulla blocco" di Windows nel LEGGIMI.

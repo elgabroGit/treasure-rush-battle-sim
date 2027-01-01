@@ -8,6 +8,7 @@ const DB := preload("res://core/card_db.gd")
 var bad := 0
 var shots := ""
 var mails := ""
+var fake := ""                  # finto Google
 var main
 var tag := "%d" % (OS.get_process_id() % 100000)
 
@@ -17,6 +18,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--mail="):
 			mails = a.trim_prefix("--mail=")
+		elif a.begins_with("--google="):
+			fake = a.trim_prefix("--google=")
 		elif not a.begins_with("--"):
 			shots = a
 	_run()
@@ -101,6 +104,9 @@ func _run() -> void:
 	await shot("registrazione")
 	fill({"again": "segretissima"})
 	press("Crea l'account")
+	ok("accettare i termini" in main.screen.status.text, "senza accettare i termini non si crea")
+	main.screen.f.terms.button_pressed = true
+	press("Crea l'account")
 	ok(await until(func(): return main.in_lobby and "lobby" in main.screen), "registrato, si passa subito al gioco online")
 	ok(acc.inside() and main.screen.who.text == user and not main.screen.who.editable, "in partita vale il nome dell'account")
 
@@ -158,6 +164,9 @@ func _run() -> void:
 	ok(main.screen.badge != null and main.screen.badge.get_child(1).get_child_count() == 2, "stelle dell'avversario sul tavolo")
 	await create_timer(1.0).timeout
 	await shot("duello")
+	foe.say("ma che c4zzo, bella mossa")
+	ok(await until(func(): return not main.net.chat.is_empty()), "messaggio arrivato")
+	ok(str(main.net.chat).contains("ma che *****, bella mossa"), "parola vietata coperta nella chat: %s" % [main.net.chat])
 	foe.leave()
 	var won := false
 	for i in 20:
@@ -250,10 +259,67 @@ func _run() -> void:
 	press("Elimina")
 	ok(await until(func(): return main.screen.page == "login"), "account eliminato")
 	ok(not acc.inside(), "e uscito")
+	if fake != "":
+		await _google(acc)
 	for x in [Main.profile, load("res://ui/settings.gd").file, load("res://net/account.gd").file, DB.user_file, main.deck_sync._file()]:
 		DirAccess.remove_absolute(x)
 	print("account: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)
 	quit(1 if bad > 0 else 0)
+
+
+## Accesso con il finto Google di account/fake_google.py, che fa anche la parte del browser.
+func _google(acc) -> void:
+	var opened := []
+	main.screen.launch = func(u): opened.append(u)
+	var them := "goo%s@gmail.com" % tag
+	await _fetch("/who?set=" + JSON.stringify({"email": them, "sub": tag}).uri_encode())
+	ok(await until(func(): return main.screen.google), "il tasto di Google compare")
+	main.screen.show_page("login")
+	await fits("accesso con Google")
+	await shot("accesso_google")
+	press("Crea un account")
+	await fits("registrazione con Google")
+	await shot("registrazione_google")
+	press("Registrati con Google")
+	ok(opened.size() == 1 and main.screen.page == "google", "si apre il browser")
+	await fits("attesa di Google")
+	await shot("google")
+	var html := await _fetch("/browse?url=" + opened[0].uri_encode())
+	ok('"pin">%s<' % acc.google_pin(main.screen.g_key) in html, "stesso codice nel gioco e nella pagina")
+	ok(await until(func(): return main.screen.page == "google_name"), "manca solo il nome utente")
+	await fits("nome utente")
+	await shot("google_nome")
+	fill({"username": "Goo" + tag})
+	press("Crea l'account")
+	ok("accettare i termini" in main.screen.status.text, "anche qui servono i termini")
+	main.screen.f.terms.button_pressed = true
+	press("Crea l'account")
+	ok(await until(func(): return main.screen.page == "profile") and acc.me.username == "Goo" + tag and acc.me.verified, "account creato con Google")
+	press("Sicurezza e dati")
+	ok(not main.screen.f.has("old"), "niente password da scrivere")
+	await shot("google_sicurezza")
+	await acc.leave()
+	main.screen.show_page("login")
+	press("Entra con Google")
+	await _fetch("/browse?url=" + opened[1].uri_encode())
+	ok(await until(func(): return main.screen.page == "profile") and acc.me.username == "Goo" + tag, "la seconda volta si entra subito")
+	press("Sicurezza e dati")
+	main.screen._delete()
+	await process_frame
+	press("Elimina")
+	ok(await until(func(): return main.screen.page == "login"), "eliminato senza password")
+	press("Entra con Google")
+	await _fetch("/browse?ok=0&url=" + opened[2].uri_encode())
+	ok(await until(func(): return main.screen.page == "login") and "annullato" in main.screen.status.text, "annullato dalla pagina")
+
+
+func _fetch(path: String) -> String:
+	var h := HTTPRequest.new()
+	root.add_child(h)
+	h.request(fake + path)
+	var r: Array = await h.request_completed
+	h.queue_free()
+	return r[3].get_string_from_utf8()
 
 
 func _login(a, name: String) -> bool:

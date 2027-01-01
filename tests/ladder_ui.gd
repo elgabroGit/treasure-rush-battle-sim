@@ -109,6 +109,12 @@ func _run() -> void:
 	await ok(await until(func(): return main.screen.get("page") == "start"), "prima volta: si sceglie il mazzo")
 	await fits("scelta del mazzo")
 	await shot("01_inizio")
+	await press("Come funziona la Scalata?")
+	await ok(main.screen.find_child("Rank", true, false).get_child_count() == 5, "guida prima di cominciare")
+	await fits("guida, prima volta")
+	main.screen.back()
+	await process_frame
+	await ok(main.screen.page == "start", "dalla guida si torna alla scelta del mazzo")
 	main.screen.find_child("InizioRED", true, false).pressed.emit()
 	await process_frame
 	await press("Comincia")
@@ -119,6 +125,12 @@ func _run() -> void:
 	await ok(await until(func(): return main.screen.page == "home") and main.climb.tokens == 10, "iniziata con 10 Token")
 	await fits("pagina iniziale")
 	await shot("02_casa")
+	await press("Guida")
+	await fits("guida")
+	await shot("02_guida")
+	var long: ScrollContainer = main.screen.body.find_children("*", "ScrollContainer", true, false).filter(func(x): return x.is_visible_in_tree())[0]
+	long.scroll_vertical = 9999
+	await shot("02_guida_fondo")
 	# Bustine e negozio
 	await press("Bustine e negozio")
 	await ok(main.screen.find_child("Apri", true, false).disabled, "con 10 Token non si apre niente")
@@ -127,6 +139,21 @@ func _run() -> void:
 	await until(func(): return main.climb.tokens == 60)
 	await process_frame
 	await fits("negozio")
+	# Gli stemmi nella Bacheca del profilo: Argento per il telefono, Oro per il PC
+	give(user, "best=points")
+	main.show_account()
+	await until(func(): return main.account.me.get("ladder") is Dictionary and int(main.account.me.ladder.best) > 0)
+	await create_timer(0.3).timeout
+	main.screen.show_page("awards")
+	await create_timer(0.6).timeout
+	await fits("stemmi in bacheca")
+	var marks: Node = main.screen.find_children("*", "HBoxContainer", true, false).filter(func(x): return x.has_meta("stemmi") and not x.is_queued_for_deletion())[-1]
+	await ok(marks.get_children().map(func(m): return m.get_child(1).text) == (["Bronzo III", "Argento I", "Oro", "Platino", "Maestro"] if Style.touch() else ["Bronzo III", "Argento III", "Oro I", "Platino", "Maestro"]), "stemmi raggiunti e mancanti")
+	await shot("03_bacheca")
+	marks.get_parent().get_parent().scroll_vertical = 9999
+	await shot("03_bacheca_fondo")
+	await main.show_ladder("shop")
+	await until(func(): return main.screen.get("page") == "shop")
 	await shot("03_negozio")
 	main.screen.find_child("Apri", true, false).pressed.emit()
 	await ok(await until(func(): return find("Continua") != null), "bustina aperta")

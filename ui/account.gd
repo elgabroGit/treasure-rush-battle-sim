@@ -7,6 +7,9 @@ const Inspector := preload("res://ui/inspector.gd")
 const Awards := preload("res://ui/awards.gd")
 const SHOWN := {"bio": "Descrizione", "place": "Città", "favorite": "Carta preferita", "stats": "Vittorie e sconfitte", "matches": "Ultime partite"}
 
+## I test non aprono il browser.
+static var launch := func(url: String) -> void: OS.shell_open(url)
+
 var main
 var acc                        # net/account.gd
 var after: Callable            # dove andare dopo l'accesso
@@ -17,6 +20,9 @@ var status: Label
 var page := ""
 var f := {}                    # campi della pagina aperta
 var busy := false
+var google := false            # il server accetta l'accesso con Google
+var g_key := ""                # accesso con Google in corso
+var g_mail := ""
 var mail := ""                 # email a cui e' stato mandato il codice di recupero
 
 
@@ -59,7 +65,9 @@ func setup(menu, then := Callable(), why := "") -> void:
 	if not acc.inside():
 		show_page("login")
 		status.text = why
+		_ways()
 		return
+	_ways()
 	show_page("loading")
 	var r: Dictionary = await acc.ask("me")
 	if is_inside_tree():
@@ -68,7 +76,7 @@ func setup(menu, then := Callable(), why := "") -> void:
 
 
 func back() -> void:
-	if page in ["register", "forgot", "reset"]:
+	if page in ["register", "forgot", "reset", "google", "google_name"]:
 		show_page("login")
 	elif page == "other":
 		show_page("matches")
@@ -85,11 +93,11 @@ func show_page(k: String) -> void:
 	for c in tabs.get_children() + body.get_children():
 		c.hide()
 		c.queue_free()
-	title.text = {"register": "Nuovo account", "forgot": "Password dimenticata", "reset": "Password dimenticata", "login": "Entra"}.get(k, "Il tuo account")
+	title.text = {"google": "Entra con Google", "google_name": "Nuovo account", "register": "Nuovo account", "forgot": "Password dimenticata", "reset": "Password dimenticata", "login": "Entra"}.get(k, "Il tuo account")
 	if k in ["profile", "awards", "matches", "safety", "other"]:
 		for t in [["profile", "Profilo"], ["awards", "Bacheca"], ["matches", "Partite"], ["safety", "Sicurezza e dati"]]:
 			main._button(tabs, t[1], show_page.bind(t[0])).modulate = Style.GOLD if t[0] == k else Color.WHITE
-	main._button(tabs, "Indietro" if k in ["register", "forgot", "reset", "other", "avatar"] else "Torna al menu", back)
+	main._button(tabs, "Indietro" if k in ["register", "forgot", "reset", "google", "google_name", "other", "avatar"] else "Torna al menu", back)
 	if has_method("_page_" + k):
 		call("_page_" + k)
 
@@ -158,6 +166,7 @@ func _page_login() -> void:
 	_field("who", "Nome utente o email", "", 120)
 	_field("password", "Password", "", 200, true).text_submitted.connect(func(_t): _login())
 	main._button(body, "Entra", _login)
+	_google_button("Entra con Google")
 	main._button(body, "Crea un account", show_page.bind("register"))
 	main._button(body, "Ho dimenticato la password", show_page.bind("forgot"))
 	_note("L'account serve per giocare online e per ritrovare la tua Storia su Windows, Android e browser. Contro il computer si gioca anche senza: la Storia resta su questo dispositivo.")
@@ -168,11 +177,104 @@ func _login() -> void:
 		_entered()
 
 
+func _ways() -> void:
+	var r: Dictionary = await acc.ask("ways")
+	google = r.get("google") == true
+	if is_inside_tree() and f.has("google"):
+		f.google.visible = google
+
+
+## Compare solo se il server ha le credenziali di Google.
+func _google_button(text: String) -> void:
+	var b: Button = main._button(body, text, _google)
+	for k in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(k, Style.box(Color.WHITE if k != "hover" else Color("dfe8ff"), Color("8fc7ff"), 2, 10))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, Color("1f2433"))
+	b.visible = google
+	f.google = b
+
+
+## Apre il browser subito, dentro il clic: dopo un'attesa i browser lo bloccherebbero come finestra indesiderata.
+func _google() -> void:
+	g_key = acc.google_key()
+	launch.call(acc.google_page(g_key))
+	show_page("google")
+	_google_wait(g_key)
+
+
+func _page_google() -> void:
+	var l := _note("Ho aperto Google nel browser. Scegli il tuo account, poi controlla che la pagina mostri questo codice:", false)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var n := Style.label(acc.google_pin(g_key), int(Style.px(84, 110)), Style.GOLD)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(n)
+	l = _note("Quando premi \"Sì, entra\" torna qui: il gioco va avanti da solo.", false)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	main._button(body, "Apri di nuovo la pagina", func(): launch.call(acc.google_page(g_key)))
+	_note("Da Google riceviamo solo la tua email. La password di Google non la vediamo mai.")
+
+
+## Chiede al server se nel browser e' finita. Smette se si cambia pagina.
+func _google_wait(key: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	while true:
+		await get_tree().create_timer(1.5).timeout
+		if not is_inside_tree() or page != "google" or g_key != key:
+			return
+		if Time.get_ticks_msec() - t0 > 600_000:
+			show_page("login")
+			status.text = "Tempo scaduto: riprova con Google."
+			return
+		var r: Dictionary = await acc.ask("google_poll", {"key": key})
+		if not is_inside_tree() or page != "google" or g_key != key:
+			return
+		if r.has("me"):
+			_entered()
+			return
+		if r.get("new") == true:
+			g_mail = r.email
+			show_page("google_name")
+			return
+		if r.has("error") and not r.error.contains("non risponde. Riprova"):   # la linea puo' tornare
+			show_page("login")
+			status.text = r.error
+			return
+
+
+func _page_google_name() -> void:
+	_note("Manca solo il nome con cui ti vedranno gli altri. La tua email è %s: non la vede nessuno." % g_mail, false)
+	_field("username", "Nome utente", "da 3 a 16 lettere o numeri", 16)
+	_terms()
+	main._button(body, "Crea l'account", func():
+		if _accepted() and not (await _ask("google_register", {"key": g_key, "username": f.username.text.strip_edges(), "accept": true})).is_empty():
+			_entered())
+
+
+## Termini di servizio: senza la spunta l'account non si crea.
+func _terms() -> void:
+	var c := CheckButton.new()
+	c.text = "Ho almeno 14 anni, o il permesso di un genitore, e accetto i termini di servizio"
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	c.custom_minimum_size.y = Style.px(44, 76)
+	body.add_child(c)
+	f.terms = c
+	_pair("Leggi i termini", func(): launch.call(acc.SITE + "termini.html"), "Come usiamo i tuoi dati", func(): launch.call(acc.SITE + "privacy.html"))
+
+
+func _accepted() -> bool:
+	if not f.terms.button_pressed:
+		status.text = "Per creare l'account devi accettare i termini di servizio."
+	return f.terms.button_pressed
+
+
 func _page_register() -> void:
+	_google_button("Registrati con Google")
 	_field("username", "Nome utente", "da 3 a 16 lettere o numeri", 16)
 	_field("email", "Email", "per recuperare la password", 120)
 	_field("password", "Password", "almeno 8 caratteri", 200, true)
 	_field("again", "Ripeti la password", "", 200, true)
+	_terms()
 	main._button(body, "Crea l'account", _register)
 	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, immagine e premi, i tuoi mazzi, la tua Storia e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
 
@@ -181,8 +283,11 @@ func _register() -> void:
 	if f.password.text != f.again.text:
 		status.text = "Le due password sono diverse."
 		return
+	if not _accepted():
+		return
 	var v := _values()
 	v.erase("again")
+	v.accept = true
 	if not (await _ask("register", v)).is_empty():
 		_entered()
 
@@ -316,6 +421,7 @@ func _page_avatar() -> void:
 func _page_awards() -> void:
 	_note("I premi li vedono anche gli altri giocatori: nel tuo profilo, nell'elenco delle partite e quando giochi online.")
 	_shelf(acc.me.get("awards", {}), true)
+	_ranks(acc.me.get("ladder"))
 	var r := await _ask("me")   # un premio puo' essere appena arrivato, anche da un altro dispositivo
 	if page == "awards" and not r.is_empty():
 		show_page_quiet()
@@ -326,6 +432,7 @@ func show_page_quiet() -> void:
 		c.hide()
 		c.queue_free()
 	_shelf(acc.me.get("awards", {}), true)
+	_ranks(acc.me.get("ladder"))
 
 
 func _shelf(won: Dictionary, all: bool) -> void:
@@ -349,6 +456,30 @@ func _shelf(won: Dictionary, all: bool) -> void:
 			var l := Style.label(t[0], int(t[1]), t[2])
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(l)
+
+
+## Gli stemmi della Scalata: per ogni divisione il gradino piu' alto raggiunto. Non si perdono scendendo.
+func _ranks(climb: Variant) -> void:
+	_head("Scalata")
+	var best := -1 if not climb is Dictionary else Awards.P.rank_index(int(climb.best))
+	var when: Array = climb.get("reached", []) if climb is Dictionary else []
+	_note("Il rank più alto che hai raggiunto è %s. Gli stemmi restano anche se poi scendi." % Awards.P.rank_name(best * Awards.P.RANK_STEP) if best >= 0 else "Gioca la Scalata, dal menu, per conquistare gli stemmi.")
+	var row := HBoxContainer.new()
+	row.set_meta("stemmi", true)   # lo cercano le prove
+	row.add_theme_constant_override("separation", 8)
+	body.add_child(row)
+	for d in Awards.P.DIVISIONS.size():
+		var lit := clampi(best - d * 3 + 1, 0, 3)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(col)
+		col.add_child(Awards.division(d, lit, Style.px(200, 220), lit > 0))
+		var at := d * 3 + lit - 1
+		var note := "Dal %s" % _day(when[at]) if lit > 0 and at < when.size() else ("" if lit > 0 else ("Inizia la Scalata" if d == 0 else "A %d punti" % (d * 3 * Awards.P.RANK_STEP)))
+		for t in [[Awards.P.rank_name(at * Awards.P.RANK_STEP) if lit > 0 else Awards.P.DIVISIONS[d], Style.px(27, 34), Style.GOLD if lit > 0 else Color(1, 1, 1, 0.55)], [note, Style.px(18, 24), Color(1, 1, 1, 0.55)]]:
+			var l := Style.label(t[0], int(t[1]), t[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			col.add_child(l)
 
 
@@ -438,19 +569,35 @@ func _page_safety() -> void:
 		await acc.leave()
 		show_page("login"))
 	_head("Email e password")
-	_note("Per cambiarle, o per eliminare l'account, scrivi prima la password attuale.")
-	_field("old", "Password attuale", "", 200, true)
+	if acc.me.get("password", true):
+		_note("Per cambiarle, o per eliminare l'account, scrivi prima la password attuale.%s" % ("\nPuoi entrare anche con Google." if acc.me.get("google", false) else ""))
+		_field("old", "Password attuale", "", 200, true)
+	else:
+		_note("Entri con Google, senza password. Se vuoi puoi aggiungerne una. Per queste modifiche devi essere entrato da meno di 15 minuti.")
 	_field("password", "Nuova password", "almeno 8 caratteri", 200, true)
 	_field("email", "Nuova email", acc.me.get("email", ""), 120)
-	_pair("Cambia password", func(): _ask("password", {"old": f.old.text, "password": f.password.text}),
+	_pair("Cambia password", func(): _change_password(),
 		"Cambia email", func():
-			var r := await _ask("email", {"old": f.old.text, "email": f.email.text.strip_edges()})
+			var r := await _ask("email", {"old": _old(), "email": f.email.text.strip_edges()})
 			if not r.is_empty():
 				show_page("profile")
 				if acc.me.verified:
 					_code_row()
 				status.text = r.text)
 	main._button(body, "Elimina l'account", _delete).modulate = Color("ff8a8a")
+
+
+## La password attuale. Chi entra solo con Google non ce l'ha.
+func _old() -> String:
+	return f.old.text if f.has("old") else ""
+
+
+func _change_password() -> void:
+	var r := await _ask("password", {"old": _old(), "password": f.password.text})
+	if not r.is_empty() and not acc.me.get("password", true):
+		await acc.ask("me")
+		show_page("safety")
+		status.text = r.text
 
 
 func _pair(a: String, on_a: Callable, b: String, on_b: Callable) -> void:
@@ -491,8 +638,8 @@ func _export() -> void:
 
 
 func _delete() -> void:
-	var old: String = f.old.text
-	if old == "":
+	var old := _old()
+	if old == "" and f.has("old"):
 		status.text = "Scrivi prima la password attuale."
 		return
 	if not await Inspector.confirm(self, "Eliminare per sempre account, profilo, mazzi e Storia salvati?\nNon si può annullare.", "Elimina", "Annulla"):

@@ -54,6 +54,8 @@ flowchart TB
 | `account/test_server.py` | Password, codici, biglietti, privacy, limiti |
 | `account/test_ladder.py` | Scalata: Token, bustine, negozio, Officina, regole, bot |
 | `account/test_people.py` | Elenco di utenti e ospiti, storico, scadenza degli IP |
+| `account/test_google.py` | Accesso con un Google finto: collegamento, doppioni, risposte false, codici |
+| `account/test_words.py` | Parole vietate e grafie simili, senza bloccare quelle innocue |
 
 ## Come si prova un'interfaccia
 

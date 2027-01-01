@@ -15,10 +15,12 @@ create table if not exists solo(id integer primary key, at integer not null, use
 create index if not exists s0 on solo(user, at); create index if not exists s1 on solo(ip, at);
 """
 
+# Le partite tra due account eliminati non si mostrano: non direbbero niente.
 # Una riga per partita, qualunque sia il tipo. a = chi l'ha giocata, b = avversario; winner 0 = a, 1 = b, -1 = patta
 GAMES = """
 select m.at at, 'Online' mode, m.p0 ua, m.p1 ub, '' ip, a.username a, b.username b, m.winner winner, m.turns turns, m.secs secs
   from matches m left join users a on a.id=m.p0 left join users b on b.id=m.p1
+  where m.p0 is not null or m.p1 is not null
 union all select l.at, 'Scalata, bot', l.user, null, '', a.username, l.foe, case when l.result>0 then 0 when l.result<0 then 1 else -1 end, 0, 0
   from ladder_log l join users a on a.id=l.user where l.bot=1
 union all select s.at, s.mode, s.user, null, s.ip, a.username, s.foe, s.winner, s.turns, s.secs
@@ -72,9 +74,18 @@ class People:
             (select count(*) from matches where (p0=u.id and winner=0) or (p1=u.id and winner=1)) won,
             (select count(*) from solo where user=u.id) + (select count(*) from ladder_log where user=u.id and bot=1) solo,
             (select points from ladder where user=u.id) points from users u order by seen desc""")]
+        bad = self.words(c)
+        for u in users: u['rude'] = self.rude(c, u['username'], u['name'], words=bad)
         guests = [dict(r) for r in c.execute("""select g.ip, g.first created, g.last seen, count(s.id) solo, coalesce(sum(s.winner=0),0) won
             from guests g left join solo s on s.ip=g.ip group by g.ip order by g.last desc limit 1000""")]
         return {'users': users, 'guests': guests, 'games': c.execute(f'select count(*) n from ({GAMES})').fetchone()['n']}
+
+    def api_admin_delete(self, c, d, ip):
+        """Elimina un account, come farebbe il giocatore da solo. Servono numero e nome: uno sbaglio non elimina un altro."""
+        self.admin(d)
+        if not isinstance(d.get('user'), (int, float)) or not isinstance(d.get('username'), str): raise self.Bad('Richiesta non valida.')
+        if not c.execute('delete from users where id=? and username=?', (int(d['user']), d['username'])).rowcount: raise self.Bad('Giocatore non trovato.')
+        return {'text': 'Account eliminato: ' + d['username']}
 
     def api_admin_games(self, c, d, ip):
         """Storico di tutti, di un utente ("user") o di un ospite ("guest", il suo IP). "skip" per le pagine dopo la prima."""

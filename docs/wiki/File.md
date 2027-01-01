@@ -101,6 +101,10 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `account/test_ladder.py` | Le sue prove | [Test](Test.md) |
 | `account/people.py` | Utenti, ospiti e storico per l'amministratore | [Amministratore](Amministratore.md) |
 | `account/test_people.py` | Le sue prove | [Test](Test.md) |
+| `account/gauth.py` | Entra con Google | [Account](Account.md#entra-con-google) |
+| `account/fake_google.py`, `account/test_google.py` | Un Google finto per le prove, e le prove | [Test](Test.md) |
+| `account/words.py` | Parole vietate in nomi e chat | [Account](Account.md#parole-vietate) |
+| `account/test_words.py` | Le sue prove | [Test](Test.md) |
 
 ## `web/`
 

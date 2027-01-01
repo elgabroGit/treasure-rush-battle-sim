@@ -46,6 +46,14 @@ static func rank(points: int, wide: float) -> ColorRect:
 	return s
 
 
+## Lo stemma di una divisione con "lit" gemme accese. Spento se non e' ancora stata raggiunta.
+static func division(d: int, lit: int, wide: float, earned := true) -> ColorRect:
+	var s := rank(d * 3 * P.RANK_STEP, wide)
+	s.material.set_shader_parameter("grade", lit)
+	s.material.set_shader_parameter("earned", 1.0 if earned else 0.0)
+	return s
+
+
 ## Il piccolo segno di un avversario finto.
 static func bot(px: int) -> Label:
 	var l := Style.label("BOT", px, Color("cfe6ff"))

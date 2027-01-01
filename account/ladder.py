@@ -131,7 +131,7 @@ class Ladder:
             'packs': [k for k in CARDS if cards[k]['pack']], 'shop': goods, 'shop_until': until, 'log': log}
 
     def api_ladder(self, c, d, u):
-        if not c.execute('select 1 from ladder where user=?', (u['id'],)).fetchone(): return {'started': False, 'starters': DATA['starters']}
+        if not c.execute('select 1 from ladder where user=?', (u['id'],)).fetchone(): return {'started': False, 'starters': DATA['starters'], 'numbers': self.ladder_now(c)[0]}
         return self.ladder_state(c, u['id'])
 
     def api_ladder_start(self, c, d, u):
@@ -214,7 +214,15 @@ class Ladder:
     def ladder_badge(self, c, uid):
         """Cio' che si vede nei profili. None se non ha mai giocato la Scalata."""
         r = c.execute('select points, best, tokens, won, lost from ladder where user=?', (uid,)).fetchone()
-        return dict(r) if r else None
+        return dict(r) | {'reached': self.ladder_reached(c, uid)} if r else None
+
+    def ladder_reached(self, c, uid):
+        """Quando e' arrivato per la prima volta a ogni gradino, da Bronzo I in su. Si ricava dai duelli giocati."""
+        out, points = [c.execute('select started from ladder where user=?', (uid,)).fetchone()['started']], 0
+        for x in c.execute('select at, points from ladder_log where user=? order by id', (uid,)):
+            points += x['points']
+            while len(out) < len(DIVISIONS) * 3 and points >= len(out) * STEP: out.append(x['at'])
+        return out
 
     def ladder_dump(self, c, uid):
         """Per l'esportazione dei dati."""

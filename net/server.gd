@@ -8,6 +8,7 @@ const Thinker := preload("res://core/thinker.gd")
 
 const WORDS := ["LUPO", "DRAGO", "ORSO", "FALCO", "TIGRE", "CORVO", "VOLPE", "GUFO", "SQUALO", "CERVO", "LINCE", "PUMA",
 	"COBRA", "TORO", "GRIFO", "IDRA", "KRAKEN", "FENICE", "CHIMERA", "DELFINO", "NARVALO", "TASSO", "PANDA", "RAGNO"]
+const WORDS_S := 300.0         # ogni quanto si richiedono le parole vietate
 const MAX_CONNECTIONS := 200
 const MAX_ROOMS := 100
 const MAX_WATCHERS := 100      # chi guarda l'elenco non toglie il posto a chi gioca
@@ -33,6 +34,7 @@ var rooms := {}
 var tokens := {}              # token -> giocatore
 var crypto := Crypto.new()
 var last_id := 0
+var rude: RegEx = null         # parole da coprire nella chat (account/words.py)
 var accounts := ""            # indirizzo di account/server.py; vuoto: si gioca senza account
 var key := OS.get_environment("INTERNAL_KEY")
 var listed: Array = []        # ultimo elenco mandato
@@ -270,7 +272,33 @@ func _ready() -> void:
 		printerr("Porta %d non disponibile: %s" % [port, error_string(err)])
 		get_tree().quit(1)
 		return
+	if accounts != "":
+		var t := Timer.new()
+		t.wait_time = WORDS_S
+		t.timeout.connect(_learn_words)
+		add_child(t)
+		t.start()
+		_learn_words()
 	print("Server Treasure Rush %s in ascolto su %s:%d" % [P.version(), bind, port])
+
+
+## Le parole vietate le sceglie l'amministratore: si richiedono ogni tanto. Se gli account non rispondono restano le ultime.
+func _learn_words() -> void:
+	var r := await _account("words", {})
+	if not r.get("chat") is String:
+		return
+	var x := RegEx.new()
+	rude = x if r.chat != "" and x.compile(r.chat) == OK else null
+
+
+## Copre le parole vietate con gli asterischi.
+func decent(text: String) -> String:
+	if rude == null:
+		return text
+	var out := text
+	for m in rude.search_all(text):
+		out = out.left(m.get_start()) + "*".repeat(m.get_end() - m.get_start()) + out.substr(m.get_end())
+	return out
 
 
 func _process(_dt: float) -> void:
@@ -413,7 +441,7 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 			pl.talked.append(now)
 			for x in pl.room.players:
 				if x != pl and x.chat:
-					x.post({"t": "chat", "text": text})
+					x.post({"t": "chat", "text": decent(text)})
 		"rematch":
 			if pl == null or pl.room.playing or pl.room.ladder or pl.room.players.size() < 2:
 				return

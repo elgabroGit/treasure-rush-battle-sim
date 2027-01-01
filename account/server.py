@@ -7,12 +7,12 @@ Solo libreria standard di Python (3.10+). Sta dietro nginx, che espone soltanto 
 Le password non si salvano: resta solo un'impronta scrypt, da cui non si torna indietro. Anche di sessioni,
 biglietti e codici email si salva solo l'impronta. /internal/ e' per il server di gioco, con la chiave.
 ADMIN_HASH e' l'impronta della password del pannello amministratore: la mette "sudo treasure-admin" sulla VPS.
-Variabili: INTERNAL_KEY, ADMIN_HASH, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, WEB_ORIGIN."""
-import argparse, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, sys, threading, time, traceback
+Variabili: INTERNAL_KEY, ADMIN_HASH, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM, WEB_ORIGIN, GOOGLE_SECRET."""
+import argparse, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, sys, threading, time, traceback, urllib.parse
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ladder, people
+import gauth, ladder, people, words
 
 DAY = 86400
 SESSION_S = 90 * DAY
@@ -28,7 +28,7 @@ PUBLIC = ['bio', 'place', 'favorite', 'stats', 'matches']   # cosa si puo' mostr
 AWARDS = {'story': lambda s: num(s.get('best')) >= 21 or s.get('phase') == 'end',
           'dark': lambda s: num(s.get('dark_best')) >= 10 or s.get('phase') == 'segreta:end'}
 # Colonne aggiunte a "users" dopo la prima versione
-LATER = {'avatar': "text not null default ''", 'awards': "text not null default '{}'"}
+LATER = {'avatar': "text not null default ''", 'awards': "text not null default '{}'", 'google': "text not null default ''", 'accepted': 'integer not null default 0'}
 SCHEMA = """
 create table if not exists users(id integer primary key, username text unique collate nocase not null,
   email text unique collate nocase not null, pw text not null, name text not null, bio text not null default '',
@@ -57,6 +57,8 @@ class Bad(Exception):
 
 ladder.Ladder.Bad = Bad
 people.People.Bad = Bad
+gauth.Google.Bad = Bad
+words.Words.Bad = Bad
 
 def num(v): return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
 
@@ -71,6 +73,7 @@ def hash_pw(pw):
     salt = secrets.token_bytes(16); return salt.hex() + '$' + scrypt(pw, salt)
 
 def check_pw(pw, stored):
+    if not stored: check_pw(pw, NOBODY); return False   # entra solo con Google: nessuna password va bene
     salt, h = stored.split('$'); return hmac.compare_digest(scrypt(pw, bytes.fromhex(salt)), h)
 
 NOBODY = hash_pw(secrets.token_hex(8))   # per rispondere con lo stesso tempo anche se l'utente non esiste
@@ -88,6 +91,8 @@ def username(d):
     v = text(d, 'username', 16)
     if not re.fullmatch(r'[A-Za-z0-9_-]{3,16}', v): raise Bad('Nome utente: da 3 a 16 lettere, numeri, - o _.')
     return v
+
+gauth.Google.username = staticmethod(username)
 
 def email(d):
     v = text(d, 'email', 120)
@@ -117,16 +122,18 @@ class Limiter:
         with self.lock: self.hits.pop(key, None)
 
 
-class App(ladder.Ladder, people.People):
+class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def __init__(self, db, mail_dir=None):
         self.path, self.mail_dir, self.limit = db, mail_dir, Limiter()
         self.key = os.environ.get('INTERNAL_KEY', '')
         self.admin_hash, self.admins = os.environ.get('ADMIN_HASH', ''), {}
         self.tickets, self.lock = {}, threading.Lock()
+        self.google_setup()
         with self.db() as c:
-            c.executescript('pragma journal_mode=wal;' + SCHEMA + ladder.SCHEMA + people.SCHEMA)
+            c.executescript('pragma journal_mode=wal;' + SCHEMA + ladder.SCHEMA + people.SCHEMA + words.SCHEMA)
             have = {r['name'] for r in c.execute('pragma table_info(users)')}
             for k in LATER.keys() - have: c.execute(f'alter table users add column {k} {LATER[k]}')
+            c.execute("create unique index if not exists g0 on users(google) where google<>''")
             if 'awards' not in have:   # chi aveva gia' vinto la Storia riceve subito il suo premio
                 for r in c.execute("select user, data from stories where data<>''").fetchall(): self.award(c, r['user'], json.loads(r['data']))
 
@@ -179,7 +186,7 @@ class App(ladder.Ladder, people.People):
 
     def user(self, c, token):
         now = int(time.time())
-        r = c.execute('select u.*, s.seen from sessions s join users u on u.id=s.user where s.hash=? and s.seen>?', (digest(token or ''), now - SESSION_S)).fetchone()
+        r = c.execute('select u.*, s.seen, s.created entered from sessions s join users u on u.id=s.user where s.hash=? and s.seen>?', (digest(token or ''), now - SESSION_S)).fetchone()
         if not r: raise Bad('Accesso scaduto: entra di nuovo.', 401)
         if now - r['seen'] > 3600: c.execute('update sessions set seen=? where hash=?', (now, digest(token)))
         return r
@@ -208,10 +215,11 @@ class App(ladder.Ladder, people.People):
         u = c.execute('select * from users where id=?', (uid,)).fetchone()
         return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created', 'avatar')} | {
             'awards': json.loads(u['awards']),
+            'google': bool(u['google']), 'password': bool(u['pw']),
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'played', 'admin_people', 'admin_games'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words'}
 
     # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
     def api_tuning(self, c, d, ip):
@@ -250,13 +258,17 @@ class App(ladder.Ladder, people.People):
         if not c.execute('delete from tuning where id=(select max(id) from tuning)').rowcount: raise Bad('Non c\'è niente da annullare: valgono già i valori originali.')
         return self.tuning(c)
 
+    def accepted(self, d):
+        """Quando ha accettato i termini. Le versioni prima della 2.27 non lo chiedono: resta 0."""
+        return int(time.time()) if d.get('accept') is True else 0
+
     def api_register(self, c, d, ip):
         name, mail, pw = username(d), email(d), password(d)
-        self.limit.hit('try' + ip, 100, 3600)
+        self.limit.hit('try' + ip, 100, 3600); self.decent(c, 'Il nome', name)
         if c.execute('select 1 from users where username=?', (name,)).fetchone(): raise Bad('Questo nome utente è già preso.')
         if c.execute('select 1 from users where email=?', (mail,)).fetchone(): raise Bad('C\'è già un account con questa email: entra o recupera la password.')
         self.limit.hit('reg' + ip, 40, 3600)   # largo: molti giocatori possono avere lo stesso indirizzo (Wi-Fi, rete del telefono)
-        try: uid = c.execute('insert into users(username,email,pw,name,created) values(?,?,?,?,?)', (name, mail, hash_pw(pw), name, int(time.time()))).lastrowid
+        try: uid = c.execute('insert into users(username,email,pw,name,created,accepted) values(?,?,?,?,?,?)', (name, mail, hash_pw(pw), name, int(time.time()), self.accepted(d))).lastrowid
         except sqlite3.IntegrityError: raise Bad('Nome utente o email già usati.')
         out = self.login_as(c, uid)
         self.send_code(c, {'id': uid, 'username': name}, 'verify', mail)
@@ -303,6 +315,7 @@ class App(ladder.Ladder, people.People):
     def api_update(self, c, d, u):
         name = text(d, 'name', 16) or u['username']; shown = d.get('shown', [])
         if not isinstance(shown, list): raise Bad('Richiesta non valida.')
+        self.decent(c, 'Il nome', name); self.decent(c, 'Il profilo', *(text(d, *k) for k in (('bio', 400, True), ('place', 60), ('favorite', 60))))
         c.execute('update users set name=?, bio=?, place=?, favorite=?, shown=? where id=?', (name, text(d, 'bio', 400, True), text(d, 'place', 60),
             text(d, 'favorite', 60), json.dumps([k for k in PUBLIC if k in shown]), u['id']))
         return {'me': self.me(c, u['id'])}
@@ -315,6 +328,9 @@ class App(ladder.Ladder, people.People):
 
     def confirm(self, d, u):
         self.limit.hit(f"pw{u['id']}", 8, 600)
+        if not u['pw']:   # entra solo con Google: al posto della password vale un accesso appena fatto
+            if u['entered'] < time.time() - 900: raise Bad('Per sicurezza esci, rientra con Google e riprova entro 15 minuti.')
+            return
         if not isinstance(d.get('old'), str) or not check_pw(d['old'][:200], u['pw']): raise Bad('La password attuale è sbagliata.')
 
     def api_password(self, c, d, u):
@@ -442,11 +458,25 @@ def handler(app, origins):
                 self.send_header('Access-Control-Allow-Origin', self.headers['Origin']); self.send_header('Vary', 'Origin')
                 self.send_header('Access-Control-Allow-Headers', 'Content-Type')
             self.end_headers(); self.wfile.write(raw)
+        def page(self, form=None):
+            """Le pagine dell'accesso con Google, aperte nel browser."""
+            u = urllib.parse.urlsplit(self.path)
+            if u.path not in (('/api/google_yes',) if form is not None else ('/api/google_go', '/api/google')): return self.reply(404, {'error': 'Non trovato.'})
+            q = dict(urllib.parse.parse_qsl(u.query if form is None else form))
+            cookie = next((x.strip().partition('=')[2] for x in self.headers.get('Cookie', '').split(';') if x.strip().startswith(gauth.COOKIE + '=')), '')
+            try: code, head, text = app.google_page(u.path, q, cookie, self.headers.get('X-Real-IP') or self.client_address[0])
+            except Exception: traceback.print_exc(); code, head, text = app.google_say(500, '<p>Errore del server: riprova tra poco.</p>')
+            raw = text.encode(); self.send_response(code)
+            for k, v in head + [('Content-Type', 'text/html; charset=utf-8'), ('Content-Length', str(len(raw))), ('Cache-Control', 'no-store'), ('Referrer-Policy', 'no-referrer'),
+                ('X-Content-Type-Options', 'nosniff'), ('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")]: self.send_header(k, v)
+            self.end_headers(); self.wfile.write(raw)
+        def do_GET(self): self.page()
         def do_OPTIONS(self): self.reply(200, {})
         def do_POST(self):
             try:
                 n = int(self.headers.get('Content-Length') or 0)
                 if not 0 <= n <= MAX_BODY: self.close_connection = True; return self.reply(413, {'error': 'Richiesta troppo grande.'})
+                if self.path == '/api/google_yes': return self.page(self.rfile.read(min(n, 2000)).decode('ascii', 'replace'))
                 d = json.loads(self.rfile.read(n) or b'{}')
                 if not isinstance(d, dict): raise ValueError
             except ValueError: return self.reply(400, {'error': 'Richiesta non valida.'})

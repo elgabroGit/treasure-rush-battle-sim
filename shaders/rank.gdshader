@@ -2,8 +2,9 @@
 // le ali, una piuma per lato alla volta; Maestro ha anche la corona. Sotto, da una a tre gemme: il sotto rank.
 shader_type canvas_item;
 uniform int division = 0;      // 0 Bronzo ... 4 Maestro
-uniform int grade = 1;         // 1, 2 o 3
+uniform int grade = 1;         // 1, 2 o 3; 0 tutte spente
 uniform float seed = 0.0;
+uniform float earned = 1.0;   // 0: non ancora raggiunto, resta di pietra scura
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -107,5 +108,7 @@ void fragment() {
 		alpha = max(alpha, in_p * (lit ? 1.0 : 0.8));
 	}
 	vec2 e = smoothstep(vec2(0.0), vec2(0.06), UV) * smoothstep(vec2(0.0), vec2(0.06), 1.0 - UV);
+	col = mix(vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.30, 0.33, 0.45), col, earned);
+	alpha *= mix(smoothstep(0.3, 0.9, alpha) * 0.8, 1.0, earned);
 	COLOR = vec4(col, alpha * e.x * e.y);
 }

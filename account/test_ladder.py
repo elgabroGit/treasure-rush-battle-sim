@@ -59,6 +59,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     end('g1', 1, -1); ok(lad()[1]['points'] == 73 and len(lad()[1]['log']) == 1, 'lo stesso risultato due volte conta una volta')
     end('g2', -1, 1); ok((lad()[1]['points'], lad()[1]['tokens'], lad()[1]['best']) == (61, 12, 73), 'sconfitta: meno punti e meno Token, il record resta')
     end('g3', 0, 0); ok(lad()[1]['drawn'] == 1 and lad()[1]['points'] == 61, 'patta: non cambia niente')
+    with app.db() as c:
+        for g, at, dp in (('z1', 111, 160), ('z2', 222, -30), ('z3', 333, 150)): c.execute("insert into ladder_log(user,game,at,foe,foe_points,bot,result,points,tokens) values(1,?,?,'x',0,1,1,?,0)", (g, at, dp))
+    w = go('/api/me', token=M)[1]['me']['ladder']['reached']; ok(w[1:] == [111, 333], f'quando ha raggiunto ogni gradino: {w}')
+    with app.db() as c: c.execute("delete from ladder_log where game like 'z%'")
     t = lad('top')[1]['top']; ok([x['username'] for x in t] == ['Mario', 'Luigi'] and lad(tok=L)[1]['place'] == 2, 'classifica')
     for div in range(5):
         put(1, points=div * 300 + 20, tokens=25); bots = [inn('bot', user=1)[1] for _ in range(120)]
