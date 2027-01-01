@@ -44,6 +44,8 @@ Venti medaglie nella Bacheca. Il metallo dice quanto è difficile, il simbolo ch
 | Vittorie | `won` | 10 |
 | Vittorie entro il turno 1 (il numero si cambia dal pannello), non per abbandono | `quick` | 1 |
 
+**Il premio finale**, "The Winner Takes it All" (`winner`), va a chi ha tutto il resto della Bacheca: le due stelle della Storia, le venti medaglie e uno stemma per ogni divisione, cioè un record almeno a Maestro I. Lo conta `crown()` in `account/ladder.py`, e lo assegna `give()` in `account/server.py` insieme all'ultimo premio che mancava. Un premio aggiunto in futuro entra nel conto da solo; chi ha già il premio finale lo tiene. Dal pannello si può dare o togliere a mano. Il disegno è `shaders/singularity.gdshader`.
+
 Con 5 passi vincere al turno 1 è quasi impossibile: tre scontri vinti ne danno 3.
 
 Questi numeri salgono soltanto: `climber_count()` somma ciò che è arrivato dall'ultima lettura, quindi spendere e sbriciolare non tolgono niente. Per chi giocava prima della 3.1, carte e Token sono stati ricavati dalla raccolta e dai duelli; bustine e carte sbriciolate partono da zero, perché non venivano contate.

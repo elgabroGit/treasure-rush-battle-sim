@@ -1,11 +1,13 @@
 ## I premi della Bacheca: nomi, testi e quanto serve per averli. Li usano la grafica (ui/awards.gd) e il pannello amministratore.
 ## Chi li ha vinti lo decide il server: AWARDS in account/server.py (Storia) e PRIZE e SETS in account/ladder.py (Scalata).
+## "winner" va a chi ha tutto il resto: si conta da solo (crown in account/ladder.py), anche con i premi aggiunti dopo.
 ## Un premio nuovo va aggiunto qui e in uno di quei due posti, con lo stesso nome.
 extends RefCounted
 
 ## "secret": finche' non e' conquistato, in bacheca non si dice che cos'e'. "goal": il numero che prende il posto di {n}; deve
 ## essere uguale a quello di account/ladder.py. "icon" e "tier": disegno e metallo in shaders/badge.gdshader.
 const ALL := {
+	"winner": {"part": "all", "name": "The Winner Takes it All", "text": "Hai conquistato tutti gli altri premi della Bacheca.", "how": "Conquista tutto il resto della Bacheca: premi della Storia, medaglie e stemmi fino a Maestro."},
 	"story": {"part": "story", "name": "Stella del Tesoro", "text": "Hai vinto la Scalata del Forte, nella Storia.", "how": "Vinci la Scalata del Forte, nella Storia."},
 	"dark": {"part": "story", "name": "Stella Nera", "text": "Hai vinto la Discesa sotto il Forte.", "how": "Qualcosa che non si trova alla luce.", "secret": true},
 	"cards100": {"part": "ladder", "name": "Raccoglitore", "text": "Hai ottenuto {n} carte nella Scalata.", "how": "Ottieni {n} carte nella Scalata.", "goal": 100, "icon": 0, "tier": 0},

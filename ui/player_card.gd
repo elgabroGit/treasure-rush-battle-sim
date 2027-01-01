@@ -211,11 +211,11 @@ func _climb(points: int, score := "") -> void:
 		col.add_child(Style.label(score, int(Style.px(20, 26)), Color(1, 1, 1, 0.75)))
 
 
-## Solo cio' che ha conquistato: le stelle della Storia, e per la Scalata il gradino piu' alto di ogni divisione e le medaglie.
+## Solo cio' che ha conquistato: il premio finale, le stelle della Storia, e per la Scalata il gradino piu' alto di ogni divisione e le medaglie.
 func _shelf(won: Dictionary, climb: Variant) -> void:
 	var wide := Style.px(140, 150)
 	var flows := {}
-	for part in ["story", "ladder"]:
+	for part in AccountScreen.PARTS:
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 14)
 		flow.add_theme_constant_override("v_separation", 10)

@@ -236,6 +236,9 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         """Assegna i premi che non ha ancora. Restano in "news" finche' il gioco non li ha annunciati."""
         u = c.execute('select awards, news from users where id=?', (uid,)).fetchone(); have = json.loads(u['awards'])
         new = [k for k in keys if k not in have]
+        if ladder.LAST not in have:   # con l'ultimo premio, o l'ultimo stemma, arriva quello di chi li ha tutti
+            n, top = self.crown(have.keys() | set(new), self.ladder_best(c, uid) if {*AWARDS} <= have.keys() | set(new) else None)
+            if n == top: new.append(ladder.LAST)
         if new: c.execute('update users set awards=?, news=? where id=?', (json.dumps(have | {k: int(time.time()) for k in new}), json.dumps(json.loads(u['news']) + new), uid))
 
     def news(self, c, uid):
@@ -256,9 +259,9 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
 
     @staticmethod
     def badge(choice, have, points):
-        """Cosa si vede davvero. Senza una scelta: la stella piu' difficile, poi il rank. "points" e' None se non gioca la Scalata."""
+        """Cosa si vede davvero. Senza una scelta: il premio di chi li ha tutti, la stella piu' difficile, poi il rank. "points" e' None se non gioca la Scalata."""
         if choice == 'none': return {'badge': ''}
-        if choice not in have: choice = 'rank' if choice == 'rank' and points is not None else next((k for k in ('dark', 'story') if k in have), 'rank')
+        if choice not in have: choice = 'rank' if choice == 'rank' and points is not None else next((k for k in (ladder.LAST, 'dark', 'story') if k in have), 'rank')
         if choice != 'rank': return {'badge': choice}
         return {'badge': 'rank', 'rank': points} if points is not None else {'badge': ''}
 
@@ -280,7 +283,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def me(self, c, uid):
         u = c.execute('select * from users where id=?', (uid,)).fetchone()
         return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created', 'avatar', 'badge')} | {
-            'progress': self.ladder_progress(c, uid), 'face': self.badge(u['badge'], json.loads(u['awards']), self.ladder_points(c, uid)), 'awards': json.loads(u['awards']),
+            'progress': self.ladder_progress(c, uid, json.loads(u['awards'])), 'face': self.badge(u['badge'], json.loads(u['awards']), self.ladder_points(c, uid)), 'awards': json.loads(u['awards']),
             'google': bool(u['google']), 'password': bool(u['pw']),
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 

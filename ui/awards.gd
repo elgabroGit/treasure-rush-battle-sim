@@ -23,15 +23,16 @@ static func part(name: String) -> Array:
 	return ALL.keys().filter(func(k): return ALL[k].part == name)
 
 
-## Il disegno di un premio: stella per la Storia, medaglia per la Scalata.
+## Il disegno di un premio: stella per la Storia, medaglia per la Scalata, buco nero arcobaleno per chi li ha tutti.
 static func mark(key: String, wide: float, earned := true) -> ColorRect:
-	if not ALL[key].has("icon"):
+	if ALL[key].part == "story":
 		return star(key, wide, earned)
-	var s := Style.shader_rect("badge", Rect2(0, 0, wide, wide))
+	var s := Style.shader_rect("singularity" if key == "winner" else "badge", Rect2(0, 0, wide, wide))
 	s.custom_minimum_size = Vector2(wide, wide)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.material.set_shader_parameter("icon", ALL[key].icon)
-	s.material.set_shader_parameter("tier", ALL[key].tier)
+	if ALL[key].has("icon"):
+		s.material.set_shader_parameter("icon", ALL[key].icon)
+		s.material.set_shader_parameter("tier", ALL[key].tier)
 	s.material.set_shader_parameter("earned", 1.0 if earned else 0.0)
 	s.material.set_shader_parameter("seed", randf() * 20.0)
 	return s

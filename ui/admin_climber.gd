@@ -21,6 +21,7 @@ var state := {}                # il giocatore, come lo conosce il server
 var numbers := {}              # valori scritti
 var pool := {}                 # copie scelte
 var prizes := {}
+var BY_HAND: Array = Awards.part("story") + Awards.part("all")   # gli altri seguono i numeri
 var fields := {}
 var steppers := {}
 var rank: OptionButton
@@ -63,7 +64,7 @@ func _take(r: Dictionary, good: String) -> bool:
 		numbers[k] = int(r.get(k, 0))
 	for id in r.get("pool", {}):
 		pool[id] = int(r.pool[id])
-	for k in Awards.part("story"):
+	for k in BY_HAND:
 		prizes[k] = r.awards.has(k)
 	_draw_all()
 	note.text = good
@@ -129,8 +130,8 @@ func _draw_all() -> void:
 	for k in NAMES:
 		_number(left, k)
 	left.add_child(panel._wrapped("Il record non può essere più basso dei punti. I Token non scendono sotto 10. I premi della Scalata seguono questi numeri e le carte: alzandoli arrivano, abbassandoli sotto la soglia si tolgono."))
-	left.add_child(Style.label("Premi della Storia", int(Style.px(24, 30)), Style.GOLD))
-	for k in Awards.part("story"):
+	left.add_child(Style.label("Premi della Storia e premio finale", int(Style.px(24, 30)), Style.GOLD))
+	for k in BY_HAND:
 		var c := CheckBox.new()
 		c.text = Awards.info(k).name
 		c.button_pressed = prizes[k]

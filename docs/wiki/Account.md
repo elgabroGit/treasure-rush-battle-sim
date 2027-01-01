@@ -226,7 +226,7 @@ I premi li decide il server, mai il gioco. Nomi, testi e disegni stanno invece i
 
 `give()` scrive la data dei premi nuovi. Un premio vinto non si toglie. I nuovi restano anche nella colonna `news`, che accompagna ogni risposta del server finché il gioco non li ha annunciati (`news_seen`). L'annuncio è [ui/prize.gd](../../ui/prize.gd): `_announce()` di `ui/main.gd` aspetta che non ci siano duelli, bustine o altre finestre.
 
-**Il premio accanto al nome** è uno solo. La scelta sta nella colonna `badge`: un premio vinto, `rank`, `none`, oppure vuota. Vuota vuol dire automatica: la stella più difficile, altrimenti il rank. `badge()` in `account/server.py` decide cosa si vede davvero, e `Awards.chosen` lo disegna. Dove il rank c'è già (classifica, duelli della Scalata) non si ripete.
+**Il premio accanto al nome** è uno solo. La scelta sta nella colonna `badge`: un premio vinto, `rank`, `none`, oppure vuota. Vuota vuol dire automatica: il premio finale, poi la stella più difficile, altrimenti il rank. `badge()` in `account/server.py` decide cosa si vede davvero, e `Awards.chosen` lo disegna. Dove il rank c'è già (classifica, duelli della Scalata) non si ripete.
 
 `Awards.explain` aggiunge la spiegazione a un disegno: con il mouse è un suggerimento, con il dito compare tenendo premuto.
 

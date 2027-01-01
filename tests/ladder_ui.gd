@@ -180,6 +180,22 @@ func _run() -> void:
 	await shot("03_bacheca")
 	marks.get_parent().get_parent().scroll_vertical = 9999
 	await shot("03_bacheca_fondo")
+	# Il premio finale: prima la sagoma con quanti ne mancano, poi il buco nero
+	var last := func(): return main.screen.find_children("*", "HBoxContainer", true, false).filter(func(x): return x.has_meta("finale") and not x.is_queued_for_deletion())[-1]
+	await ok(last.call().get_child(1).get_child(2).text == "%d su 27" % main.account.me.progress.winner[0] and main.account.me.progress.winner[0] >= 2, "premio finale: %s" % last.call().get_child(1).get_child(2).text)
+	OS.execute("python", ["-c", "import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=10);c.execute('update users set awards=? where username=?',(chr(123)+chr(34)+'winner'+chr(34)+':1798800000'+chr(125),sys.argv[2]));c.commit()", base, user])
+	main.screen.show_page("awards")
+	await ok(await until(func(): return main.account.me.awards.has("winner") and "Conquistato" in last.call().get_child(1).get_child(2).text), "premio finale conquistato")
+	last.call().get_parent().get_parent().scroll_vertical = 0
+	await create_timer(0.5).timeout
+	await fits("premio finale")
+	await shot("03_finale")
+	var popup: GDScript = load("res://ui/prize.gd")
+	popup.show_all(main, ["winner"])
+	await create_timer(1.2).timeout
+	await shot("03_finale_annuncio")
+	main.get_children().filter(func(c): return c.get_script() == popup)[0].close()
+	OS.execute("python", ["-c", "import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=10);c.execute('update users set awards=? where username=?',(chr(123)+chr(125),sys.argv[2]));c.commit()", base, user])
 	await main.show_ladder("shop")
 	await until(func(): return main.screen.get("page") == "shop")
 	await shot("03_negozio")

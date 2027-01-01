@@ -41,6 +41,7 @@ PRIZE = {'cards100': ('gained', 100), 'cards200': ('gained', 200), 'cards300': (
     'packs5': ('packs', 5), 'packs10': ('packs', 10), 'packs25': ('packs', 25), 'packs60': ('packs', 60), 'packs100': ('packs', 100),
     'gems30': ('earned', 30), 'gems100': ('earned', 100), 'gems1000': ('earned', 1000),
     'crush5': ('crushed', 5), 'crush10': ('crushed', 10), 'crush25': ('crushed', 25), 'crush100': ('crushed', 100), 'wins10': ('won', 10), 'quick1': ('quick', 1)}
+LAST = 'winner'                  # chi ha tutto il resto della Bacheca: premi, medaglie e uno stemma per ogni divisione
 SETS = {'set2': 2, 'set3': 3, 'set4': 4}   # almeno una copia di ogni carta non bannata, fino a questa rarita'
 SAVES = 20                       # modifiche annullabili per ogni giocatore
 # Per ogni carta: si trova nelle bustine, puo' stare nel negozio, si puo' bannare prima di un duello, copie permesse (0 = bannata)
@@ -71,7 +72,8 @@ class Ladder:
     """Si unisce ad App di account/server.py, che mette a disposizione db, user e admin."""
     Bad = ValueError             # la sostituisce account/server.py con la sua
     dice = random.SystemRandom()
-    PRIZES = ('story', 'dark')    # i premi di AWARDS in account/server.py: gli altri dipendono dai numeri del giocatore
+    STORY = ('story', 'dark')    # i premi di AWARDS in account/server.py: gli altri dipendono dai numeri del giocatore
+    PRIZES = STORY + (LAST,)     # quelli che l'amministratore da' e toglie a mano
 
     # ---- regole di adesso
     def ladder_rules(self, c):
@@ -153,11 +155,20 @@ class Ladder:
 
     def ladder_prizes(self, c, r, cards=None): self.give(c, r['user'], self.ladder_met(c, r, cards or self.ladder_now(c)[1]))
 
+    def crown(self, have, best):
+        """Per il premio LAST: [quanti ne ha, quanti sono]. "best" e' il record di punti, None se non gioca la Scalata."""
+        rest = (*self.STORY, *PRIZE, *SETS)
+        return [sum(k in have for k in rest) + (0 if best is None else division(best) + 1), len(rest) + len(DIVISIONS)]
+
+    def ladder_best(self, c, uid):
+        r = c.execute('select best from ladder where user=?', (uid,)).fetchone(); return r['best'] if r else None
+
     def ladder_points(self, c, uid):
         r = c.execute('select points from ladder where user=?', (uid,)).fetchone(); return r['points'] if r else None
 
-    def ladder_progress(self, c, uid):
-        return self.ladder_goals(c, self.climber(c, uid), self.ladder_now(c)[1]) if self.ladder_points(c, uid) is not None else {}
+    def ladder_progress(self, c, uid, have):
+        out = {LAST: self.crown(have, self.ladder_best(c, uid))}
+        return out | (self.ladder_goals(c, self.climber(c, uid), self.ladder_now(c)[1]) if self.ladder_points(c, uid) is not None else {})
 
     # ---- un giocatore, dal pannello amministratore
     def climber_view(self, c, uid):
@@ -188,7 +199,7 @@ class Ladder:
         if not all(k in CARDS and whole(v, 0, 99) for k, v in pool.items()) or not all(k in self.PRIZES and isinstance(v, bool) for k, v in prizes.items()): raise self.Bad('Valori non validi.')
         had = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
         self.climber_keep(c, uid, r | {'awards': had})
-        _, cards = self.ladder_now(c); before = self.ladder_met(c, r, cards); r |= {k: int(v) for k, v in new.items()}
+        _, cards = self.ladder_now(c); before = self.ladder_met(c, r, cards); full = lambda have: (lambda n: n[0] == n[1])(self.crown(have, max(r['best'], r['points']))); whole_before = full(had); r |= {k: int(v) for k, v in new.items()}
         for k, v in pool.items():
             r['pool'][k] = int(v)
             if not v: del r['pool'][k]
@@ -203,6 +214,7 @@ class Ladder:
         now = {k: v for k, v in had.items() if prizes.get(k, True)} | {k: int(time.time()) for k, v in prizes.items() if v and k not in had}
         # Un numero abbassato qui sotto la soglia toglie anche il suo premio: serve per le prove.
         self.climber_count(r); met = self.ladder_met(c, r, cards); now = {k: v for k, v in now.items() if k not in before or k in met}
+        if whole_before and not full(now): now.pop(LAST, None)   # vale anche per il premio di chi li ha tutti
         c.execute('update users set awards=? where id=?', (json.dumps(now), uid))
         self.climber_save(c, r); return self.climber_view(c, uid)
 

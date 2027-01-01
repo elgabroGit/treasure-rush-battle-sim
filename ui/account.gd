@@ -524,7 +524,7 @@ func _page_avatar() -> void:
 		flow.add_child(b)
 
 
-const PARTS := {"story": "Storia", "ladder": "Scalata"}
+const PARTS := {"all": "Il premio finale", "story": "Storia", "ladder": "Scalata"}
 
 ## I premi conquistati, e quelli che mancano, divisi per modalita'.
 func _page_awards() -> void:
@@ -545,6 +545,8 @@ func show_page_quiet() -> void:
 
 func _fill_awards() -> void:
 	_choose_badge()
+	_head(PARTS.all)
+	_crown(acc.me.get("awards", {}), acc.me.get("progress", {}))
 	_head(PARTS.story)
 	_shelf(acc.me.get("awards", {}))
 	_ranks(acc.me.get("ladder"))
@@ -574,6 +576,25 @@ func _choose_badge() -> void:
 	row.add_child(pick)
 	row.add_child(Awards.face(acc.me.get("face", {}).merged({"avatar": acc.me.get("avatar", "")}), acc.me.name, Style.px(60, 76)))
 	row.add_child(Style.label(acc.me.name, int(Style.px(28, 34)), Style.GOLD))
+
+
+## Il premio di chi ha tutti gli altri. Finche' manca si vede quanti ne restano.
+func _crown(won: Dictionary, progress: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 30)
+	row.set_meta("finale", true)   # la cercano le prove
+	body.add_child(row)
+	var has := won.has("winner")
+	var a := Awards.info("winner")
+	row.add_child(Awards.explain(Awards.mark("winner", Style.px(270, 290), has), a.text if has else a.how))
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = Style.px(620, 760)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(col)
+	var p: Variant = progress.get("winner")
+	_lines(col, [[a.name, Style.px(38, 46), Style.GOLD if has else Color(1, 1, 1, 0.6)], [a.text if has else a.how, Style.px(20, 26), Color(1, 1, 1, 0.8)],
+		["Conquistato il %s" % _day(won.winner) if has else ("%d su %d" % [p[0], p[1]] if p is Array else ""), Style.px(20, 26), Color(1, 1, 1, 0.55) if has else Style.CYAN]])
 
 
 func _shelf(won: Dictionary) -> void:
