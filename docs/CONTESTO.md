@@ -13,8 +13,9 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Attacchi su slot vuoto che crescono col Valore: fino a 10, 11-20, 21-98, 99 o più (effetto cosmico).
 - **Canzoni dell'utente** (43, fatte con Suno, in `assets/audio/songs/`): menu, editor, battaglia, quasi vittoria, quasi sconfitta, fine partita, 9 per la Storia e 16 per la Storia Segreta (due versioni per ogni momento). Dalle Opzioni si ascoltano e si spengono una per una. Elenco e regole in `ui/playlist.gd`. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
 - **Vista 3D** del tavolo, con un pulsante durante il duello (anche online). La scelta viene ricordata.
-- **Menu** (dalla 2.24): tre pulsanti grandi, Storia, Duello Libero e Gioca online, e sotto il resto. Il prossimo sarà la Scalata (ladder ranked), chiesta dall'utente.
+- **Menu** (dalla 2.24): tre pulsanti grandi, Storia, Duello Libero e Gioca online, e sotto il resto. Dalla 2.25 il quarto è la Scalata.
 - **Duello Libero** (dalla 2.24): contro il computer, con mazzi, avversario e regole a scelta. Modalità veloci "Classica" (10 Token, 3 passi, +1 ogni 10 turni) ed "Epica" (30, 5, ogni 2: come gioca di solito l'utente), più fino a 6 salvate dal giocatore sul dispositivo. `ui/free_duel.gd`.
+- **Scalata** (dalla 2.25, regole dell'utente): classificata con account. Si parte da Bronzo I con 10 Token e 30 carte (un mazzo Blu, Rosso o Verde e 5 Comuni), si sale fino a Maestro III. Token che si guadagnano e si spendono, mai sotto 10; in duello al massimo 30 e con 5 di vantaggio (scelte dell'utente). Bustine, negozio del giorno, Officina con i Frammenti, classifica, rank nel profilo. Se manca un avversario arriva un bot con il segno "BOT", sempre più forte. 5 passi, +1 ogni 10 turni. Prima di ogni duello la **Card Ban Phase**: ognuno banna una carta, per tutti e due, e ritocca il mazzo. Dal pannello amministratore si regolano ban list, lista della Ban Phase, probabilità, prezzi e Frammenti. `docs/wiki/Scalata.md`.
 - **Modalità esperto** dal Duello Libero: regole libere contro l'IA, "Controlla carte e motore" (dati delle carte e 200 partite casuali) e modalità debug: carte avversarie visibili, Token, segnalino e carte modificabili, spiegazione di ogni Valore, controlli a ogni mossa.
 - **Avvio**: al posto del logo di Godot, titolo grande con uno swoosh sul vuoto cosmico che da blu diventa viola. Nel menu quattro carte a caso, una per colore.
 - **Scarti consultabili** (dalla 2.4): un clic sugli scarti, tuoi o avversari, mostra quali carte ci sono. Sui mazzi no (scelta dell'utente).
@@ -42,7 +43,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.24), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.25), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -78,6 +79,8 @@ Da verificare:
 - **Android su un telefono vero**: non risulta ancora provato. Guardare fluidità, leggibilità, audio. La schermata online nuova è stata provata solo in modalità telefono sul PC (`-- --touch`).
 - **Su un telefono vero** anche: Opzioni, effetti spenti e aggiornamento dell'APK.
 - "Chiedi di giocare" in un test non è partito una volta, mentre altre stanze si aprivano e chiudevano. Non si è ripetuto in 6 prove: causa sconosciuta.
+
+- **Scalata con giocatori veri**: punti, Token e prezzi sono una prima stima fatta con una simulazione. Vanno guardati dopo un po' di partite.
 
 Domande senza risposta dell'utente:
 - 15 carte costano più dei 10 Token iniziali e quasi non si giocano: sono pensate per avere più Token?

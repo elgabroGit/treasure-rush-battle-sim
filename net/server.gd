@@ -4,6 +4,7 @@ extends Node
 
 const P := preload("res://net/protocol.gd")
 const Duel := preload("res://core/duel.gd")
+const Thinker := preload("res://core/thinker.gd")
 
 const WORDS := ["LUPO", "DRAGO", "ORSO", "FALCO", "TIGRE", "CORVO", "VOLPE", "GUFO", "SQUALO", "CERVO", "LINCE", "PUMA",
 	"COBRA", "TORO", "GRIFO", "IDRA", "KRAKEN", "FENICE", "CHIMERA", "DELFINO", "NARVALO", "TASSO", "PANDA", "RAGNO"]
@@ -13,6 +14,8 @@ const MAX_WATCHERS := 100      # chi guarda l'elenco non toglie il posto a chi g
 const MAX_KNOCKS := 5          # richieste in attesa per stanza
 const KNOCK_MS := 60_000      # tempo per rispondere a una richiesta
 const MAX_STRIKES := 3        # mosse scadute di fila prima di perdere
+const NEAR := 200             # Scalata: differenza massima di punti tra due giocatori
+const AGAIN_MS := 600_000     # Scalata: per questo tempo non si ritrova lo stesso avversario
 
 var port := 8787
 var bind := "127.0.0.1"
@@ -20,6 +23,9 @@ var move_ms := 90_000
 var slack_ms := 30_000        # margine per le animazioni ancora in corso dal giocatore
 var grace_ms := 120_000       # tempo per rientrare dopo una disconnessione
 var idle_ms := 1_800_000      # vita di una stanza senza partita in corso
+var seek_ms := 15_000         # Scalata: quanto si aspetta un giocatore vero prima di chiamare un bot
+var ban_ms := 30_000          # Scalata: tempo per scegliere la carta da bannare...
+var edit_ms := 60_000         # ...e per ritoccare il mazzo
 
 var tcp := TCPServer.new()
 var conns: Array = []
@@ -31,6 +37,9 @@ var accounts := ""            # indirizzo di account/server.py; vuoto: si gioca 
 var key := OS.get_environment("INTERNAL_KEY")
 var listed: Array = []        # ultimo elenco mandato
 var list_at := 0
+var bot_wait := Vector2(0.6, 1.8)   # secondi prima di ogni mossa di un bot
+var seekers: Array = []       # chi cerca un avversario nella Scalata
+var met := {}                 # ultimo avversario nella Scalata: account -> [avversario, quando]
 
 
 class Conn:
@@ -43,6 +52,7 @@ class Conn:
 	var watching := false     # riceve l'elenco delle stanze
 	var knock = null          # richiesta in attesa di risposta
 	var checking := false     # si sta controllando il suo account
+	var seek = null           # cerca un avversario nella Scalata
 
 
 ## Richiesta di entrare in una stanza aperta.
@@ -56,6 +66,18 @@ class Knock:
 	var user := 0
 	var deck: Array = []
 	var at := Time.get_ticks_msec()
+
+
+## Chi cerca un avversario nella Scalata.
+class Seeker:
+	var conn = null
+	var name := ""
+	var look := {}
+	var user := 0
+	var chat := false
+	var climb := {}           # punti, Token, mazzo, carte possedute e regole, da account/ladder.py
+	var at := Time.get_ticks_msec()
+	var calling := false      # sta arrivando un bot
 
 
 ## Un giocatore. Durante il duello e' anche il suo "agente": gira le domande al client.
@@ -79,6 +101,9 @@ class Player:
 	var again := false
 	var chat := false         # la sua versione ha la chat
 	var talked: Array = []    # quando ha mandato gli ultimi messaggi
+	var climb := {}           # Scalata: vedi Seeker
+	var ban: Variant = null   # carta scelta nella fase di ban, null finche' non decide
+	var ready := false        # ha confermato il mazzo dopo i ban
 
 	func raw(msg: Dictionary) -> void:
 		if conn != null:
@@ -128,6 +153,30 @@ class Player:
 		return a if a is int else 0
 
 
+## Avversario finto della Scalata: stesso posto di un giocatore, ma le risposte le da' l'IA.
+class Bot extends Player:
+	var brain
+
+	func raw(_msg: Dictionary) -> void:
+		pass
+
+	func post(_msg: Dictionary) -> void:
+		pass
+
+	func choose_voids(d, p: int, max_void: int, need: int) -> int:
+		return brain.choose_voids(d, p, max_void, need)
+
+	func choose_play(d, p: int) -> Variant:
+		room.freeze()
+		return await brain.choose_play(d, p)
+
+	func choose(d, p: int, req: Dictionary) -> int:
+		return brain.choose(d, p, req)
+
+	func arrange(d, p: int, req: Dictionary) -> int:
+		return brain.arrange(d, p, req)
+
+
 class Room:
 	var code := ""
 	var id := 0               # numero pubblico: il codice non va mai nell'elenco
@@ -142,11 +191,20 @@ class Room:
 	var touched := Time.get_ticks_msec()
 	var began := 0
 	var report := Callable()  # registra il risultato negli account
+	var ladder := false       # partita della Scalata
+	var phase := ""           # prima del duello della Scalata: "ban", poi "edit"
+	var until := 0            # quando scade la fase
+	var bans: Array = []
 
 	func start() -> void:
+		phase = ""
 		playing = true
 		began = Time.get_ticks_msec()
 		players.shuffle()     # chi comincia e' a caso
+		if ladder:
+			var fair: Array = P.fair_tokens(players[0].climb.tokens, players[1].climb.tokens)
+			rules.tokens = fair[0]
+			rules.foe_tokens = fair[1]
 		duel = Duel.new(players[0].deck, players[1].deck, rules)
 		duel.agents = players.duplicate()
 		duel.watcher = self
@@ -156,12 +214,21 @@ class Room:
 			pl.again = false
 			pl.strikes = 0
 			pl.outbox.clear()
-			pl.post({"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "look": players[1 - i].look, "chat": players[1 - i].chat, "snap": pl.view.snapshot()})
+			var hello := {"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "look": players[1 - i].look, "chat": players[1 - i].chat, "snap": pl.view.snapshot()}
+			if ladder:
+				hello.ladder = rival(pl)
+			pl.post(hello)
 		await duel.run()
 		if not closed:
 			report.call(self, duel.winner, "fine")
 		playing = false
 		touched = Time.get_ticks_msec()
+
+	## Cio' che un giocatore della Scalata sa dell'altro.
+	func rival(pl) -> Dictionary:
+		var foe = players[1 - players.find(pl)]
+		return {"name": foe.name, "look": foe.look, "points": foe.climb.points, "bot": foe is Bot, "bans": bans,
+			"tokens": P.fair_tokens(pl.climb.tokens, foe.climb.tokens)}
 
 	func freeze() -> void:
 		for i in 2:
@@ -192,6 +259,11 @@ func _ready() -> void:
 				"slack": slack_ms = int(kv[1]) * 1000
 				"grace": grace_ms = int(kv[1]) * 1000
 				"accounts": accounts = kv[1]
+				"seek": seek_ms = int(kv[1]) * 1000
+				"hurry": bot_wait = Vector2.ZERO   # prove: i bot non fanno finta di pensare
+				"prepare":
+					ban_ms = int(kv[1]) * 1000
+					edit_ms = ban_ms
 	Engine.max_fps = 30
 	var err := tcp.listen(port, bind)
 	if err != OK:
@@ -218,7 +290,10 @@ func _process(_dt: float) -> void:
 		_poll(c, now)
 	for pl in tokens.values():
 		_check_time(pl, now)
+	_match(now)
 	for r in rooms.values():
+		if r.phase != "" and now > r.until:
+			_next_phase(r)
 		if not r.playing and now - r.touched > idle_ms:
 			_close(r, "La stanza è scaduta.")
 		for k in r.knocks.duplicate():
@@ -238,7 +313,7 @@ func _poll(c: Conn, now: int) -> void:
 			_leave(c.player, "L'avversario è uscito.")
 		_drop(c)
 		return
-	if c.player == null and c.knock == null and not c.watching and now - c.born > 15_000:
+	if c.player == null and c.knock == null and c.seek == null and not c.watching and now - c.born > 15_000:
 		c.ws.close(1000, "inattivo")
 		if now - c.born > 20_000:
 			_drop(c)
@@ -260,6 +335,7 @@ func _poll(c: Conn, now: int) -> void:
 
 func _drop(c: Conn) -> void:
 	conns.erase(c)
+	_unseek(c)
 	if c.knock != null:
 		_unknock(c.knock, "")
 	var pl: Player = c.player
@@ -291,17 +367,23 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 	var pl: Player = c.player
 	match msg.t:
 		"resume":
-			if pl == null and c.knock == null and not c.watching and not c.checking:
+			if pl == null and c.knock == null and c.seek == null and not c.watching and not c.checking:
 				_enter(c, msg)
 		"create", "join":
-			if pl == null and c.knock == null and not c.watching and await _known(c, msg):
+			if pl == null and c.knock == null and c.seek == null and not c.watching and await _known(c, msg):
 				_enter(c, msg)
 		"list":
-			if pl == null and c.knock == null and not c.watching and not c.checking:
+			if pl == null and c.knock == null and c.seek == null and not c.watching and not c.checking:
 				_watch(c, msg)
 		"knock":
-			if pl == null and c.knock == null and not c.watching and await _known(c, msg):
+			if pl == null and c.knock == null and c.seek == null and not c.watching and await _known(c, msg):
 				_knock(c, msg)
+		"ladder":
+			if pl == null and c.knock == null and c.seek == null and not c.watching and await _known(c, msg):
+				await _seek(c, msg)
+		"ban", "deck":
+			if pl != null:
+				_prepare(pl, msg)
 		"admit":
 			if pl != null and msg.get("n") is int:
 				for k in pl.room.knocks.duplicate():
@@ -333,7 +415,7 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 				if x != pl and x.chat:
 					x.post({"t": "chat", "text": text})
 		"rematch":
-			if pl == null or pl.room.playing or pl.room.players.size() < 2:
+			if pl == null or pl.room.playing or pl.room.ladder or pl.room.players.size() < 2:
 				return
 			pl.again = true
 			if pl.room.players.all(func(x): return x.again):
@@ -341,6 +423,7 @@ func _handle(c: Conn, msg: Dictionary) -> void:
 		"leave":
 			if c.knock != null:
 				_unknock(c.knock, "")
+			_unseek(c)
 			if pl != null:
 				_leave(pl, "L'avversario ha abbandonato.")
 
@@ -476,13 +559,229 @@ func _known(c: Conn, msg: Dictionary) -> bool:
 func _report(room: Room, winner: int, reason: String) -> void:
 	if accounts == "" or room.players.size() != 2:
 		return
-	var data := {"p0": room.players[0].user, "p1": room.players[1].user, "winner": winner, "turns": room.duel.turn,
+	if room.ladder:
+		_climbed(room, winner)
+		if room.players.any(func(x): return x is Bot):
+			return   # lo storico delle partite online e' solo tra persone
+	var data := {"p0": room.players[0].user, "p1": room.players[1].user, "winner": winner, "turns": room.duel.turn if room.duel != null else 0,
 		"secs": (Time.get_ticks_msec() - room.began) / 1000, "reason": reason, "rules": room.rules}
 	for i in 3:
 		if not (await _account("match", data)).has("down"):
 			return
 		await get_tree().create_timer(10.0).timeout
 	printerr("Risultato di una partita non salvato.")
+
+
+# ---------------------------------------------------------------- Scalata
+
+## Mette in coda chi vuole giocare. Punti, Token, carte e mazzo arrivano dal server degli account, mai dal gioco.
+func _seek(c: Conn, msg: Dictionary) -> void:
+	if msg.get("v") != P.version():
+		_refuse(c, "Hai una versione diversa del gioco: scarica l'ultima.")
+		return
+	if msg.user == 0:
+		_refuse(c, "Per la Scalata serve un account.")
+		return
+	c.checking = true
+	var r := await _account("ladder_enter", {"user": msg.user})
+	c.checking = false
+	if not c in conns or c.player != null or c.seek != null:
+		return
+	if r.has("error"):
+		_refuse(c, r.error)
+		return
+	if seekers.any(func(x): return x.user == msg.user) or rooms.values().any(func(x): return x.ladder and (x.playing or x.phase != "") and x.players.any(func(y): return y.user == msg.user)):
+		_refuse(c, "Stai già giocando la Scalata su un altro dispositivo.")
+		return
+	if rooms.size() >= MAX_ROOMS:
+		_refuse(c, "Il server è pieno, riprova tra poco.")
+		return
+	var s := Seeker.new()
+	s.conn = c
+	s.name = msg.name
+	s.user = msg.user
+	s.look = msg.look
+	s.chat = msg.get("chat") == true
+	s.climb = _climb(r)
+	c.seek = s
+	seekers.append(s)
+	c.ws.send(P.encode({"t": "seeking", "secs": seek_ms / 1000}))
+
+
+## Dal server degli account i numeri arrivano con la virgola.
+func _climb(r: Dictionary) -> Dictionary:
+	var out := {"points": int(r.points), "tokens": int(r.tokens), "deck": r.deck, "pool": {}, "limits": {}, "bannable": []}
+	for k in r.get("pool", {}):
+		out.pool[k] = int(r.pool[k])
+	for k in r.get("limits", {}):
+		out.limits[k] = int(r.limits[k])
+	out.bannable = r.get("bannable", [])
+	return out
+
+
+func _unseek(c: Conn) -> void:
+	if c.seek != null:
+		seekers.erase(c.seek)
+		c.seek.conn = null
+		c.seek = null
+		c.born = Time.get_ticks_msec()
+
+
+## Prima si cercano due persone della stessa divisione, o vicine di punti. Chi aspetta troppo trova un bot.
+func _match(now: int) -> void:
+	for a in seekers.duplicate():
+		if a.conn == null or a.calling:
+			continue
+		for b in seekers:
+			if b == a or b.calling or b.user == a.user:
+				continue
+			var near: bool = absi(a.climb.points - b.climb.points) <= NEAR or P.rank_index(a.climb.points) / 3 == P.rank_index(b.climb.points) / 3
+			var again: bool = met.has(a.user) and met[a.user][0] == b.user and now - met[a.user][1] < AGAIN_MS
+			if near and not again:
+				met[a.user] = [b.user, now]
+				met[b.user] = [a.user, now]
+				_open_ladder([_climber(a), _climber(b)])
+				break
+		if a.conn != null and now - a.at > seek_ms:
+			a.calling = true
+			_call_bot(a)
+
+
+func _climber(s: Seeker) -> Player:
+	var pl := Player.new()
+	pl.conn = s.conn
+	pl.name = s.name
+	pl.user = s.user
+	pl.look = s.look
+	pl.chat = s.chat
+	pl.climb = s.climb
+	pl.deck = s.climb.deck
+	pl.token = crypto.generate_random_bytes(16).hex_encode()
+	_unseek(s.conn)
+	pl.conn.player = pl
+	tokens[pl.token] = pl
+	return pl
+
+
+func _call_bot(s: Seeker) -> void:
+	var r := await _account("ladder_bot", {"user": s.user})
+	if s.conn == null:
+		return   # nel frattempo ha annullato
+	if r.has("error"):
+		var c: Conn = s.conn
+		_unseek(c)
+		_refuse(c, r.error)
+		return
+	var bot := Bot.new()
+	bot.name = P.clean_name(r.name)
+	bot.look = {"avatar": str(r.avatar).left(20), "awards": []}
+	bot.climb = _climb(r)
+	bot.climb.limits = s.climb.limits
+	bot.climb.bannable = s.climb.bannable
+	bot.climb.pool = _bot_pool(r.deck)
+	bot.deck = r.deck
+	bot.brain = Thinker.make(int(r.brain))
+	if "budget" in bot.brain:
+		bot.brain.budget = 2500          # qui pensa a pezzetti, per non fermare le altre partite
+		bot.brain.breath = func(): await get_tree().process_frame
+	if bot_wait != Vector2.ZERO:
+		bot.brain.delay = func(): await get_tree().create_timer(randf_range(bot_wait.x, bot_wait.y)).timeout
+	_open_ladder([_climber(s), bot])
+
+
+## Le carte di un bot: il suo mazzo e delle Comuni degli stessi colori, per sostituire quelle bannate.
+func _bot_pool(deck: Array) -> Dictionary:
+	var out := {}
+	var colours := {}
+	for id in deck:
+		out[id] = out.get(id, 0) + 1
+		colours[P.DB.cards()[id].colore] = true
+	for id in P.DB.cards():
+		var c: Dictionary = P.DB.cards()[id]
+		if not out.has(id) and colours.has(c.colore) and c.rarita.begins_with("Comune") and c.costo in [3, 4, 5, 6]:
+			out[id] = 1
+	return out
+
+
+func _open_ladder(two: Array) -> void:
+	var room := Room.new()
+	last_id += 1
+	room.id = last_id
+	room.code = "SCALATA %d" % last_id   # con lo spazio: nessun codice scritto a mano puo' trovarla
+	room.ladder = true
+	room.report = _report
+	room.rules = {"goal": 5, "escalate": 10, "tokens": 10, "advantage": "costo", "open_slot_hits": true}
+	room.think_ms = move_ms + slack_ms
+	room.players = two
+	rooms[room.code] = room
+	for pl in two:
+		pl.room = room
+		pl.raw({"t": "room", "code": room.code, "token": pl.token, "secs": move_ms / 1000})
+	room.phase = "ban"
+	room.until = Time.get_ticks_msec() + ban_ms
+	var list: Array = two[0].climb.bannable
+	for pl in two:
+		if pl is Bot:
+			# Un bot banna cio' che non usa lui.
+			var picks := list.filter(func(id): return not id in pl.deck)
+			pl.ban = picks.pick_random() if not picks.is_empty() else ""
+		else:
+			pl.post({"t": "ban", "foe": room.rival(pl), "list": list, "secs": ban_ms / 1000})
+	if list.is_empty():
+		_next_phase(room)
+
+
+## Risposte della preparazione: la carta da bannare, poi il mazzo ritoccato.
+func _prepare(pl: Player, msg: Dictionary) -> void:
+	var room: Room = pl.room
+	if msg.t == "ban" and room.phase == "ban" and pl.ban == null:
+		var id: Variant = msg.get("card")
+		pl.ban = id if id is String and id in pl.climb.bannable else ""
+		if room.players.all(func(x): return x.ban != null):
+			_next_phase(room)
+	elif msg.t == "deck" and room.phase == "edit" and not pl.ready:
+		var err := P.ladder_error(msg.get("deck"), P.ladder_usable(pl.climb.pool, pl.climb.limits, room.bans))
+		if err != "":
+			pl.raw({"t": "deck_bad", "text": err})
+			return
+		pl.deck = msg.deck
+		pl.ready = true
+		if room.players.all(func(x): return x.ready):
+			_next_phase(room)
+
+
+func _next_phase(room: Room) -> void:
+	if room.phase == "ban":
+		room.phase = "edit"
+		room.until = Time.get_ticks_msec() + edit_ms
+		for pl in room.players:
+			if pl.ban is String and pl.ban != "" and not pl.ban in room.bans:
+				room.bans.append(pl.ban)
+		for pl in room.players:
+			# Se il tempo scade vale questo: il mazzo senza le bannate, completato con altre sue carte.
+			pl.deck = P.ladder_repair(pl.deck, P.ladder_usable(pl.climb.pool, pl.climb.limits, room.bans))
+			pl.ready = pl is Bot
+			var foe = room.players[1 - room.players.find(pl)]
+			pl.post({"t": "bans", "mine": pl.ban if pl.ban is String else "", "foe": foe.ban if foe.ban is String else "", "deck": pl.deck,
+				"pool": pl.climb.pool, "limits": pl.climb.limits, "secs": edit_ms / 1000})
+	else:
+		print("Scalata: partita iniziata%s" % (" con un bot" if room.players.any(func(x): return x is Bot) else ""))
+		room.start()
+
+
+## Punti e Token dopo una partita. Se gli account non rispondono riprova: lo stesso risultato vale comunque una volta sola.
+func _climbed(room: Room, winner: int) -> void:
+	var data := {"game": crypto.generate_random_bytes(12).hex_encode(), "players": []}
+	for i in 2:
+		var pl: Player = room.players[i]
+		var foe: Player = room.players[1 - i]
+		if not pl is Bot:
+			data.players.append({"user": pl.user, "result": 0 if winner < 0 else (1 if winner == i else -1), "foe": foe.name, "foe_points": foe.climb.points, "bot": foe is Bot})
+	for i in 5:
+		if not (await _account("ladder_end", data)).has("down"):
+			return
+		await get_tree().create_timer(10.0).timeout
+	printerr("Risultato della Scalata non salvato.")
 
 
 # ---------------------------------------------------------------- elenco e richieste
@@ -603,13 +902,14 @@ func _leave(pl: Player, text: String) -> void:
 func _close(room: Room, text: String, by: Player = null) -> void:
 	if room.closed:
 		return
-	var was_playing := room.playing
+	var was_playing := room.playing or room.phase != ""
 	if was_playing and by != null:
 		_report(room, 1 - room.players.find(by), "abbandono")
 	room.closed = true
 	for k in room.knocks.duplicate():
 		_unknock(k, "La stanza è stata chiusa.")
 	room.playing = false
+	room.phase = ""
 	rooms.erase(room.code)
 	if room.duel != null:
 		room.duel.aborted = true
@@ -631,5 +931,8 @@ func _close(room: Room, text: String, by: Player = null) -> void:
 	for x in room.players:
 		x.view = null
 		x.room = null
+		if x is Bot:
+			x.brain.delay = Callable()
+			x.brain.set("breath", Callable())   # quella normale non ce l'ha
 	room.players = []
 	room.duel = null

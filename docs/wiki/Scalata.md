@@ -1,0 +1,96 @@
+# La Scalata
+
+La modalità classificata: si parte da Bronzo I con un mazzo semplice, si vincono punti e Token, si conquistano carte nuove. Serve un account.
+
+## Chi fa cosa
+
+| File | Compito |
+|---|---|
+| [account/ladder.py](../../account/ladder.py) | Tutti i conti: punti, Token, carte possedute, bustine, negozio, Officina, classifica, bot, regole dell'amministratore |
+| [net/server.gd](../../net/server.gd) | Coda, ricerca dell'avversario, Card Ban Phase, duello (anche contro i bot), risultato |
+| [ui/ladder.gd](../../ui/ladder.gd) | Le schermate: Gioca, Mazzi, Bustine e negozio, Classifica |
+| [ui/ladder_forge.gd](../../ui/ladder_forge.gd) | Officina: sbriciola e crea carte |
+| [ui/ladder_deck.gd](../../ui/ladder_deck.gd) | Editor con le sole carte possedute, usato anche dopo i ban |
+| [ui/ladder_prep.gd](../../ui/ladder_prep.gd) | Scelta del ban e ritocco del mazzo |
+| [ui/admin_ladder.gd](../../ui/admin_ladder.gd) | La linguetta "Scalata" del pannello amministratore |
+| [data/ladder.json](../../data/ladder.json) | Mazzi di partenza, mazzi dei bot, carte bannabili. Si rifà con `python tools/make_ladder.py` |
+| [shaders/rank.gdshader](../../shaders/rank.gdshader) | Lo stemma di ogni rank |
+
+**L'idea più importante:** il gioco chiede e mostra, non decide mai. Un gioco modificato può dire "ho 1000 Token", ma nessuno gli crede: il numero vero sta nel database, e il server di gioco riceve il mazzo e le carte possedute dal server degli account, non dal giocatore.
+
+## Rank e punti
+
+Cinque divisioni (Bronzo, Argento, Oro, Platino, Maestro), tre gradini ciascuna, 100 punti per gradino. Il rank non si salva: si ricava dai punti (`P.rank_name`), come i Valori delle carte nel motore.
+
+- Vittoria: +25. Sconfitta: -10 a Bronzo, 3 in più a ogni divisione (-22 a Maestro).
+- Battere chi sta più in alto vale fino a 8 punti in più, perdere contro di lui costa fino a 8 in meno. E viceversa.
+- Sotto zero non si scende.
+
+## Token
+
+- Si parte con 10. Una vittoria ne dà 4, una sconfitta ne toglie 2, ma i primi 10 non si perdono e non si spendono mai.
+- Si gioca con i propri, al massimo 30. Oltre, sono riserva per gli acquisti.
+- In duello il vantaggio è al massimo di 5: 30 contro 12 diventa 17 contro 12 (`P.fair_tokens`).
+- Tutto ciò che supera 10 si può spendere, ma spendendolo si entra in partita con meno Token.
+
+Con metà partite vinte si apre una bustina ogni 5 o 6 duelli. Per rifare la stima: `python account/test_ladder.py economia`.
+
+## Carte
+
+Si comincia con 30 carte: le 25 di un mazzo di base (Blu, Rosso o Verde) e 5 Comuni. Poi:
+
+- **Bustina** (6 Token): 5 carte. Per ognuna si estrae prima la rarità (60% Comune, 30% Non Comune, 8,5% Rara, 1,5% Segreta), poi la carta.
+- **Negozio**: 6 carte, uguali per tutti, cambiate ogni giorno. Il numero del giorno fa da seme del caso, quindi non c'è niente da salvare.
+- **Officina**: una carta sbriciolata dà Frammenti, con i Frammenti se ne crea un'altra. Creare costa cinque volte quanto rende sbriciolare. Le copie usate in un mazzo non si possono sbriciolare.
+
+Due richieste insieme non possono spendere gli stessi Token: `climber(write=True)` prende il posto in scrittura nel database **prima** di leggere quanti ce ne sono.
+
+## Trovare un avversario
+
+1. Il gioco manda `ladder` con il biglietto dell'account. Il server chiede agli account punti, Token, mazzo e carte (`ladder_enter`).
+2. Chi aspetta finisce in `seekers`. Due persone si incontrano se sono nella stessa divisione o distano al massimo 200 punti, e non si sono appena affrontate.
+3. Dopo 15 secondi senza nessuno, `_call_bot()` chiede un avversario finto.
+
+### I bot
+
+Nome inventato (mai quello di un giocatore vero), un segno "BOT", punti e Token vicini ai tuoi. Nella classifica non ci sono.
+
+| Divisione | Computer |
+|---|---|
+| Bronzo | Normale, Facile 1 volta su 10 |
+| Argento | Normale |
+| Oro | Normale o Spietata |
+| Platino | Spietata |
+| Maestro | Cheater |
+
+Il mazzo viene dai gruppi di `ladder.json`, sempre più forti; una volta su tre è quello scelto da un giocatore vero della stessa divisione.
+
+Nel server un bot è `Bot`, un `Player` che invece di chiedere al gioco chiede all'[IA](Agenti-e-IA.md). Il motore non nota la differenza: le domande sono le stesse quattro. L'IA che ragiona si ferma ogni 9 millesimi di secondo (`breath`), così le altre partite vanno avanti.
+
+## Card Ban Phase
+
+Prima del duello la stanza passa per due fasi (`Room.phase`):
+
+1. **`ban`, 30 secondi.** Ognuno sceglie, senza vedere la scelta dell'altro, una carta dalla lista delle più forti. Si può anche non bannare.
+2. **`edit`, 60 secondi.** I ban si scoprono e valgono **per tutti e due**. Le carte bannate escono dal mazzo, i buchi si riempiono con altre carte possedute (`P.ladder_repair`) e si può ritoccare tutto. Il mazzo salvato non cambia.
+
+Se il tempo scade il duello parte comunque con il mazzo sistemato dal server. Uscire durante queste fasi è una sconfitta. Chi perde la linea rientra come in un duello normale.
+
+## Le regole dell'amministratore
+
+Dal [pannello](Amministratore.md), linguetta "Scalata", con la password scelta sulla VPS:
+
+- **Ban list**: copie permesse di ogni carta, da 3 a 0. A 0 la carta è bannata da tutta la Scalata: non esce, non si vende, non si crea, e chi l'ha nel mazzo deve toglierla per giocare. Resta sua, e si può sbriciolare.
+- **Lista della Card Ban Phase**: quali carte si possono bannare prima di un duello. All'inizio sono le 20 più forti secondo le simulazioni e le 4 Bianche.
+- Quali carte stanno nelle bustine e nel negozio.
+- Probabilità, prezzi, Frammenti, punti e Token.
+
+Si salvano solo le differenze dai valori normali, e ogni pubblicazione resta nel database: "Annulla pubblicazione" torna a quella di prima.
+
+## Le prove
+
+| Prova | Cosa guarda |
+|---|---|
+| `account/test_ladder.py` | Conti, acquisti insieme, regole, bot, risultati doppi |
+| `tests/ladder_test.gd` | Coda, ban, riconnessione, duelli tra persone e con un bot |
+| `tests/ladder_ui.gd` | Tutte le schermate, su PC e telefono |

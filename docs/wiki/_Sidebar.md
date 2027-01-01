@@ -27,6 +27,7 @@
 - [Panoramica](Online.md)
 - [Server di gioco](Server.md)
 - [Account](Account.md)
+- [Scalata](Scalata.md)
 - [Versione browser](Browser.md)
 
 **Lavorarci**

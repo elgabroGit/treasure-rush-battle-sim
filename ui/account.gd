@@ -271,6 +271,16 @@ func _card(p: Dictionary, who: String) -> VBoxContainer:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(col)
+	if p.get("ladder") is Dictionary:
+		var points := int(p.ladder.points)
+		var climb := VBoxContainer.new()
+		climb.alignment = BoxContainer.ALIGNMENT_CENTER
+		climb.add_theme_constant_override("separation", 0)
+		climb.add_child(Awards.rank(points, wide))
+		var l := Style.label("%s · %d punti" % [Awards.P.rank_name(points), points], int(Style.px(18, 24)), Style.GOLD)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		climb.add_child(l)
+		row.add_child(climb)
 	row.add_child(Awards.stars(p.get("awards", {}).keys(), wide))
 	return col
 

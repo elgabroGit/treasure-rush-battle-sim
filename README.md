@@ -383,6 +383,12 @@ sequenceDiagram
 
 ---
 
+## La Scalata
+
+La modalità classificata, con rank, Token da guadagnare e una raccolta di carte che cresce. I conti stanno tutti in `account/ladder.py`: il gioco chiede "apri una bustina" e riceve le carte, non le sceglie. Il server di gioco cerca un avversario dello stesso livello e, se non c'è, mette al suo posto un bot: un "agente" come gli altri, che risponde alle stesse quattro domande. Prima del duello c'è la Card Ban Phase: ognuno toglie una carta dalla partita e può ritoccare il mazzo.
+
+Tutto il resto è nella [pagina della wiki](docs/wiki/Scalata.md).
+
 ## Versione browser
 
 È lo stesso progetto esportato per il Web, con poche differenze:
@@ -479,6 +485,7 @@ godot --path . --audio-driver Dummy --script res://tests/play_ui.gd
 
 # Account
 python account/test_server.py
+python account/test_ladder.py
 ```
 
 **Online in locale**, senza account: un server e due finestre di gioco.

@@ -5,6 +5,7 @@ extends RefCounted
 const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
 const CardView := preload("res://ui/card_view.gd")
+const P := preload("res://net/protocol.gd")
 ## "secret": finche' non e' conquistato, in bacheca non si dice che cos'e'.
 const ALL := {
 	"story": {"name": "Stella del Tesoro", "text": "Hai vinto la Scalata del Forte, nella Storia.", "how": "Vinci la Scalata del Forte, nella Storia."},
@@ -31,6 +32,33 @@ static func stars(won: Array, wide: float) -> HBoxContainer:
 		if k in won:
 			row.add_child(star(k, wide))
 	return row
+
+
+## Lo stemma di un rank della Scalata.
+static func rank(points: int, wide: float) -> ColorRect:
+	var s := Style.shader_rect("rank", Rect2(0, 0, wide, wide))
+	s.custom_minimum_size = Vector2(wide, wide)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	s.material.set_shader_parameter("division", P.rank_index(points) / 3)
+	s.material.set_shader_parameter("grade", P.rank_index(points) % 3 + 1)
+	s.material.set_shader_parameter("seed", randf() * 20.0)
+	return s
+
+
+## Il piccolo segno di un avversario finto.
+static func bot(px: int) -> Label:
+	var l := Style.label("BOT", px, Color("cfe6ff"))
+	var b := Style.box(Color(0.1, 0.16, 0.34, 0.95), Color(Style.CYAN, 0.8), 1, 6)
+	b.content_margin_left = 8
+	b.content_margin_right = 8
+	b.content_margin_top = 0
+	b.content_margin_bottom = 0
+	l.add_theme_stylebox_override("normal", b)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	l.tooltip_text = "Avversario controllato dal computer"
+	return l
 
 
 ## L'immagine scelta; senza, l'iniziale del nome.

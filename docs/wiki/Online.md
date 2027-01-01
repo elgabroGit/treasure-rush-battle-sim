@@ -43,6 +43,8 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 | `chat` | Un messaggio per l'avversario |
 | `resume` | Mi era caduta la linea: rientro |
 | `leave` | Esco |
+| `ladder` | Cerco un avversario per la [Scalata](Scalata.md) |
+| `ban`, `deck` | Scalata: la carta che banno, il mazzo ritoccato |
 
 ### Dal server al gioco
 
@@ -55,6 +57,8 @@ Ogni messaggio è un dizionario, con il tipo in `t`. Si usa il formato binario d
 | `chat` | Un messaggio dell'avversario |
 | `ask` | Domanda: tipo, informazioni, fotografia |
 | `ev` | Evento, con fotografia |
+| `seeking` | Scalata: sto cercando un avversario |
+| `ban`, `bans` | Scalata: scegli il ban; ecco i ban e il mazzo da ritoccare |
 | `peer` | L'avversario ha perso o ripreso la linea |
 | `resumed`, `gone`, `error` | Rientrato, partita chiusa, rifiuto |
 

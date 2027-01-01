@@ -29,6 +29,10 @@ Le sfide della [Storia Segreta](Storia.md#la-storia-segreta) sono in fondo agli 
 
 I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca la caccia salvata.
 
+## La linguetta "Scalata"
+
+Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **ban list** (copie permesse, 0 = bannata) e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
+
 ## Quali valori valgono
 Il pannello lavora su una **bozza**. Fuori dal pannello la Storia usa, in ordine:
 

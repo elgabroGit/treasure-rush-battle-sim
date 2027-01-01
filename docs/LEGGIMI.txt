@@ -131,4 +131,6 @@ CONSIGLI
   canzoni sentire. Se il gioco va a scatti, da lì puoi spegnere gli effetti grafici.
 - "Duello Libero", nel menu, è la partita contro il computer: scegli mazzi, avversario
   e regole, oppure tocca una modalità veloce. Le tue regole preferite le puoi salvare.
+- "Scalata", nel menu, è la classificata: serve un account. Parti da Bronzo con un mazzo semplice,
+  vinci punti e Token, apri bustine e sali fino a Maestro. Prima di ogni duello ognuno banna una carta.
 - "Modalità esperto", dentro Duello Libero, ha ancora più regole e il debug.

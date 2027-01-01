@@ -32,6 +32,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 |---|---|
 | `cards.json` | Tutte le carte |
 | `decks.json` | I 15 mazzi di base: 4 provvisori e 11 a tema |
+| `ladder.json` | Scalata: mazzi di partenza, mazzi dei bot, carte bannabili |
 | `story.json` | Modalità Storia: testi, avversari e i loro mazzi |
 | `server.json` | Indirizzi del server di gioco e degli account |
 | `version.json` | Numero di versione e repository degli aggiornamenti |
@@ -59,6 +60,11 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `story.gd` | Schermate della Storia | [Storia](Storia.md) |
 | `admin.gd` | Pannello amministratore | [Amministratore](Amministratore.md) |
 | `free_duel.gd` | Duello Libero: regole e modalità salvate | [Schermate](Schermate.md) |
+| `ladder.gd` | Scalata: pagina principale, mazzi, negozio, classifica | [Scalata](Scalata.md) |
+| `ladder_deck.gd` | Scalata: editor con le sole carte possedute | [Scalata](Scalata.md) |
+| `ladder_forge.gd` | Scalata: Officina | [Scalata](Scalata.md) |
+| `ladder_prep.gd` | Scalata: Card Ban Phase | [Scalata](Scalata.md) |
+| `admin_ladder.gd` | Scalata: regole nel pannello amministratore | [Scalata](Scalata.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
 | `discard_view.gd` | Elenco degli scarti di un giocatore | [Schermate](Schermate.md) |
@@ -90,6 +96,8 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `net/tuning.gd` | Valori della Storia pubblicati per tutti o solo sul dispositivo | [Amministratore](Amministratore.md) |
 | `account/server.py` | Servizio degli account | [Account](Account.md) |
 | `account/test_server.py` | Le sue prove | [Test](Test.md) |
+| `account/ladder.py` | La Scalata: tutti i conti | [Scalata](Scalata.md) |
+| `account/test_ladder.py` | Le sue prove | [Test](Test.md) |
 
 ## `web/`
 
@@ -116,6 +124,7 @@ Descritti nella pagina [Test](Test.md): `run_tests.gd`, `simulate.gd`, `brain_te
 | `make_small_cards.py` | Crea le immagini a metà misura |
 | `make_decks.mjs` | Ha creato i primi 4 mazzi. Riscrive `decks.json`: non rilanciarlo, cancella gli 11 a tema |
 | `make_wiki_cards.py` | Crea la pagina [Catalogo](Catalogo.md) leggendo dati ed effetti |
+| `make_ladder.py` | Rifà `data/ladder.json` dai mazzi di base e dalla Storia |
 | `import_cards.mjs` | Vecchia importazione dei dati delle carte, non più usata |
 
 ## `docs/`

@@ -1,0 +1,275 @@
+"""La Scalata (classificata): rank, Token, raccolta di carte, bustine, negozio, materiali, bot e classifica.
+Tutti i conti si fanno qui: il gioco mostra e chiede, ma non decide mai quanti Token o quali carte hai.
+account/server.py aggiunge queste richieste alle sue. Accanto servono cards.json e ladder.json, copie di quelli in data/."""
+import json, pathlib, random, time
+
+HERE = pathlib.Path(__file__).parent
+def load(name):
+    for p in (HERE / name, HERE.parent / 'data' / name):
+        if p.exists(): return json.loads(p.read_text(encoding='utf-8'))
+    raise FileNotFoundError(name)
+
+ALL = load('cards.json')
+DATA = load('ladder.json')
+CARDS = {k: c for k, c in ALL.items() if c['colore'] != 'VOID'}
+RARITIES = ['Comune', 'Non Comune', 'Rara', 'Segreta']
+def rarity(k): return 'Comune' if CARDS[k]['rarita'].startswith('Comune') else CARDS[k]['rarita']
+BY_RARITY = {r: [k for k in CARDS if rarity(k) == r] for r in RARITIES}
+
+DIVISIONS = ['Bronzo', 'Argento', 'Oro', 'Platino', 'Maestro']
+STEP = 100                       # punti di ogni sotto rank
+BASE, MOST = 10, 30              # Token che non si spendono mai, e massimo giocabile
+MIN_DECK, MAX_DECK, MAX_DECKS = 25, 60, 12
+POOL = 30                        # carte di partenza
+
+def division(points): return min(4, points // (STEP * 3))
+
+# Valori modificabili dal pannello amministratore: nome, minimo, massimo, normale
+NUMBERS = {'win_points': (1, 100, 25), 'lose_points': (0, 100, 10), 'lose_more': (0, 20, 3), 'win_tokens': (0, 50, 4), 'lose_tokens': (0, 50, 2),
+    'pack': (1, 100, 6), 'shop_many': (1, 12, 6)}
+for r, odds, price, shard, craft in zip(RARITIES, (600, 300, 85, 15), (2, 4, 10, 25), (5, 10, 30, 100), (25, 50, 150, 500)):
+    NUMBERS |= {'odds ' + r: (0, 1000, odds), 'price ' + r: (1, 200, price), 'shard ' + r: (0, 2000, shard), 'craft ' + r: (1, 5000, craft)}
+# Per ogni carta: si trova nelle bustine, puo' stare nel negozio, si puo' bannare prima di un duello, copie permesse (0 = bannata)
+def normal_card(k): return {'pack': True, 'shop': True, 'ban': k in DATA['bannable'], 'limit': 1 if CARDS[k]['colore'] in ('WHITE', 'BLACK') else 3}
+
+SCHEMA = """
+create table if not exists ladder(user integer primary key references users on delete cascade, points integer not null default 0,
+  best integer not null default 0, tokens integer not null, shards integer not null default 0, pool text not null, decks text not null,
+  chosen text not null, won integer not null default 0, lost integer not null default 0, drawn integer not null default 0, started integer not null);
+create table if not exists ladder_log(id integer primary key, user integer not null references users on delete cascade, game text not null,
+  at integer not null, foe text not null, foe_points integer not null, bot integer not null, result integer not null,
+  points integer not null, tokens integer not null, unique(user, game));
+create table if not exists ladder_rules(id integer primary key autoincrement, at integer not null, data text not null);
+create index if not exists l0 on ladder(points); create index if not exists l1 on ladder_log(user, id);
+"""
+
+NAMES = ['Ale', 'Vale', 'Fra', 'Lory', 'Nico', 'Teo', 'Gio', 'Sam', 'Ricky', 'Dani', 'Kira', 'Zeno', 'Marty', 'Luca', 'Elia', 'Giada', 'Tommy', 'Viola', 'Leo', 'Mirko', 'Sofi', 'Pippo', 'Gaia', 'Dario']
+NICKS = ['Lupo', 'Drago', 'Gufo', 'Volpe', 'Corsaro', 'Goblin', 'Squalo', 'Orso', 'Ragno', 'Falco', 'Cinghiale', 'Mago', 'Tasso', 'Kraken', 'Polpo', 'Riccio', 'Ombra', 'Papera']
+TAILS = ['99', '07', '_ITA', 'Pro', '88', '_x', '2000', 'TV', 'GG', '', '', '23', '_91', '01', 'zz', '42']
+
+
+class Ladder:
+    """Si unisce ad App di account/server.py, che mette a disposizione db, user e admin."""
+    Bad = ValueError             # la sostituisce account/server.py con la sua
+    dice = random.SystemRandom()
+
+    # ---- regole di adesso
+    def ladder_rules(self, c):
+        """Solo le differenze dai valori normali."""
+        r = c.execute('select data from ladder_rules order by id desc limit 1').fetchone()
+        return json.loads(r['data']) if r else {'numbers': {}, 'cards': {}}
+
+    def ladder_now(self, c):
+        t = self.ladder_rules(c)
+        return {k: t['numbers'].get(k, n[2]) for k, n in NUMBERS.items()}, {k: normal_card(k) | t['cards'].get(k, {}) for k in CARDS}
+
+    def ladder_clean(self, t):
+        if not isinstance(t, dict): raise self.Bad('Valori non validi.')
+        out = {'numbers': {}, 'cards': {}}
+        for part in ('numbers', 'cards'):
+            if not isinstance(t.get(part, {}), dict): raise self.Bad('Valori non validi.')
+        for k, v in t.get('numbers', {}).items():
+            if k not in NUMBERS or isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or not NUMBERS[k][0] <= v <= NUMBERS[k][1]: raise self.Bad('Valori non validi.')
+            if int(v) != NUMBERS[k][2]: out['numbers'][k] = int(v)
+        for k, v in t.get('cards', {}).items():
+            if k not in CARDS: continue   # una carta tolta dal gioco
+            if not isinstance(v, dict): raise self.Bad('Valori non validi.')
+            usual, diff = normal_card(k), {}
+            for what, x in v.items():
+                if what not in usual: raise self.Bad('Valori non validi.')
+                if what == 'limit':
+                    if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 3: raise self.Bad('Valori non validi.')
+                    x = int(x)
+                elif not isinstance(x, bool): raise self.Bad('Valori non validi.')
+                if x != usual[what]: diff[what] = x
+            if diff: out['cards'][k] = diff
+        return out
+
+    def ladder_admin_view(self, c):
+        return {'rules': self.ladder_rules(c), 'numbers': {k: list(v) for k, v in NUMBERS.items()}, 'cards': {k: normal_card(k) for k in CARDS},
+            'players': c.execute('select count(*) n from ladder').fetchone()['n']}
+
+    def api_admin_ladder(self, c, d, ip): self.admin(d); return self.ladder_admin_view(c)
+
+    def api_admin_ladder_save(self, c, d, ip):
+        self.admin(d); raw = json.dumps(self.ladder_clean(d.get('rules')))
+        c.execute('insert into ladder_rules(at,data) values(?,?)', (int(time.time()), raw)); return self.ladder_admin_view(c)
+
+    def api_admin_ladder_undo(self, c, d, ip):
+        self.admin(d)
+        if not c.execute('delete from ladder_rules where id=(select max(id) from ladder_rules)').rowcount: raise self.Bad('Non c\'è niente da annullare: valgono già i valori originali.')
+        return self.ladder_admin_view(c)
+
+    # ---- il giocatore
+    def climber(self, c, uid, write=False):
+        """La riga del giocatore. "write" prende il posto in scrittura prima di leggere: due richieste insieme non spendono gli stessi Token."""
+        if write and not c.in_transaction: c.execute('begin immediate')
+        r = c.execute('select * from ladder where user=?', (uid,)).fetchone()
+        if not r: raise self.Bad('Non hai ancora iniziato la Scalata.')
+        return dict(r) | {'pool': json.loads(r['pool']), 'decks': json.loads(r['decks'])}
+
+    def climber_save(self, c, r):
+        c.execute('update ladder set points=?, best=?, tokens=?, shards=?, pool=?, decks=?, chosen=?, won=?, lost=?, drawn=? where user=?', (r['points'], max(r['best'], r['points']),
+            r['tokens'], r['shards'], json.dumps(r['pool']), json.dumps(r['decks'], ensure_ascii=False), r['chosen'], r['won'], r['lost'], r['drawn'], r['user']))
+
+    def shop(self, cards, many):
+        """Le carte in vendita oggi: uguali per tutti, cambiano a mezzanotte (ora di Greenwich)."""
+        day = int(time.time()) // 86400; rng = random.Random(f'negozio {day}')
+        left = sorted(k for k in CARDS if cards[k]['shop'] and cards[k]['limit'] > 0); out = []
+        while left and len(out) < many:
+            kinds = [r for r in RARITIES if any(rarity(k) == r for k in left)]
+            r = rng.choices(kinds, [{'Comune': 30, 'Non Comune': 38, 'Rara': 25, 'Segreta': 7}[x] for x in kinds])[0]
+            k = rng.choice([k for k in left if rarity(k) == r]); out.append(k); left.remove(k)
+        return out, (day + 1) * 86400
+
+    def ladder_state(self, c, uid):
+        r = self.climber(c, uid); n, cards = self.ladder_now(c); goods, until = self.shop(cards, n['shop_many'])
+        log = [dict(x) for x in c.execute('select at, foe, foe_points, bot, result, points, tokens from ladder_log where user=? order by id desc limit 10', (uid,))]
+        return {'started': True} | {k: r[k] for k in ('points', 'best', 'tokens', 'shards', 'pool', 'decks', 'chosen', 'won', 'lost', 'drawn')} | {
+            'place': c.execute('select count(*) n from ladder where points>?', (r['points'],)).fetchone()['n'] + 1,
+            'numbers': n, 'limits': {k: v['limit'] for k, v in cards.items() if v['limit'] != normal_card(k)['limit']}, 'bannable': [k for k in CARDS if cards[k]['ban'] and cards[k]['limit'] > 0],
+            'packs': [k for k in CARDS if cards[k]['pack']], 'shop': goods, 'shop_until': until, 'log': log}
+
+    def api_ladder(self, c, d, u):
+        if not c.execute('select 1 from ladder where user=?', (u['id'],)).fetchone(): return {'started': False, 'starters': DATA['starters']}
+        return self.ladder_state(c, u['id'])
+
+    def api_ladder_start(self, c, d, u):
+        s = DATA['starters'].get(d.get('starter')) if isinstance(d.get('starter'), str) else None
+        if not s: raise self.Bad('Mazzo di partenza non valido.')
+        pool = {}
+        for k in s['deck'] + s['extra']: pool[k] = pool.get(k, 0) + 1
+        if not c.execute('insert or ignore into ladder(user,tokens,pool,decks,chosen,started) values(?,?,?,?,?,?)', (u['id'], BASE, json.dumps(pool), json.dumps({s['name']: s['deck']}), s['name'], int(time.time()))).rowcount:
+            raise self.Bad('Hai già iniziato la Scalata.')
+        return self.ladder_state(c, u['id'])
+
+    def api_ladder_decks(self, c, d, u):
+        """Tutti i mazzi insieme. Possono essere incompleti: si controllano quando si gioca."""
+        decks, r = d.get('decks'), self.climber(c, u['id'], True)
+        if not isinstance(decks, dict) or not 1 <= len(decks) <= MAX_DECKS: raise self.Bad(f'Puoi avere da 1 a {MAX_DECKS} mazzi.')
+        for name, deck in decks.items():
+            if not name.strip() or len(name) > 40 or not name.isprintable() or not isinstance(deck, list) or len(deck) > MAX_DECK or not all(isinstance(k, str) for k in deck): raise self.Bad('Mazzo non valido.')
+            if any(deck.count(k) > r['pool'].get(k, 0) for k in set(deck)): raise self.Bad('Nel mazzo c\'è una carta che non hai.')
+        r['decks'] = decks; r['chosen'] = d['chosen'] if d.get('chosen') in decks else next(iter(decks))
+        self.climber_save(c, r); return self.ladder_state(c, u['id'])
+
+    def pay(self, r, price):
+        if r['tokens'] - price < BASE: raise self.Bad(f'Ti servono {price} Token oltre ai {BASE} che restano sempre tuoi.')
+        r['tokens'] -= price
+
+    def room_for(self, r, k, cards):
+        if cards[k]['limit'] == 0: raise self.Bad('Questa carta è bannata dalla Scalata.')
+        if r['pool'].get(k, 0) >= cards[k]['limit']: raise self.Bad('Ne hai già tutte le copie che puoi usare.')
+
+    def card(self, d):
+        k = d.get('card')
+        if not isinstance(k, str) or k not in CARDS: raise self.Bad('Carta non valida.')
+        return k
+
+    def draw(self, n, cards):
+        """Una carta a caso da una bustina: prima la rarita', poi la carta."""
+        pools = {r: [k for k in BY_RARITY[r] if cards[k]['pack'] and cards[k]['limit'] > 0] for r in RARITIES}
+        kinds = [r for r in RARITIES if pools[r] and n['odds ' + r] > 0] or [r for r in RARITIES if pools[r]]
+        if not kinds: raise self.Bad('Le bustine sono vuote: riprova più tardi.')
+        r = self.dice.choices(kinds, [n['odds ' + x] or 1 for x in kinds])[0]
+        return self.dice.choice(pools[r])
+
+    def api_ladder_pack(self, c, d, u):
+        r = self.climber(c, u['id'], True); n, cards = self.ladder_now(c); self.pay(r, n['pack'])
+        got = [self.draw(n, cards) for _ in range(5)]
+        for k in got: r['pool'][k] = r['pool'].get(k, 0) + 1
+        self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'got': got}
+
+    def api_ladder_buy(self, c, d, u):
+        k = self.card(d); r = self.climber(c, u['id'], True); n, cards = self.ladder_now(c)
+        if k not in self.shop(cards, n['shop_many'])[0]: raise self.Bad('Questa carta oggi non è in vendita.')
+        self.room_for(r, k, cards); self.pay(r, n['price ' + rarity(k)]); r['pool'][k] = r['pool'].get(k, 0) + 1
+        self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'got': [k]}
+
+    def api_ladder_craft(self, c, d, u):
+        k = self.card(d); r = self.climber(c, u['id'], True); n, cards = self.ladder_now(c)
+        self.room_for(r, k, cards); price = n['craft ' + rarity(k)]
+        if r['shards'] < price: raise self.Bad(f'Ti servono {price} Frammenti.')
+        r['shards'] -= price; r['pool'][k] = r['pool'].get(k, 0) + 1
+        self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'got': [k]}
+
+    def api_ladder_shard(self, c, d, u):
+        """Sbriciola delle copie: {carta: quante}. Quelle usate in un mazzo non si toccano."""
+        what, r = d.get('cards'), self.climber(c, u['id'], True); n, _ = self.ladder_now(c)
+        if not isinstance(what, dict) or not what: raise self.Bad('Carta non valida.')
+        gain = 0
+        for k, many in what.items():
+            if k not in CARDS or isinstance(many, bool) or not isinstance(many, (int, float)) or many != int(many) or not 1 <= many <= r['pool'].get(k, 0): raise self.Bad('Carta non valida.')
+            many = int(many)
+            if r['pool'][k] - many < max([0] + [deck.count(k) for deck in r['decks'].values()]): raise self.Bad(f"{CARDS[k]['nome']} è in un tuo mazzo: prima toglila da lì.")
+            r['pool'][k] -= many; gain += many * n['shard ' + rarity(k)]
+            if not r['pool'][k]: del r['pool'][k]
+        if sum(r['pool'].values()) < MIN_DECK: raise self.Bad(f'Devono restarti almeno {MIN_DECK} carte.')
+        r['shards'] += gain; self.climber_save(c, r); return self.ladder_state(c, u['id']) | {'gain': gain}
+
+    def api_ladder_top(self, c, d, u):
+        rows = c.execute('select u.username, u.name, u.avatar, u.awards, l.points, l.tokens, l.won, l.lost, l.drawn from ladder l join users u on u.id=l.user order by l.points desc, l.won desc, l.started limit 100').fetchall()
+        return {'top': [dict(x) | {'awards': list(json.loads(x['awards']))} for x in rows]}
+
+    def ladder_badge(self, c, uid):
+        """Cio' che si vede nei profili. None se non ha mai giocato la Scalata."""
+        r = c.execute('select points, best, tokens, won, lost from ladder where user=?', (uid,)).fetchone()
+        return dict(r) if r else None
+
+    def ladder_dump(self, c, uid):
+        """Per l'esportazione dei dati."""
+        if not self.ladder_badge(c, uid): return None
+        r = self.climber(c, uid); del r['user']
+        return r | {'partite': [dict(x) for x in c.execute('select at, foe, bot, result, points, tokens from ladder_log where user=? order by id', (uid,))]}
+
+    # ---- richieste del server di gioco
+    def deck_problem(self, deck, pool, cards):
+        """Meno di 25 carte vanno bene solo se, tolte le bannate, non se ne possiedono altre."""
+        if any(deck.count(k) > min(pool.get(k, 0), cards[k]['limit']) for k in set(deck)): return 'Il mazzo ha carte bannate o troppe copie: sistemalo.'
+        have = sum(min(v, cards[k]['limit']) for k, v in pool.items() if k in CARDS)
+        if len(deck) < min(MIN_DECK, have): return f'Il mazzo deve avere almeno {min(MIN_DECK, have)} carte.'
+        return ''
+
+    def internal_ladder_enter(self, c, d):
+        r = self.climber(c, int(d['user'])); _, cards = self.ladder_now(c)
+        deck = r['decks'].get(r['chosen'], [])
+        bad = self.deck_problem(deck, r['pool'], cards)
+        if bad: raise self.Bad(bad)
+        return {'points': r['points'], 'tokens': r['tokens'], 'deck': deck, 'pool': r['pool'], 'limits': {k: v['limit'] for k, v in cards.items()},
+            'bannable': [k for k in CARDS if cards[k]['ban'] and cards[k]['limit'] > 0]}
+
+    def internal_ladder_bot(self, c, d):
+        """Un avversario finto del livello del giocatore. A volte usa il mazzo di un giocatore vero della stessa divisione."""
+        r = self.climber(c, int(d['user'])); _, cards = self.ladder_now(c); div = division(r['points']); dice = self.dice
+        for _i in range(20):
+            name = (dice.choice(NAMES) + dice.choice(['', '_', '']) + dice.choice(NICKS) + dice.choice(TAILS))[:16]
+            if not c.execute('select 1 from users where username=? or name=? collate nocase', (name, name)).fetchone(): break
+        deck = dice.choice(DATA['bots'][div])
+        if dice.random() < 0.35:
+            low, high = div * STEP * 3, (div + 1) * STEP * 3 if div < 4 else 10**9
+            rows = c.execute('select decks, chosen, pool from ladder where user<>? and points>=? and points<? and won>0 order by random() limit 5', (r['user'], low, high)).fetchall()
+            for x in rows:
+                theirs = json.loads(x['decks']).get(x['chosen'], [])
+                if len(theirs) >= MIN_DECK and not self.deck_problem(theirs, json.loads(x['pool']), cards): deck = theirs; break
+        # I livelli di core/thinker.gd: 0 Facile, 1 Normale, 2 Spietata, 3 Cheater
+        brain = dice.choices([0, 1, 2, 3], [[1, 9, 0, 0], [0, 1, 0, 0], [0, 1, 1, 0], [0, 0, 1, 0], [0, 0, 0, 1]][div])[0]
+        return {'name': name, 'avatar': dice.choice(list(CARDS)), 'deck': deck, 'brain': brain,
+            'points': max(div * STEP * 3, r['points'] + dice.randint(-40, 40)), 'tokens': max(BASE, min(MOST, r['tokens']) + dice.randint(-3, 3))}
+
+    def internal_ladder_end(self, c, d):
+        """Risultato di una partita: {game, players: [{user, result, foe, foe_points, bot}]}. Ripeterlo non cambia niente."""
+        if not c.in_transaction: c.execute('begin immediate')
+        n, _ = self.ladder_now(c)
+        for p in d['players']:
+            row = c.execute('select 1 from ladder where user=?', (int(p['user']),)).fetchone()
+            if not row or c.execute('select 1 from ladder_log where user=? and game=?', (int(p['user']), str(d['game']))).fetchone(): continue
+            r = self.climber(c, int(p['user'])); res = int(p['result']); gap = max(-8, min(8, int((int(p['foe_points']) - r['points']) / 25)))
+            # Battere chi sta piu' in alto vale di piu', perdere contro di lui costa meno.
+            dp = {1: max(1, n['win_points'] + gap), 0: 0, -1: -max(0, n['lose_points'] + n['lose_more'] * division(r['points']) - gap)}[res]
+            dt = {1: n['win_tokens'], 0: 0, -1: -n['lose_tokens']}[res]
+            points, tokens = max(0, r['points'] + dp), max(BASE, r['tokens'] + dt)
+            c.execute('insert into ladder_log(user,game,at,foe,foe_points,bot,result,points,tokens) values(?,?,?,?,?,?,?,?,?)', (r['user'], str(d['game'])[:40], int(time.time()),
+                str(p['foe'])[:16], int(p['foe_points']), int(bool(p['bot'])), res, points - r['points'], tokens - r['tokens']))
+            r['points'], r['tokens'] = points, tokens; r[{1: 'won', 0: 'drawn', -1: 'lost'}[res]] += 1
+            self.climber_save(c, r)
+        return {}

@@ -277,14 +277,23 @@ func _start_online() -> void:
 		badge = Awards.face(look, foe_name, Style.px(52, 64))
 		badge.alignment = BoxContainer.ALIGNMENT_CENTER
 		badge.size = Vector2(220, Style.px(52, 64))
+		if info.has("ladder"):
+			badge.add_child(Awards.rank(info.ladder.points, Style.px(62, 76)))
+			if info.ladder.bot:
+				badge.add_child(Awards.bot(int(Style.px(15, 20))))
 		stage.add_child(badge)
 		_put_badge()
+	if info.has("ladder"):
+		_log("Scalata: %s è [b]%s[/b]. Token: tu %d, %s %d." % [foe_name, P.rank_name(info.ladder.points), info.ladder.tokens[0], foe_name, info.ladder.tokens[1]])
+		if not info.ladder.bans.is_empty():
+			_log("Bannate: [b]%s[/b]" % ", ".join(info.ladder.bans.map(func(id): return P.DB.cards()[id].nome)))
 	_refresh()
-	chat = Chat.new()
-	add_child(chat)
-	chat.arrived.connect(_on_chat)
-	chat.closing.connect(_toggle_chat)
-	chat.setup(net, foe_name, info.get("chat", false))
+	if not (info.has("ladder") and info.ladder.bot):   # un bot non risponde
+		chat = Chat.new()
+		add_child(chat)
+		chat.arrived.connect(_on_chat)
+		chat.closing.connect(_toggle_chat)
+		chat.setup(net, foe_name, info.get("chat", false))
 	fit()
 	_net_loop()
 
@@ -1498,8 +1507,8 @@ func _finish(winner: int, why := "") -> void:
 		await _modal(why, [{"label": "Menu"}])
 		quit_to_menu.emit()
 		return
-	if story and winner >= 0:
-		await _modal("Duello %s al turno %d" % ["vinto" if winner == 0 else "perso", duel.turn], [{"label": "Continua"}])
+	if (story or info.has("ladder")) and (winner >= 0 or not story):
+		await _modal("Duello %s al turno %d" % [["vinto", "perso", "finito in patta"][winner], duel.turn], [{"label": "Continua"}])
 		quit_to_menu.emit()
 		return
 	if guide != null:

@@ -14,7 +14,9 @@ const Audio := preload("res://ui/audio.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Stepper := preload("res://ui/stepper.gd")
 const Inspector := preload("res://ui/inspector.gd")
-const TABS := ["Sfide", "Bustine", "Carte"]
+const AdminLadder := preload("res://ui/admin_ladder.gd")
+const TABS := ["Sfide", "Bustine", "Carte", "Scalata"]
+const LADDER := 3                      # questa linguetta ha regole sue, solo sul server
 const PACKS := 2000                    # bustine aperte per la prova
 const ROUNDS := 60000                  # rende lento tirare a indovinare dall'impronta
 
@@ -26,6 +28,7 @@ var state: Dictionary          # sta in main.admin: resta mentre si prova una sf
 var body := Control.new()      # la linguetta aperta
 var info := Label.new()
 var tab_btns: Array = []
+var story_btns: Array = []     # valgono solo per la Storia
 var steppers := {}
 var report: RichTextLabel
 var rows: VBoxContainer        # elenco delle carte
@@ -50,7 +53,7 @@ func setup(m) -> void:
 	main = m
 	state = main.admin
 	if state.is_empty():
-		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "phase": 0, "scope": -1, "mine": 0, "peek": false})
+		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "phase": 0, "scope": -1, "mine": 0, "peek": false, "ladder": {}, "ladder_draft": {}})
 	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	if state.in:
 		Story.use(state.draft)
@@ -150,6 +153,9 @@ func _edit(part: String, key: String, name: String, value: Variant, usual: Varia
 
 
 func _tell(text := "") -> void:
+	if state.tab == LADDER:
+		info.text = text if text != "" else ("Valori pubblicati: valgono per tutti. Giocatori nella Scalata: %d." % int(state.ladder.get("players", 0)) if _same_ladder() else "Modifiche non ancora pubblicate.")
+		return
 	var d := Story.clean(state.draft)
 	var how := "Stai provando modifiche non ancora attive."
 	if JSON.stringify(d) == JSON.stringify(Tuning.current()):
@@ -159,6 +165,10 @@ func _tell(text := "") -> void:
 
 ## "Per tutti" vale dalla prossima bustina o sfida di ogni giocatore.
 func _publish() -> void:
+	if state.tab == LADDER:
+		if not state.ladder.is_empty() and await Inspector.confirm(self, "Pubblico queste regole della Scalata?\nValgono subito: chi ha nel mazzo una carta bannata dovrà toglierla.", "Pubblica", "Annulla"):
+			_ladder_answer(await main.account.ask("admin_ladder_save", {"admin": state.token, "rules": state.ladder_draft}), "Pubblicato: la Scalata usa queste regole.")
+		return
 	if not main.account.on():
 		_tell("Qui non c'è un server a cui pubblicare.")
 		return
@@ -171,6 +181,10 @@ func _publish() -> void:
 
 
 func _undo() -> void:
+	if state.tab == LADDER:
+		if not state.ladder.is_empty() and await Inspector.confirm(self, "Tolgo l'ultima pubblicazione della Scalata?\nTornano le regole pubblicate prima.", "Torna indietro", "Annulla"):
+			_ladder_answer(await main.account.ask("admin_ladder_undo", {"admin": state.token}), "Tornate le regole pubblicate prima.")
+		return
 	if not main.account.on():
 		_tell("Qui non c'è un server.")
 		return
@@ -212,6 +226,12 @@ func _forget() -> void:
 
 
 func _original() -> void:
+	if state.tab == LADDER:
+		if not state.ladder.is_empty():
+			state.ladder_draft = {"numbers": {}, "cards": {}}
+			_open(LADDER)
+			_tell("Valori originali. Per farli valere premi \"Pubblica per tutti\".")
+		return
 	state.draft = Story.clean({})
 	Story.use(state.draft)
 	_open(state.tab)
@@ -227,8 +247,8 @@ func _panel() -> void:
 	for i in TABS.size():
 		var b := Button.new()
 		b.text = TABS[i]
-		b.position = Vector2(640 + i * 230, 22)
-		b.size = Vector2(216, Style.px(60, 78))
+		b.position = Vector2(640 + i * 240, 22)
+		b.size = Vector2(226, Style.px(60, 78))
 		b.pressed.connect(func():
 			Audio.play("ui_click")
 			_open(i))
@@ -251,6 +271,8 @@ func _panel() -> void:
 	for b in [["Usa solo qui", _here], ["Pubblica per tutti", _publish], ["Valori originali", _original], ["Torna ai valori di tutti", _forget], ["Annulla pubblicazione", _undo]]:
 		var made := _button(line, b[0], b[1])
 		made.clip_text = true
+		if b[1] in [_here, _forget]:
+			story_btns.append(made)
 		made.add_theme_font_size_override("font_size", int(Style.px(20, 27)))
 	_open(state.tab)
 	_tell()
@@ -264,7 +286,54 @@ func _open(tab: int) -> void:
 		c.hide()
 		c.queue_free()
 	steppers = {}
-	[_stages, _phases, _cards][tab].call()
+	for b in story_btns:
+		b.disabled = tab == LADDER
+	[_stages, _phases, _cards, _ladder][tab].call()
+
+
+# ---------------------------------------------------------------- Scalata
+
+func _ladder() -> void:
+	if not main.account.on():
+		_tell("Qui non c'è un server: la Scalata si regola solo da lì.")
+		return
+	if state.token == "":
+		_ask_password("Regole della Scalata", "Stanno sul server: serve la password scelta sulla VPS.", func(): _open(0), func(_t): _open(LADDER), false)
+		return
+	if state.ladder.is_empty():
+		_tell("Carico le regole...")
+		_ladder_answer(await main.account.ask("admin_ladder", {"admin": state.token}), "")
+		return
+	var page := AdminLadder.new()
+	body.add_child(page)
+	page.setup(self)
+	_tell()
+
+
+func _ladder_answer(r: Dictionary, good: String) -> void:
+	if not is_inside_tree():
+		return
+	if r.has("error"):
+		if r.error.contains("scaduto"):
+			state.token = ""
+		_tell(r.error)
+		return
+	for k in r.rules.numbers:   # dal server i numeri arrivano con la virgola
+		r.rules.numbers[k] = int(r.rules.numbers[k])
+	for k in r.rules.cards:
+		if r.rules.cards[k].has("limit"):
+			r.rules.cards[k].limit = int(r.rules.cards[k].limit)
+	state.ladder = r
+	state.ladder_draft = r.rules.duplicate(true)
+	if state.tab == LADDER:
+		_open(LADDER)
+		_tell(good)
+
+
+func _same_ladder() -> bool:
+	if state.ladder.is_empty():
+		return true
+	return state.ladder.rules.numbers == state.ladder_draft.numbers and state.ladder.rules.cards == state.ladder_draft.cards
 
 
 func _box(parent: Control, r: Rect2, scrolls := false) -> VBoxContainer:

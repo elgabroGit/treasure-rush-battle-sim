@@ -91,6 +91,10 @@ Ogni turno insegna una cosa: scontro, Carte Vuoto e slot scoperti, colori, Token
 
 Bustine, scelta delle carte, scala delle sfide e finale. Ha una pagina sua: [Modalità Storia](Storia.md).
 
+### `ladder*.gd`: la Scalata
+
+Classificata, con pagina propria: [Scalata](Scalata.md).
+
 ### `free_duel.gd`: il Duello Libero
 
 Mazzi, avversario e regole di una partita contro il computer. In alto le **modalità veloci**: un tocco cambia tutte le regole insieme.

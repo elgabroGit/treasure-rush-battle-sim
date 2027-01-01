@@ -268,3 +268,72 @@ class Mirror:
 		else:
 			out.orders = q.orders.map(func(row): return {"slots": row.map(func(a): return null if a == 0 else known.get(a))})
 		return out
+
+
+# ---------------------------------------------------------------- Scalata: rank e ban (i conti li fa account/ladder.py)
+
+const DIVISIONS := ["Bronzo", "Argento", "Oro", "Platino", "Maestro"]
+const RANK_STEP := 100         # punti di ogni sotto rank
+const TOKEN_GAP := 5           # vantaggio massimo di Token in un duello della Scalata
+const PLAY_TOKENS := 30        # Token giocabili al massimo
+
+
+## Da 0 (Bronzo I) a 14 (Maestro III).
+static func rank_index(points: int) -> int:
+	return clampi(points / RANK_STEP, 0, DIVISIONS.size() * 3 - 1)
+
+
+static func rank_name(points: int) -> String:
+	var n := rank_index(points)
+	return "%s %s" % [DIVISIONS[n / 3], ["I", "II", "III"][n % 3]]
+
+
+## I Token dei due giocatori: ognuno gioca con i suoi, ma con un vantaggio limitato.
+static func fair_tokens(a: int, b: int) -> Array:
+	a = clampi(a, 10, PLAY_TOKENS)
+	b = clampi(b, 10, PLAY_TOKENS)
+	return [mini(a, b + TOKEN_GAP), mini(b, a + TOKEN_GAP)]
+
+
+## Le carte che si possono mettere in un mazzo della Scalata: id -> copie.
+static func ladder_usable(pool: Dictionary, limits: Dictionary, bans: Array) -> Dictionary:
+	var out := {}
+	for id in pool:
+		if DB.cards().has(id) and not id in bans:
+			var n := mini(int(pool[id]), int(limits.get(id, DB.max_copies(id))))
+			if n > 0:
+				out[id] = n
+	return out
+
+
+## Con meno di 25 carte si gioca solo se, tolte le bannate, non se ne hanno altre.
+static func ladder_least(usable: Dictionary) -> int:
+	var have := 0
+	for id in usable:
+		have += usable[id]
+	return mini(MIN_DECK, have)
+
+
+static func ladder_error(deck: Variant, usable: Dictionary) -> String:
+	if not deck is Array or deck.size() > MAX_DECK or deck.size() < ladder_least(usable):
+		return "Il mazzo deve avere da %d a %d carte." % [ladder_least(usable), MAX_DECK]
+	for id in deck:
+		if not id is String or deck.count(id) > usable.get(id, 0):
+			return "Il mazzo contiene una carta bannata o che non hai."
+	return ""
+
+
+## Toglie dal mazzo cio' che non si puo' usare e lo completa con altre carte possedute, le piu' economiche prima.
+static func ladder_repair(deck: Array, usable: Dictionary) -> Array:
+	var out: Array = []
+	for id in deck:
+		if out.count(id) < usable.get(id, 0) and out.size() < MAX_DECK:
+			out.append(id)
+	var spare := usable.keys()
+	spare.sort_custom(func(a, b): return DB.cards()[a].costo < DB.cards()[b].costo if DB.cards()[a].costo != DB.cards()[b].costo else a < b)
+	while out.size() < ladder_least(usable):
+		for id in spare:
+			if out.count(id) < usable[id]:
+				out.append(id)
+				break
+	return out

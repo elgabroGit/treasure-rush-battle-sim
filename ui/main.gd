@@ -27,6 +27,9 @@ const Account := preload("res://net/account.gd")
 const StorySync := preload("res://net/story_sync.gd")
 const DeckSync := preload("res://net/deck_sync.gd")
 const AccountScreen := preload("res://ui/account.gd")
+const Ladder := preload("res://ui/ladder.gd")
+const LadderDeck := preload("res://ui/ladder_deck.gd")
+const LadderPrep := preload("res://ui/ladder_prep.gd")
 const P := preload("res://net/protocol.gd")
 static var profile := "user://online.cfg"   # i test usano un altro file
 
@@ -52,6 +55,8 @@ var opts := {"mine": 0, "foe": 0, "brain": 1, "goal": 1, "grow": 0, "tokens": 0,
 var admin := {}             # pannello amministratore: accesso e modifiche, solo finche' il gioco e' aperto
 var free := FreeDuel.clean({})   # regole del Duello Libero
 var modes: Array = []       # le modalita' salvate dal giocatore: {name, rules}
+var climb := {}             # la Scalata, come l'ha mandata il server l'ultima volta
+var climb_wait := 0         # 1: e' appena finito un duello della Scalata, si aspetta il risultato
 var expert := {}            # valori della Modalita' esperto
 var three := false          # tavolo in 3D
 var updater := Updater.new()
@@ -76,6 +81,10 @@ func _ready() -> void:
 	add_child(Audio.new())
 	net.url = Net.server_url()
 	net.started.connect(_start_online)
+	net.preparing.connect(_prepare_ladder)
+	account.changed.connect(func():
+		if not account.inside():
+			climb = {})
 	add_child(net)
 	add_child(account)
 	add_child(sync)
@@ -318,11 +327,11 @@ func show_menu() -> void:
 		_build_news(root)
 		return
 	var panel := VBoxContainer.new()
-	panel.position = Vector2(1070, 225)
+	panel.position = Vector2(1070, 205)
 	panel.custom_minimum_size.x = 720
-	panel.add_theme_constant_override("separation", 18)
+	panel.add_theme_constant_override("separation", 14)
 	root.add_child(panel)
-	_modes_to_play(panel, 124)
+	_modes_to_play(panel, 102)
 	panel.add_child(HSeparator.new())
 	var more := _more()
 	for i in range(0, more.size(), 2):   # due per riga; se avanza "Esci", sta con l'ultima
@@ -336,9 +345,12 @@ func show_menu() -> void:
 
 ## Cosa si gioca: i pulsanti grandi, in ordine.
 func _modes_to_play(where: Control, tall: float) -> void:
-	for m in [["Storia", "Le campagne, una sfida dopo l'altra", show_story],
-			["Duello Libero", "Contro il computer, con le tue regole", show_free],
-			["Gioca online", "Contro altri giocatori", show_online]]:
+	for m in [["Storia", "Una sfida dopo l'altra", show_story],
+			["Duello Libero", "Contro il computer, a modo tuo", show_free],
+			["Gioca online", "Contro altri giocatori", show_online],
+			["Scalata", "Classificata: sali di rank", show_ladder]]:
+		if m[0] == "Scalata" and not account.on():
+			continue
 		var b := _golden(_button(where, m[0], m[2]))
 		b.custom_minimum_size.y = tall
 		for k in ["normal", "hover", "pressed"]:   # spazio per la scritta sotto
@@ -580,6 +592,79 @@ func show_online() -> void:
 	o.setup(self)
 
 
+## La Scalata: serve sempre un account, perche' carte e Token stanno sul server.
+func show_ladder(page := "home") -> void:
+	net.leave()
+	if account.inside() and account.me.is_empty():
+		await account.ask("me")
+	if not account.inside():
+		show_account(show_ladder, "Per giocare la Scalata serve un account: bastano un nome, un'email e una password.")
+		return
+	Audio.music("menu")
+	var s := Ladder.new()
+	_swap(s)
+	in_lobby = true
+	s.setup(self, page)
+
+
+## Una richiesta della Scalata fatta da Officina ed editor. Restituisce lo stato nuovo, o {"error"}.
+func _climb_ask(what: String, data: Dictionary) -> Dictionary:
+	var r := await account.ask(what, data)
+	if r.has("error") or not r.has("pool"):
+		return r
+	climb = Ladder.clean(r)
+	return climb
+
+
+func open_forge() -> void:
+	var f := Ladder.Forge.new()
+	f.climb = climb
+	f.ask = _climb_ask
+	f.closed.connect(func(_n): show_ladder())
+	_swap(f)
+
+
+## Apre l'editor su un mazzo della Scalata, o su uno nuovo se il nome e' vuoto.
+func edit_ladder(name_: String) -> void:
+	var s := climb
+	var e := LadderDeck.new()
+	e.pool = s.pool
+	e.usable = Ladder.usable(s)
+	e.first_name = name_ if name_ != "" else DB.free_name("Nuovo mazzo", s.decks.keys())
+	e.first_deck = s.decks.get(name_, [])
+	e.taken = s.decks.keys().filter(func(k): return k != name_)
+	e.closed.connect(func(_n): show_ladder("decks"))
+	e.done.connect(func(new_name: String, cards: Array):
+		var decks := {}
+		for k in s.decks:   # l'ordine resta quello
+			if k == name_:
+				decks[new_name] = cards
+			else:
+				decks[k] = s.decks[k]
+		decks[new_name] = cards
+		var r := await _climb_ask("ladder_decks", {"decks": decks, "chosen": new_name if s.chosen == name_ else s.chosen})
+		if screen != e:
+			return
+		if r.has("error"):
+			e.dirty = true
+			e._refresh()
+			e._say(r.error, true)
+		else:
+			show_ladder("decks"))
+	_swap(e)
+
+
+## Trovato l'avversario: prima si banna e si ritocca il mazzo.
+func _prepare_ladder() -> void:
+	if screen is LadderPrep:
+		return   # ci pensa lei
+	Audio.music("deck")
+	var s := LadderPrep.new()
+	_swap(s)
+	in_lobby = true
+	s.setup(self)
+
+
 func show_account(then := Callable(), why := "") -> void:
 	var a := AccountScreen.new()
 	_swap(a)
@@ -618,7 +703,9 @@ func _start_online(info: Dictionary) -> void:
 	var s := DuelScreen.new()
 	s.net = net
 	s.info = info
-	s.quit_to_menu.connect(show_menu)
+	s.quit_to_menu.connect(show_menu if not info.has("ladder") else func():
+		climb_wait = 1
+		show_ladder())
 	_open_table(s)
 
 

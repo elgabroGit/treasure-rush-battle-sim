@@ -11,6 +11,8 @@ Variabili: INTERNAL_KEY, ADMIN_HASH, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
 import argparse, hashlib, hmac, json, os, re, secrets, smtplib, sqlite3, sys, threading, time, traceback
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ladder
 
 DAY = 86400
 SESSION_S = 90 * DAY
@@ -52,6 +54,8 @@ class Bad(Exception):
     def __init__(self, text, code=400):
         super().__init__(text); self.code = code
 
+
+ladder.Ladder.Bad = Bad
 
 def num(v): return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
 
@@ -112,14 +116,14 @@ class Limiter:
         with self.lock: self.hits.pop(key, None)
 
 
-class App:
+class App(ladder.Ladder):
     def __init__(self, db, mail_dir=None):
         self.path, self.mail_dir, self.limit = db, mail_dir, Limiter()
         self.key = os.environ.get('INTERNAL_KEY', '')
         self.admin_hash, self.admins = os.environ.get('ADMIN_HASH', ''), {}
         self.tickets, self.lock = {}, threading.Lock()
         with self.db() as c:
-            c.executescript('pragma journal_mode=wal;' + SCHEMA)
+            c.executescript('pragma journal_mode=wal;' + SCHEMA + ladder.SCHEMA)
             have = {r['name'] for r in c.execute('pragma table_info(users)')}
             for k in LATER.keys() - have: c.execute(f'alter table users add column {k} {LATER[k]}')
             if 'awards' not in have:   # chi aveva gia' vinto la Storia riceve subito il suo premio
@@ -203,10 +207,10 @@ class App:
         u = c.execute('select * from users where id=?', (uid,)).fetchone()
         return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created', 'avatar')} | {
             'awards': json.loads(u['awards']),
-            'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'decks': len(json.loads(u['decks']))}
+            'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo'}
 
     # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
     def api_tuning(self, c, d, ip):
@@ -368,7 +372,7 @@ class App:
     def api_profile(self, c, d, u):
         r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
         if not r: raise Bad('Giocatore non trovato.')
-        show = json.loads(r['shown']); out = {'username': r['username'], 'name': r['name'], 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards'])}
+        show = json.loads(r['shown']); out = {'username': r['username'], 'name': r['name'], 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id'])}
         for k in ('bio', 'place', 'favorite'):
             if k in show: out[k] = r[k]
         if 'stats' in show: out['stats'] = self.stats(c, r['id'])
@@ -377,7 +381,7 @@ class App:
 
     def api_export(self, c, d, u):
         return {'dump': {'formato': 'treasure-rush-account-1', 'esportato': int(time.time()), 'profilo': self.me(c, u['id']),
-            'mazzi': json.loads(u['decks']), 'storia': next((json.loads(r['data']) for r in c.execute("select data from stories where user=? and data<>''", (u['id'],))), None), 'partite': self.matches(c, u['id'], -1),
+            'mazzi': json.loads(u['decks']), 'storia': next((json.loads(r['data']) for r in c.execute("select data from stories where user=? and data<>''", (u['id'],))), None), 'partite': self.matches(c, u['id'], -1), 'scalata': self.ladder_dump(c, u['id']),
             'accessi': [dict(r) for r in c.execute('select created, seen from sessions where user=?', (u['id'],))]}}
 
     def api_delete(self, c, d, u):

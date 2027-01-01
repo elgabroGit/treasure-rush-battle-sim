@@ -1,0 +1,252 @@
+## Schermate della Scalata: inizio, mazzi, bustine, negozio, Officina, classifica, ban, duello con un bot, risultato, pannello.
+## godot --path . --script res://tests/ladder_ui.gd -- --server=ws://127.0.0.1:8795 --account=http://127.0.0.1:8792/api --db=<account.db> [--touch] [<immagini>]
+extends SceneTree
+
+const DB := preload("res://core/card_db.gd")
+const Style := preload("res://ui/style.gd")
+const DuelScreen := preload("res://ui/duel_screen.gd")
+const Awards := preload("res://ui/awards.gd")
+const Ladder := preload("res://ui/ladder.gd")
+const Prep := preload("res://ui/ladder_prep.gd")
+
+var bad := 0
+var shots := ""
+var base := ""
+var main
+var tag := "%d" % (OS.get_process_id() % 100000)
+
+
+func _initialize() -> void:
+	root.unfocusable = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--db="):
+			base = a.trim_prefix("--db=")
+		elif not a.begins_with("--"):
+			shots = a
+	create_timer(85.0).timeout.connect(func():
+		print("FALLITO  tempo scaduto")
+		quit(1))
+	_run()
+
+
+func ok(good: bool, what: String) -> void:
+	print(("OK       " if good else "FALLITO  ") + what)
+	if not good:
+		bad += 1
+		await shot("errore")
+		quit(1)   # il resto dipende da questo: inutile aspettare
+
+
+func until(cond: Callable, secs := 12.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not cond.call():
+		if Time.get_ticks_msec() - t0 > secs * 1000:
+			return false
+		await process_frame
+	return true
+
+
+func shot(name: String) -> void:
+	if shots != "":
+		await create_timer(0.35).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s%s.png" % [shots, "t_" if Style.touch() else "", name])
+
+
+func find(text: String) -> Button:
+	for b in root.find_children("*", "Button", true, false):
+		if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func press(text: String) -> void:
+	var b := find(text)
+	if b == null or b.disabled:
+		await ok(false, "pulsante %s %s" % [text, "spento" if b != null else "assente"])
+		return
+	b.pressed.emit()
+	await process_frame
+
+
+## Nessun testo o pulsante della schermata esce dai bordi.
+func fits(what: String) -> void:
+	await process_frame
+	await process_frame
+	var out: Array = []
+	for c in main.screen.find_children("*", "Button", true, false) + main.screen.find_children("*", "Label", true, false):
+		var p: Node = c.get_parent()
+		while p != null and not p is ScrollContainer:
+			p = p.get_parent()
+		if p == null and c.is_visible_in_tree() and not Rect2(-2, -2, 1924, 1084).encloses(c.get_global_rect()) and c.text != "":
+			out.append("%s %s" % [c.text.left(30), c.get_global_rect()])
+	await ok(out.is_empty(), "%s sta nello schermo %s" % [what, out])
+
+
+func give(user: String, what: String) -> void:
+	OS.execute("python", ["-c", "import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=10);c.execute('update ladder set '+sys.argv[3]+' where user=(select id from users where username=?)',(sys.argv[2],));c.commit()", base, user, what])
+
+
+func _run() -> void:
+	await process_frame
+	var Main = load("res://ui/main.gd")
+	Main.profile = "user://online_test_scalata_%s.cfg" % tag
+	load("res://ui/settings.gd").file = "user://impostazioni_test_%s.cfg" % tag
+	load("res://ui/updater.gd").source = "no"
+	load("res://net/account.gd").file = "user://account_test_%s.cfg" % tag
+	DB.user_file = "user://mazzi_test_%s.json" % tag
+	await load("res://tests/window.gd").fit(root, Vector2i(1600, 900))
+	main = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	await fits("menu")
+	await shot("00_menu")
+	await press("Scalata")
+	await ok(main.screen.page == "login" and "serve un account" in main.screen.status.text, "senza account si va all'accesso")
+	var user := "Sca" + tag
+	await main.account.ask("register", {"username": user, "email": "s%s@prova.it" % tag, "password": "password1"})
+	main.show_ladder()
+	await ok(await until(func(): return main.screen.get("page") == "start"), "prima volta: si sceglie il mazzo")
+	await fits("scelta del mazzo")
+	await shot("01_inizio")
+	main.screen.find_child("InizioRED", true, false).pressed.emit()
+	await process_frame
+	await press("Comincia")
+	if main.screen.page == "start":
+		for b in root.find_children("*", "Button", true, false):   # la conferma e' l'ultima finestra aperta
+			if b.text == "Comincia" and b.is_visible_in_tree() and not b.name.begins_with("Inizio"):
+				b.pressed.emit()
+	await ok(await until(func(): return main.screen.page == "home") and main.climb.tokens == 10, "iniziata con 10 Token")
+	await fits("pagina iniziale")
+	await shot("02_casa")
+	# Bustine e negozio
+	await press("Bustine e negozio")
+	await ok(main.screen.find_child("Apri", true, false).disabled, "con 10 Token non si apre niente")
+	give(user, "tokens=60,points=%d,shards=300" % (320 if Style.touch() else 640))   # lontane: le due prove insieme non devono trovarsi
+	await main.show_ladder("shop")
+	await until(func(): return main.climb.tokens == 60)
+	await process_frame
+	await fits("negozio")
+	await shot("03_negozio")
+	main.screen.find_child("Apri", true, false).pressed.emit()
+	await ok(await until(func(): return find("Continua") != null), "bustina aperta")
+	await ok(main.climb.tokens == 54 and main.climb.pool.values().reduce(func(a, b): return a + b) == 35, "pagata 6 Token, 5 carte in piu'")
+	await shot("04_bustina")
+	await press("Continua")
+	# Officina
+	await press("Officina")
+	await create_timer(0.8).timeout
+	var f = main.screen
+	var have: Dictionary = main.climb.pool.duplicate()
+	var cheap: String = DB.cards().keys().filter(func(id): return f.views.has(id) and f.kind(id) == "Comune" and not have.has(id))[0]
+	f._pick(cheap)
+	await shot("05_officina")
+	f.plus_btn.pressed.emit()
+	await ok(await until(func(): return main.climb.pool.get(cheap, 0) == 1) and main.climb.shards == 275, "carta creata con 25 Frammenti")
+	await until(func(): return not f.busy)
+	f.minus_btn.pressed.emit()
+	await ok(await until(func(): return not main.climb.pool.has(cheap)) and main.climb.shards == 280, "carta sbriciolata")
+	await until(func(): return not f.busy)
+	var used: String = main.climb.decks[main.climb.chosen][0]
+	f._pick(used)
+	await ok(f.minus_btn.disabled == (f.spare(used) < 1), "le carte dei mazzi non si sbriciolano")
+	await press("Indietro")
+	# Mazzi
+	await ok(await until(func(): return main.screen.get("page") == "home"), "tornato alla Scalata")
+	await until(func(): return not main.screen.busy)
+	await press("Mazzi")
+	await shot("06_mazzi")
+	await press("Nuovo mazzo")
+	var e = main.screen
+	e.title.text = "Prova"
+	e.show_list(true)
+	e._add(used)
+	e._add(DB.cards().keys().filter(func(id): return not main.climb.pool.has(id) and not id.ends_with("VOID"))[0])
+	await ok(e.deck.size() == 1, "nel mazzo solo le carte che si hanno")
+	await create_timer(0.5).timeout
+	await shot("07_editor")
+	await press("Salva")
+	await ok(await until(func(): return main.climb.decks.has("Prova")) and await until(func(): return main.screen.get("page") == "decks"), "mazzo nuovo salvato")
+	await until(func(): return not main.screen.busy and find("Classifica") != null and not find("Classifica").disabled)
+	await shot("08_mazzi")
+	await press("Classifica")
+	await until(func(): return not main.screen.busy)
+	await shot("09_classifica")
+	await press("Gioca")
+	await shot("10_casa")
+	# Cerca: arriva un bot
+	await press("Cerca un avversario")
+	await until(func(): return main.screen.seek_note != null and "Cerco" in main.screen.seek_note.text)
+	await shot("11_ricerca")
+	await ok(await until(func(): return main.screen is Prep), "si passa ai ban")
+	var prep = main.screen
+	await fits("ban")
+	await ok(prep.views.size() == 24, "24 carte tra cui scegliere")
+	prep._pick("05_BLUE")
+	await shot("12_ban")
+	prep.go.pressed.emit()
+	await ok(await until(func(): return main.net.prep.t == "bans"), "ban rivelati")
+	await create_timer(0.5).timeout
+	await shot("13_ban_rivelati")
+	await ok(await until(func(): return prep.editor != null and prep.editor.is_inside_tree()), "si ritocca il mazzo")
+	await ok(prep.editor.limit("05_BLUE") == 0 and prep.editor.deck.size() >= 25, "la carta bannata non si puo' usare")
+	await create_timer(0.3).timeout
+	await shot("14_ritocco")
+	await press("Pronto")
+	await ok(await until(func(): return main.screen is DuelScreen), "duello iniziato")
+	var d = main.screen
+	await ok(d.info.ladder.bot and d.duel.rules.goal == 5, "contro un bot, regole della Scalata")
+	d.speed = 8.0
+	await create_timer(1.0).timeout
+	await shot("15_duello")
+	var shown := {"end": false}
+	var t0 := Time.get_ticks_msec()
+	while main.screen == d and Time.get_ticks_msec() - t0 < 40000:   # passa sempre: il bot vince
+		if d.clock >= 0.0:
+			d.answered.emit(null)
+		for b in root.find_children("*", "Button", true, false):
+			if b.text == "Continua" and b.is_visible_in_tree():
+				shown.end = true
+				b.pressed.emit()
+				break
+		await process_frame
+	await ok(shown.end and main.screen is Ladder, "finito il duello si torna alla Scalata")
+	await ok(await until(func(): return main.screen.shade != null, 8.0) and main.climb.lost + main.climb.won == 1, "risultato mostrato")
+	await create_timer(1.2).timeout
+	await shot("16_risultato")
+	await press("Continua")
+	await fits("pagina iniziale dopo un duello")
+	await shot("17_casa")
+	# Abbandono durante i ban
+	await press("Cerca un avversario")
+	await until(func(): return main.screen is Prep)
+	main.screen.back()
+	await process_frame
+	await press("Resta")
+	await ok(main.screen is Prep, "si puo' restare")
+	main.screen.back()
+	await process_frame
+	for b in root.find_children("*", "Button", true, false):
+		if b.text == "Abbandona" and b.is_visible_in_tree() and b.get_parent() != main.screen.layer:
+			b.pressed.emit()
+			break
+	await ok(await until(func(): return main.screen is Ladder and main.screen.shade != null, 8.0) and main.climb.log.size() == 2 and int(main.climb.log[0].result) == -1, "abbandonare e' una sconfitta")
+	# Gli stemmi, tutti insieme, e il profilo
+	main.show_account()
+	await until(func(): return not main.screen.busy)
+	await shot("18_profilo")
+	var all := ColorRect.new()
+	all.color = Color("0a0a1c")
+	all.size = Vector2(1920, 1080)
+	all.z_index = 400
+	root.add_child(all)
+	for i in 15:
+		var r := Awards.rank(i * 100, 360 if i % 3 == 2 else 210)
+		r.position = Vector2(20 + i / 3 * 378 + (0 if i % 3 == 2 else (i % 3) * 185), 20 if i % 3 == 2 else 400)
+		all.add_child(r)
+		var s := Awards.rank(i * 100, 62)
+		s.position = Vector2(30 + i * 124, 660)
+		all.add_child(s)
+	await shot("19_stemmi")
+	print("scalata: %d errori" % bad)
+	quit(1 if bad else 0)

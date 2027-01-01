@@ -1,0 +1,87 @@
+"""Prove della Scalata:  python account/test_ladder.py [economia]   ("economia" stampa quanto si guadagna e si compra)"""
+import os, sys, tempfile, threading
+sys.path.insert(0, os.path.dirname(__file__)); os.environ['INTERNAL_KEY'] = 'k'
+import server, ladder
+bad = 0
+def ok(x, what):
+    global bad; bad += not x; print('OK      ' if x else 'FALLITO ', what)
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
+    app = server.App(D + '/a.db', D + '/mail'); app.admin_hash = server.hash_pw('segretissima')
+    def go(p, key='', **d): return app.run(p, d, '1.1.1.1', key)
+    def new(n): return go('/api/register', username=n, email=n + '@x.it', password='password1')[1]['token']
+    def put(uid, **v):
+        with app.db() as c: c.execute('update ladder set ' + ','.join(k + '=?' for k in v) + ' where user=?', (*v.values(), uid))
+    M, L = new('Mario'), new('Luigi')
+    lad = lambda what='', tok=None, **d: go('/api/ladder' + ('_' + what if what else ''), token=tok or M, **d)
+    inn = lambda what, **d: go('/internal/ladder_' + what, 'k', **d)
+    r = lad()[1]; ok(not r['started'] and set(r['starters']) == {'BLUE', 'RED', 'GREEN'} and all(len(x['deck']) == 25 and len(x['extra']) == 5 for x in r['starters'].values()), 'tre mazzi di partenza da 25 carte piu\' 5')
+    ok(lad('pack')[0] == 400 and inn('enter', user=1)[0] == 400, 'prima di iniziare non si fa nulla')
+    ok(lad('start', starter='WHITE')[0] == 400 and lad('start', starter=['x'])[0] == 400, 'mazzo di partenza inventato')
+    s, r = lad('start', starter='BLUE'); ok(s == 200 and r['tokens'] == 10 and r['points'] == 0 and sum(r['pool'].values()) == ladder.POOL and len(r['decks'][r['chosen']]) == 25, 'si parte con 10 Token e 30 carte')
+    ok(lad('start', starter='RED')[0] == 400, 'non si ricomincia')
+    ok(go('/api/me', token=M)[1]['me']['ladder']['points'] == 0 and go('/api/me', token=L)[1]['me']['ladder'] is None and go('/api/profile', token=L, username='Mario')[1]['profile']['ladder']['tokens'] == 10, 'rank nel profilo, per tutti')
+    # Token
+    ok(lad('pack')[0] == 400 and lad()[1]['tokens'] == 10, 'i primi 10 Token non si spendono')
+    put(1, tokens=15); ok(lad('pack')[0] == 400, 'con 15 una bustina da 6 non si compra')
+    put(1, tokens=18); s, r = lad('pack'); ok(s == 200 and r['tokens'] == 12 and len(r['got']) == 5 and sum(r['pool'].values()) == 35, 'bustina: 5 carte per 6 Token')
+    put(1, tokens=16); res = []; ts = [threading.Thread(target=lambda: res.append(lad('pack')[0])) for _ in range(6)]
+    [t.start() for t in ts]; [t.join() for t in ts]; ok(sorted(res) == [200] + [400] * 5 and lad()[1]['tokens'] == 10, 'sei richieste insieme: se ne paga e se ne apre una sola')
+    shop = lad()[1]['shop']; ok(len(set(shop)) == 6 and shop == lad()[1]['shop'], 'negozio del giorno')
+    put(1, tokens=200, pool='{"07_BLUE":30}'); k = next(x for x in shop if x != '07_BLUE'); s, r = lad('buy', card=k); ok(s == 200 and r['tokens'] == 200 - r['numbers']['price ' + ladder.rarity(k)] and r['pool'][k] == 1, 'acquisto')
+    for _ in range(3): s = lad('buy', card=k)[0]
+    ok(s == 400 and lad()[1]['pool'][k] == ladder.normal_card(k)['limit'], 'non si comprano copie inutili')
+    ok(lad('buy', card=next(x for x in ladder.CARDS if x not in shop))[0] == 400 and lad('buy', card='00_VOID')[0] == 400 and lad('buy', card=7)[0] == 400, 'solo le carte in vendita')
+    # Mazzi e materiali
+    ok(lad('decks', decks={'A': ['01_RED']}, chosen='A')[0] == 400 and lad('decks', decks={}, chosen='A')[0] == 400 and lad('decks', decks={'A': [1]})[0] == 400, 'mazzi con carte che non si hanno')
+    put(1, pool='{"07_BLUE":4,"01_BLUE":26}'); ok(lad('decks', decks={'A': ['07_BLUE'] * 3, 'B': []}, chosen='B')[1]['chosen'] == 'B', 'piu\' mazzi, anche incompleti')
+    s, r = lad('shard', cards={'07_BLUE': 1}); ok(s == 200 and r['shards'] == 5 and r['gain'] == 5 and r['pool']['07_BLUE'] == 3, 'sbriciolata una copia in piu\'')
+    ok(lad('shard', cards={'07_BLUE': 1})[0] == 400, 'le carte usate in un mazzo non si sbriciolano')
+    ok(all(lad('shard', cards=x)[0] == 400 for x in ({}, {'01_BLUE': 27}, {'01_BLUE': -1}, {'01_BLUE': 0.5}, {'x': 1}, {'01_BLUE': True}, {'01_BLUE': 5}, None)) and lad()[1]['pool']['01_BLUE'] == 26, 'richieste strane, o meno di 25 carte')
+    ok(lad('craft', card='23_BLUE')[0] == 400, 'senza Frammenti non si crea'); put(1, shards=1000)
+    s, r = lad('craft', card='23_BLUE'); ok(s == 200 and r['pool']['23_BLUE'] == 1 and r['shards'] == 1000 - r['numbers']['craft ' + ladder.rarity('23_BLUE')], 'carta creata')
+    ok(all(ladder.NUMBERS['craft ' + x][2] > ladder.NUMBERS['shard ' + x][2] for x in ladder.RARITIES), 'creare costa piu\' di quanto rende sbriciolare')
+    # Amministratore
+    A = go('/api/admin_login', password='segretissima')[1]['admin']; adm = lambda what='', **d: go('/api/admin_ladder' + ('_' + what if what else ''), **d)
+    ok(adm()[0] == 403 and adm('save', token=M, admin=M, rules={})[0] == 403 and adm('undo')[0] == 403, 'le regole le cambia solo l\'amministratore')
+    ok(all(adm('save', admin=A, rules=x)[0] == 400 for x in (None, {'numbers': {'pack': 0}}, {'numbers': {'x': 1}}, {'numbers': {'pack': '3'}}, {'cards': {'01_BLUE': {'limit': 4}}}, {'cards': {'01_BLUE': {'ban': 1}}}, {'cards': {'01_BLUE': 3}}, {'numbers': 3})), 'valori non validi')
+    rules = {'numbers': {'pack': 9, 'win_tokens': 4}, 'cards': {'07_BLUE': {'limit': 0}, '01_BLUE': {'ban': True, 'pack': False, 'shop': True}}}
+    r = adm('save', admin=A, rules=rules)[1]['rules']; ok(r == {'numbers': {'pack': 9}, 'cards': {'07_BLUE': {'limit': 0}, '01_BLUE': {'ban': True, 'pack': False}}}, 'si salvano solo le differenze')
+    r = lad()[1]; ok(r['numbers']['pack'] == 9 and r['limits'] == {'07_BLUE': 0} and '01_BLUE' in r['bannable'] and '01_BLUE' not in r['packs'], 'il giocatore riceve le regole nuove')
+    put(1, pool='{"07_BLUE":3,"01_BLUE":3}', decks='{"A":["07_BLUE"],"B":["01_BLUE","01_BLUE","01_BLUE"]}', chosen='A'); ok('bannate' in inn('enter', user=1)[1]['error'] and lad('craft', card='07_BLUE')[0] == 400, 'carta bannata: il mazzo va sistemato e non si crea')
+    put(1, chosen='B'); ok(inn('enter', user=1)[0] == 200, 'chi dopo i ban ha meno di 25 carte gioca con quelle che restano')
+    many = [app.draw({f'odds {x}': ladder.NUMBERS[f'odds {x}'][2] for x in ladder.RARITIES}, {k: ladder.normal_card(k) | ({'limit': 0} if k == '07_BLUE' else {}) for k in ladder.CARDS}) for _ in range(20000)]
+    share = {x: sum(ladder.rarity(k) == x for k in many) / 200 for x in ladder.RARITIES}; ok('07_BLUE' not in many and abs(share['Rara'] - 8.5) < 1 and abs(share['Comune'] - 60) < 2, f'probabilita\' delle bustine {share}')
+    adm('undo', admin=A); ok(lad()[1]['numbers']['pack'] == 6 and adm('undo', admin=A)[0] == 400, 'si torna ai valori di prima')
+    # Risultati
+    lad('start', tok=L, starter='RED'); put(1, points=50, tokens=10)
+    end = lambda game, a, b, pa=50, pb=0: inn('end', game=game, players=[dict(user=1, result=a, foe='Luigi', foe_points=pb, bot=False), dict(user=2, result=b, foe='Mario', foe_points=pa, bot=False)])
+    end('g1', 1, -1); a, b = lad()[1], lad(tok=L)[1]; ok((a['points'], a['tokens'], a['won']) == (73, 14, 1) and (b['points'], b['tokens'], b['lost']) == (0, 10, 1), 'vittoria e sconfitta: mai sotto 0 punti e 10 Token')
+    end('g1', 1, -1); ok(lad()[1]['points'] == 73 and len(lad()[1]['log']) == 1, 'lo stesso risultato due volte conta una volta')
+    end('g2', -1, 1); ok((lad()[1]['points'], lad()[1]['tokens'], lad()[1]['best']) == (61, 12, 73), 'sconfitta: meno punti e meno Token, il record resta')
+    end('g3', 0, 0); ok(lad()[1]['drawn'] == 1 and lad()[1]['points'] == 61, 'patta: non cambia niente')
+    t = lad('top')[1]['top']; ok([x['username'] for x in t] == ['Mario', 'Luigi'] and lad(tok=L)[1]['place'] == 2, 'classifica')
+    for div in range(5):
+        put(1, points=div * 300 + 20, tokens=25); bots = [inn('bot', user=1)[1] for _ in range(120)]
+        brains = {b['brain'] for b in bots}; ok(brains == [{0, 1}, {1}, {1, 2}, {2}, {3}][div] and all(ladder.division(b['points']) in (div, min(4, div + 1)) and 22 <= b['tokens'] <= 28 and len(b['deck']) == 25 and 3 <= len(b['name']) <= 16 for b in bots), f'bot di {ladder.DIVISIONS[div]}: computer {sorted(brains)}')
+    d = go('/api/export', token=M)[1]['dump']; ok(len(d['scalata']['partite']) == 3, 'la Scalata e\' nei dati esportati')
+    go('/api/delete', token=M, old='password1'); ok(len(lad('top', tok=L)[1]['top']) == 1, 'eliminando l\'account si esce dalla classifica')
+    ok(go('/internal/ladder_end', game='x', players=[])[0] == 404 and go('/api/climber', token=L)[0] == 404, 'i risultati li manda solo il server di gioco')
+print('scalata:', 'tutto OK' if not bad else f'{bad} ERRORI')
+if 'economia' in sys.argv:
+    import random
+    N = {k: v[2] for k, v in ladder.NUMBERS.items()}
+    print('vittorie  partite: rank raggiunto / bustine aperte comprando appena si puo\', tenendo 14 Token')
+    for p in (0.4, 0.5, 0.6, 0.7):
+        out = []
+        for games in (10, 30, 100, 300):
+            P = B = 0
+            for _ in range(200):
+                pts, tok = 0, 10
+                for _ in range(games):
+                    if random.random() < p: pts += N['win_points']; tok += N['win_tokens']
+                    else: pts = max(0, pts - N['lose_points'] - N['lose_more'] * ladder.division(pts)); tok = max(10, tok - N['lose_tokens'])
+                    while tok - N['pack'] >= 14: tok -= N['pack']; B += 1
+                P += pts
+            out.append(f'{games}: {ladder.DIVISIONS[ladder.division(P // 200)]} {P // 200} / {B / 200:.1f}')
+        print(f'{p:.0%}', ' | '.join(out))
+sys.exit(bad > 0)

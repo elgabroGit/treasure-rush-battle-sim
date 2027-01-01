@@ -19,6 +19,9 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if not a.begins_with("--"):
 			shots = a
+	create_timer(75.0).timeout.connect(func():
+		print("FALLITO  tempo scaduto")
+		quit(1))
 	_run()
 
 
@@ -216,6 +219,38 @@ func _run() -> void:
 	ok(not Tuning.shared.cards.has("all"), "tornati i valori di prima")
 	await press("Valori originali")
 	ok(Story.tuning == Story.clean({}), "valori originali")
+	# Scalata: regole sul server, ban list e Card Ban Phase
+	await press("Scalata")
+	a = main.screen
+	ok(await until(func(): return a.body.get_child_count() > 0 and a.body.get_child(-1).get("boxes") != null and a.body.get_child(-1).boxes.size() > 100), "linguetta Scalata")
+	var lad = a.body.get_child(-1)
+	ok(a.story_btns.all(func(b): return b.disabled) and a._same_ladder(), "qui si puo' solo pubblicare")
+	lad.boxes["05_BLUE"].limit.step(-3)
+	lad.boxes["05_BLUE"].ban.button_pressed = false
+	lad.boxes["01_BLUE"].ban.button_pressed = true
+	lad.boxes["01_BLUE"].shop.button_pressed = false
+	lad.steppers.pack.step(2)
+	lad.steppers["odds Segreta"].step(5)
+	await shot("scalata")
+	inside("scalata")
+	ok(await shows("non ancora pubblicate") and lad.value("05_BLUE", "limit") == 0, "modifiche in attesa")
+	lad.show_only = 1
+	lad._fill()
+	ok(lad.boxes.keys() == ["05_BLUE"], "filtro delle carte bannate")
+	await press("Pubblica per tutti")
+	await press("Pubblica")
+	ok(await shows("usa queste regole"), "regole della Scalata pubblicate")
+	var r: Dictionary = await main.account.ask("admin_ladder", {"admin": a.state.token})
+	ok(r.rules.numbers == {"pack": 8.0, "odds Segreta": 20.0} and r.rules.cards["05_BLUE"] == {"limit": 0.0, "ban": false} and r.rules.cards["01_BLUE"] == {"ban": true, "shop": false}, "sul server: %s" % r.get("rules"))
+	lad = a.body.get_child(-1)
+	lad.steppers.pack.step(-2)
+	lad.steppers.pack.step(2)
+	ok(a._same_ladder(), "tornare al valore di prima non e' una modifica")
+	await press("Annulla pubblicazione")
+	await press("Torna indietro")
+	ok(await shows("Tornate le regole") and a.state.ladder.rules.cards.is_empty(), "pubblicazione annullata")
+	await press("Carte")
+	ok(not a.story_btns[0].disabled, "le altre linguette restano della Storia")
 	await press("Menu")
 	print("pannello: %s" % ("tutto OK" if bad == 0 else "%d FALLITI" % bad))
 	quit(1 if bad else 0)

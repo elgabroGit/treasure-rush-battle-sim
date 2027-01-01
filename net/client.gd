@@ -7,6 +7,9 @@ signal started(info)
 signal waiting                # richiesta arrivata all'host, si aspetta la risposta
 signal knocked                # e' cambiato l'elenco delle richieste ricevute
 signal failed(text)           # rifiuto o collegamento impossibile
+signal seeking(secs)          # Scalata: in coda
+signal preparing              # Scalata: e' cambiata la fase di ban o del mazzo (vedi "prep")
+signal refused(text)          # Scalata: mazzo non valido
 signal talk                   # nuovo messaggio nella chat
 signal line(text)             # stato della linea, vuoto quando e' tutto a posto
 
@@ -31,6 +34,7 @@ var lost_for := -1.0          # secondi dalla caduta della linea, -1 se collegat
 var retry := 0.0
 var opening := 0.0
 var closing: Array = []
+var prep := {}                # Scalata, prima del duello: ultimo messaggio "ban" o "bans", con "foe" e "ends" (quando scade)
 
 
 static func server_url() -> String:
@@ -97,6 +101,7 @@ func _reset() -> void:
 	again = false
 	knocks = []
 	chat = []
+	prep = {}
 	lost_for = -1.0
 
 
@@ -109,6 +114,17 @@ func admit(n: int, yes: bool) -> void:
 	knocks = knocks.filter(func(k): return k.n != n)
 	_send({"t": "admit", "n": n, "ok": yes})
 	knocked.emit()
+
+
+## Scalata: la carta da bannare (vuoto = nessuna), poi il mazzo ritoccato.
+func ban(id: String) -> void:
+	last_answer = {"t": "ban", "card": id}   # si rimanda se cade la linea
+	_send(last_answer)
+
+
+func ready_with(deck: Array) -> void:
+	last_answer = {"t": "deck", "deck": deck}
+	_send(last_answer)
 
 
 func rematch() -> void:
@@ -196,6 +212,18 @@ func _receive(msg: Dictionary) -> void:
 		"error":
 			_reset()
 			failed.emit(msg.text)
+		"seeking":
+			seeking.emit(msg.secs)
+		"ban", "bans":
+			var foe: Dictionary = prep.get("rival", {})
+			prep = msg
+			prep.rival = msg.foe if msg.t == "ban" else foe
+			prep.ends = Time.get_ticks_msec() + int(msg.secs) * 1000
+			last_answer = {}
+			preparing.emit()
+		"deck_bad":
+			last_answer = {}
+			refused.emit(msg.text)
 		"waiting":
 			waiting.emit()
 		"knock":
@@ -226,6 +254,7 @@ func _receive(msg: Dictionary) -> void:
 			knocks = []
 			last_answer = {}
 			again = false
+			prep = {}
 			started.emit(msg)
 		"ev", "ask":
 			queue.append(msg)

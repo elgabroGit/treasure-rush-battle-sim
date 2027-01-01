@@ -1,0 +1,158 @@
+## Officina della Scalata: le carte che non servono diventano Frammenti, e con i Frammenti se ne creano altre.
+## E' la bacheca delle carte, con due pulsanti in piu'. I conti li fa il server: qui si chiede e si mostra la risposta.
+extends "res://ui/gallery.gd"
+
+var climb := {}                # stato della Scalata: vedi clean() di ui/ladder.gd
+var ask := Callable()          # fa una richiesta al server degli account e restituisce lo stato nuovo, vuoto se e' andata male
+var busy := false
+
+
+func _ready() -> void:
+	super()
+	minus_btn.get_parent().show()
+	preview_text.get_parent().position.y = minus_btn.get_parent().position.y + Style.px(78, 112)
+	preview_text.get_parent().size.y = side.size.y - preview_text.get_parent().position.y
+	minus_btn.text = "Sbriciola"
+	plus_btn.text = "Crea"
+	minus_btn.pressed.connect(func(): await _crush(picked))
+	for b in [minus_btn, plus_btn]:
+		b.add_theme_font_size_override("font_size", int(Style.px(19, 25)))
+	var extra := _button(bar, "Sbriciola i doppioni", func(): await _extras_away())
+	extra.custom_minimum_size.x = Style.px(230, 320)
+	_pick(picked)
+
+
+func _listed(id: String) -> bool:
+	return DB.cards()[id].colore != "VOID"
+
+
+func _tabs() -> Array:
+	return [["Mie", "MINE"]] + super().filter(func(t): return t[1] != "VOID")
+
+
+func _in_tab(id: String) -> bool:
+	return climb.pool.has(id) if colour == "MINE" else super(id)
+
+
+func _before(a: String, b: String) -> bool:
+	var x: bool = climb.pool.has(a)
+	return x if x != climb.pool.has(b) else super(a, b)
+
+
+func _name_bar() -> void:
+	super()
+	bar.get_child(-1).text = "Officina"
+
+
+static func kind(id: String) -> String:
+	var r: String = DB.cards()[id].rarita
+	return "Comune" if r.begins_with("Comune") else r
+
+
+func most(id: String) -> int:
+	return int(climb.limits.get(id, DB.max_copies(id)))
+
+
+## Copie che si possono sbriciolare: quelle che nessun mazzo usa.
+func spare(id: String) -> int:
+	var used := 0
+	for k in climb.decks:
+		used = maxi(used, climb.decks[k].count(id))
+	return climb.pool.get(id, 0) - used
+
+
+func _hint() -> String:
+	return "Le carte che usi in un mazzo non si possono sbriciolare"
+
+
+func _pick(id: String) -> void:
+	super(id)
+	minus_btn.get_parent().visible = id != ""
+	_count()
+
+
+func _count() -> void:
+	if picked == "" or climb.is_empty():
+		return
+	var n: Dictionary = climb.numbers
+	var have: int = climb.pool.get(picked, 0)
+	preview_many.text = "%s · ne hai %d" % [kind(picked), have] if most(picked) > 0 else "Bannata · ne hai %d" % have
+	minus_btn.text = "Sbriciola\n+%d" % n["shard " + kind(picked)]
+	plus_btn.text = "Crea\n−%d" % n["craft " + kind(picked)]
+	minus_btn.disabled = busy or spare(picked) < 1
+	plus_btn.disabled = busy or have >= most(picked) or climb.shards < n["craft " + kind(picked)]
+
+
+func _refresh() -> void:
+	state.text = "%d Frammenti" % climb.shards
+	state.add_theme_color_override("font_color", Style.GOLD)
+	for id in views:
+		var have: int = climb.pool.get(id, 0)
+		views[id].show_tag("x%d" % have if have > 0 else "")
+		views[id].set_look(0.0 if have > 0 else 0.9, 1.0 if have > 0 else 0.4)
+		_outline(id)
+	_count()
+
+
+func _open(_n: String) -> void:
+	colour = "MINE"
+	_refresh()
+
+
+func _rim(_id: String, _in_list: bool) -> Color:
+	return Color.TRANSPARENT
+
+
+## Nell'editor lo chiama anche il clic destro: qui sbriciolerebbe per sbaglio.
+func _remove(_id: String) -> void:
+	pass
+
+
+func _crush(id: String) -> void:
+	if busy or spare(id) < 1:
+		return
+	if kind(id) in ["Rara", "Segreta"] and not await Inspector.confirm(self, "Sbriciolo %s?\nÈ una carta %s." % [DB.cards()[id].nome, kind(id)], "Sbriciola", "Annulla"):
+		return
+	await _send("shard", {"cards": {id: 1}}, "Sbriciolata: +%d Frammenti" % climb.numbers["shard " + kind(id)])
+
+
+func _add(id: String) -> void:
+	if busy or climb.is_empty() or plus_btn.disabled:
+		return
+	if await _send("craft", {"card": id}, "Creata: %s" % DB.cards()[id].nome):
+		Audio.play("card_place")
+		views[id].flash(Style.GOLD, 0.6)
+
+
+## Le copie oltre il massimo che si puo' mettere in un mazzo.
+func _extras_away() -> void:
+	var out := {}
+	var gain := 0
+	var many := 0
+	for id in climb.pool:
+		var k := mini(spare(id), climb.pool[id] - most(id))
+		if k > 0:
+			out[id] = k
+			many += k
+			gain += k * int(climb.numbers["shard " + kind(id)])
+	if many == 0:
+		_say("Non hai copie in più del massimo.")
+		return
+	if await Inspector.confirm(self, "Hai %d %s in più del massimo giocabile.\nSbriciolandole ottieni %d Frammenti." % [many, "copia" if many == 1 else "copie", gain], "Sbriciola", "Annulla"):
+		await _send("shard", {"cards": out}, "Sbriciolate %d carte: +%d Frammenti" % [many, gain])
+
+
+func _send(what: String, data: Dictionary, good: String) -> bool:
+	busy = true
+	_count()
+	var r: Dictionary = await ask.call("ladder_" + what, data)
+	if not is_inside_tree():
+		return false
+	busy = false
+	if r.has("error"):
+		_say(r.error, true)
+	else:
+		climb = r
+		_say(good)
+	_refresh()
+	return not r.has("error")
