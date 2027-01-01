@@ -504,10 +504,10 @@ func _black_cards() -> void:
 		put(d, p, 2, "01_BLUE")
 		put(d, 1 - p, 2, "01_BLUE")
 		await battle(d)
-		ok(d.value(z) == 26, "Zjerdonich: 4 sconfitte, vale %d" % d.value(z))
+		ok(d.value(z) == 40, "Zjerdonich: 4 sconfitte, vale %d" % d.value(z))
 		put(d, 1 - p, 0, "01_VOID")
 		await battle(d)
-		ok(d.value(z) == 25, "Zjerdonich: continua nei turni dopo, vale %d" % d.value(z))
+		ok(d.value(z) == 39, "Zjerdonich: continua nei turni dopo, vale %d" % d.value(z))
 		# Snatcher: k=0 niente, k=1 annulla lo scontro ed elimina la propria carta
 		for k in 2:
 			d = duel({"goal": 9})

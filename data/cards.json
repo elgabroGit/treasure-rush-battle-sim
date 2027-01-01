@@ -76,7 +76,7 @@
   "colore": "BLUE",
   "costo": 3,
   "valore": 3,
-  "effetto": "Questo guerriero marino protegge la città di Atelassyan con il suo tridente e potenti getti d'acqua incadescente.",
+  "effetto": "Questo guerriero marino protegge la città di Atelassyan con il suo tridente e potenti getti d'acqua incandescente.",
   "note": "",
   "keywords": [],
   "rarita": "Comune (2)"
@@ -166,7 +166,7 @@
   "colore": "BLUE",
   "costo": 5,
   "valore": 2,
-  "effetto": "Tutte le carte \"Atelassyan\" ottengono [Supremazia}.",
+  "effetto": "Tutte le carte \"Atelassyan\" ottengono [Supremazia].",
   "note": "",
   "keywords": [
    "Supremazia"
@@ -1304,7 +1304,7 @@
   "nome": "Zjerdonich",
   "colore": "BLACK",
   "costo": 30,
-  "valore": 30,
+  "valore": 44,
   "effetto": "Questa carta perde 1 Valore per ogni carta sconfitta in campo.",
   "note": "Si intende ogni carta dal tuo lato e dal lato avversario, qualsiasi colore, vuoto comprese!",
   "keywords": [],

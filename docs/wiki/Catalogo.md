@@ -15,7 +15,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `05_BLUE` | Formicidae | 10 | 10 | Scambia di posizione due carte qualsiasi (inclusa questa), in qualsiasi slot di qualsiasi giocatore. | `on_reveal` |
 | `06_BLUE` | Delfino Tattico Nucleare | 4 | 3 | Rivela tutte le carte coperte, anche avversarie. Puoi riposizionare le carte prima dei combattimenti. | `on_reveal` |
 | `07_BLUE` | Squello | 1 | 2 | Aumenta di 1 il Valore se hai giocato un'altra carta Blu. | `value` |
-| `08_BLUE` | Difensore di Atelassyan | 3 | 3 | Questo guerriero marino protegge la città di Atelassyan con il suo tridente e potenti getti d'acqua incadescente. | - |
+| `08_BLUE` | Difensore di Atelassyan | 3 | 3 | Questo guerriero marino protegge la città di Atelassyan con il suo tridente e potenti getti d'acqua incandescente. | - |
 | `09_BLUE` | Narvalo della tribu' del sud | 10 | 5 | Puoi giocare dagli scarti gratuitamente una carta Blu al posto di questa. Questa carta viene scartata. | `on_reveal` |
 | `10_BLUE` | Canocchiacentauro Galachron | 15 | 18 | Puoi attaccare tutti e tre i nemici con questa carta. Scartata a fine round. | `extra_attacks` |
 | `11_BLUE` | Meta Lupo Nero | 2 | 3 | Un piccolo Metalupo nero del Nord. | - |
@@ -24,7 +24,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 | `14_BLUE` | Re di Atelassyan | 6 | 8 | Il Re di Atelassyan non scende mai in campo. Quando succede, gli oceani interrompono i loro moti naturali in segno di rispetto. | - |
 | `15_BLUE` | Falco del Rude Nord | 1 | 1 | Se batti la carta davanti, puoi ripescare subito una carta a scelta dagli scarti. | `after_fight` |
 | `16_BLUE` | Maestra di Squelli | 2 | 2 | Ogni "Squello" guadagna 2 di Valore. | `value` |
-| `17_BLUE` | Grande Mago Jack | 5 | 2 | **Supremazia.** Tutte le carte "Atelassyan" ottengono [Supremazia}. | `supremacy` |
+| `17_BLUE` | Grande Mago Jack | 5 | 2 | **Supremazia.** Tutte le carte "Atelassyan" ottengono [Supremazia]. | `supremacy` |
 | `18_BLUE` | Una Letterale Papera | 8 | 4 | Scegli una qualsiasi carta nel tuo mazzo e piazzala in uno slot libero senza pagare costi. | `on_reveal` |
 | `19_BLUE` | Cavaliere Nero | 7 | 10 | Fermo alla fine dei tempi, i Cavalieri Neri difendono un Re privo di senno e non morto. Una fiamma, riemerge dalle ceneri. | - |
 | `20_BLUE` | Contabile Fantasma | 4 | 2 | Seleziona una carta dal mazzo o dagli scarti ed evocala in uno slot vuoto per 1 Token. | `on_reveal` |
@@ -159,7 +159,7 @@ L'ultima colonna dice in quali funzioni di [core/effects.gd](../../core/effects.
 |---|---|---|---|---|---|
 | `01_BLACK` | Mietitore | 15 | 15 | Elimina tutte le carte in campo. Ogni turno, puoi eliminare una carta dal tuo lato del campo per fare avanzare di uno il segnalino. Perde 3 valore ogni turno. A 0, rimuovi Mietitore. | `on_reveal`, `every_turn`, `wear_out` |
 | `02_BLACK` | Compagna di morte | 15 | 0 | L'avversario consuma tutti i suoi Token rimanenti meno uno. Questa carta ottiene valore pari a quel consumo. | `on_reveal` |
-| `03_BLACK` | Zjerdonich | 30 | 30 | Questa carta perde 1 Valore per ogni carta sconfitta in campo. | `on_defeat` |
+| `03_BLACK` | Zjerdonich | 30 | 44 | Questa carta perde 1 Valore per ogni carta sconfitta in campo. | `on_defeat` |
 | `04_BLACK` | Snatcher | 7 | 0 | Annulla un qualsiasi combattimento prima che si svolga. Puoi eliminare la tua carta che doveva combattere. Ripete ogni turno. | `every_turn` |
 | `05_BLACK` | Vakoou | 10 | 8 | Finché questa carta è in campo, annulla tutti gli effetti in campo, eccetto questa carta. | `silenced` |
 
