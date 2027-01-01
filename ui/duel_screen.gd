@@ -113,7 +113,7 @@ var arrange_pick := -1     # slot scelto per lo scambio
 var arrange_orders: Array = []
 var swap_pairs: Array = []  # scambi possibili da scegliere sul tavolo (Formicidae, Fisk, Canguro), vuoto = nessuna scelta in corso
 var swap_first = null       # prima carta scelta
-var spots: Array = []       # slot tra cui scegliere sul tavolo (Guardiano, Contabile, Master K): [lato, slot] per ogni opzione
+var spots: Array = []       # slot tra cui scegliere sul tavolo (Guardiano, Contabile, Master K, Serpente): [lato, slot] per ogni opzione
 var spot := -1              # quello illuminato, indice in spots
 var modal_acts: Array = []  # cosa fa ogni opzione della finestra aperta: serve a sceglierla anche dal tavolo
 var swap_done := -1         # scambio mostrato in anteprima, indice in swap_pairs
@@ -801,6 +801,9 @@ func choose(_d, _p: int, req: Dictionary) -> int:
 	_show_zoom(req.card.id)
 	if req.has("pairs"):
 		return await _choose_swap(req)
+	if req.options.any(func(o): return o.has("card") and duel.side_of(o.card) >= 0):  # carte in campo (Serpente): si scelgono li'
+		req = req.duplicate()
+		req.options = req.options.map(func(o): return {"label": "Slot %d %s (%s)" % [duel.where(o.card)[1] + 1, ["tuo", "avversario"][duel.side_of(o.card)], o.card.data.nome], "quiet": true} if o.has("card") else o)
 	if req.options.any(func(o): return o.label.begins_with("Slot ")):
 		return await _choose_slot(req)
 	return await _modal(req.title, req.options, 740.0, true)  # sotto il tavolo: i Valori restano visibili
@@ -839,8 +842,9 @@ func _choose_slot(req: Dictionary) -> int:
 	var what := "la" if req.options[0].label == "Nessuna" else "lo"
 	spot = -1
 	_refresh()
-	var k := await _modal("%s %s%s sul tavolo o scegli qui." % [req.title, "Tocca" if Style.touch() else "Clicca", what],
-		req.options.map(func(o): return {"label": _slot_name(o.label)}), 740.0, true)
+	var quiet: bool = req.options.any(func(o): return o.has("quiet"))   # solo sul tavolo: niente elenco di pulsanti
+	var k := await _modal("%s %s%s sul tavolo%s." % [req.title, "Tocca" if Style.touch() else "Clicca", what, "" if quiet else " o scegli qui"],
+		req.options.map(func(o): return {"label": _slot_name(o.label), "quiet": o.has("quiet")}), 740.0, true)
 	spots = []
 	spot = -1
 	_refresh()
@@ -1121,6 +1125,7 @@ func _modal(title: String, options: Array, at_y := -1.0, sure := false) -> int:
 			var b := Button.new()
 			b.text = o.label
 			b.custom_minimum_size = Vector2(Style.px(110, 150), Style.px(52, 96))
+			b.visible = not o.get("quiet", false)   # si clicca la carta sul tavolo
 			b.pressed.connect(act)
 			b.mouse_entered.connect(func(): if chosen.i < 0: _show_spot(i))
 			flow.add_child(b)

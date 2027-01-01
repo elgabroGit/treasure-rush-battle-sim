@@ -377,6 +377,33 @@ func _initialize() -> void:
 		s.answered.emit(0)
 		await wait(0.4)
 		ok(table.sides[x[2][0]].slots[x[2][1]] == one and table.sides[x[1][0]].slots[x[1][1]] == two, x[0] + ": scambio confermato")
+	# Serpente: la carta che diventa Vuoto si clicca sul tavolo, mia o avversaria
+	for sure in [false, true]:
+		load("res://ui/settings.gd").confirm = sure
+		for p in 2:
+			for i in 3:
+				table.sides[p].slots[i] = null
+		for y in [[0, 0, "19_RED"], [0, 2, "01_VOID"], [1, 0, "12_RED"], [1, 2, "12_RED"]]:
+			var k := Card.new(y[2], DB.cards()[y[2]], y[0])
+			k.face_up = true
+			table.sides[y[0]].slots[y[1]] = k
+		s._refresh()
+		await wait(0.5)
+		var victim = table.sides[1].slots[2]
+		table.Effects.on_reveal(table, 0, table.sides[0].slots[0])
+		await wait(0.4)
+		ok(s.spots == [[-1, -1], [0, 0], [1, 0], [1, 2]], "Serpente: carte da scegliere %s" % [s.spots])
+		await click(s._at(s._slot_pos(0, 2)))
+		ok(not s.spots.is_empty(), "Serpente: una Vuoto non si sceglie")
+		await click(s._at(s._slot_pos(1, 2)))
+		await wait(0.2)
+		if sure:
+			ok(s.spot == 3 and not victim.as_void, "Serpente: prima della conferma e' solo scelta")
+			await shot("serpente")
+			s.answered.emit(3)
+			await wait(0.3)
+		ok(victim.as_void and not table.sides[1].slots[0].as_void and s.spots.is_empty(), "Serpente: la carta cliccata diventa Vuoto")
+	load("res://ui/settings.gd").confirm = false
 	# Attacchi grandi in 3D
 	if dir != "":
 		for i in 3:

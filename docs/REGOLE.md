@@ -31,7 +31,7 @@ La **Modalità esperto** (solo contro l'IA) lascia liberi questi numeri e altri:
 
 ## Interpretazioni di singole carte
 - **Formicidae**: si attiva solo alla rivelazione. Lo scambio è uno solo.
-- **Formicidae, Fisk, Canguro**: le due carte si scelgono cliccandole sul tavolo.
+- **Formicidae, Fisk, Canguro**: le due carte si scelgono cliccandole sul tavolo. **Serpente del Sogno**: anche la carta da trasformare in Vuoto.
 - **Delfino Tattico Nucleare**: riordina le proprie carte oppure quelle avversarie, non entrambe; si può usare anche uno slot libero, non uno bloccato.
 - **Judas, Xenivorn**: non contano sé stessi. **Pinzimonio Ultraistinto, Grumsh**: sì.
 - **Cat of Cthulhu**: sceglie le prossime 3 pescate.

@@ -38,7 +38,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.20), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.20.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
@@ -55,7 +55,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Una Letterale Papera costa 8: era sbagliata l'immagine, che diceva 5 (corretta nella 2.6.1).
 - Meelena può sostituire le altre carte, ma il suo scontro frontale deve sempre farlo lei (dalla 2.2.5): due Meelena non si coprono più a vicenda. Se perde il suo scontro, il segnalino avanza per l'avversario (confermato dall'utente).
 - Niente potenziamenti da comprare (Shop).
-- Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino. Anche il Guardiano della Soglia sceglie lo slot sul tavolo (dalla 2.2.3).
+- Formicidae, Fisk e il Canguro scelgono le carte sul tavolo, come il Delfino. Anche il Guardiano della Soglia sceglie lo slot sul tavolo (dalla 2.2.3), e il Serpente del Sogno la carta da trasformare (dalla 2.20.1).
 - Le carte nuove arrivano in `expansions/` (immagini, `.json`, regole in `.md`), una cartella per espansione. Le specifiche sono in `expansions/LEGGIMI.md`, ancora in rifinitura. Il contenuto resta fuori da git, perché il repository è pubblico.
 - Prima espansione (2.8): Commodoro Pomodoro `37_BLUE`, Ad Block .exe `37_RED`, Don Sbrocco `04_WHITE`. Interpretazioni in `docs/REGOLE.md`.
 - Dalla 2.9 Master K `37_GREEN` e le regole del colore **Viola** (`PURPLE`, `P` nei codici dei mazzi): fuori dai vantaggi, non cambia mai colore. La prima è Pinzimonio Edulcorato `01_PURPLE` (2.9.2), che conta come Pinzimonio. Dalla 2.10 altre cinque, da `02_PURPLE` a `06_PURPLE`. Dalla 2.11 Bughunter .exe `07_PURPLE`. Dalla 2.15 Goblin Franchino `08_PURPLE` e Goblin Francone `09_PURPLE`, che si gioca sopra Franchino già scoperto: è l'unica carta che può andare in uno slot occupato (scelte dell'utente). Lupa Effimera conta come "Lupo" e Adgjar costa 11 (scelte dell'utente, 2.10.1).
