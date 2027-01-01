@@ -71,7 +71,7 @@ La bacheca estende `deck_editor.gd`, come fa `story_deck.gd`: ne riusa elenco, r
 
 ### `rules.gd`: come si gioca
 
-Le regole in breve, una carta spiegata e il pulsante per il video. I testi sono nell'elenco `TEXT`, in cima al file. Si apre dal menu e dalle Opzioni, quindi anche durante un duello.
+Le regole in breve e una carta spiegata. I testi sono nell'elenco `TEXT`, in cima al file. Si apre dal menu e dalle Opzioni, quindi anche durante un duello.
 
 ### `tutorial.gd`: la partita guidata
 

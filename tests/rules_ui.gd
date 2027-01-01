@@ -6,7 +6,6 @@ const Rules := preload("res://ui/rules.gd")
 const DB := preload("res://core/card_db.gd")
 var bad := 0
 var shots := ""
-var opened := []
 
 
 func _initialize() -> void:
@@ -65,7 +64,6 @@ func _run() -> void:
 	load("res://net/account.gd").file = "user://account_test_%d.cfg" % OS.get_process_id()
 	DB.user_file = "user://mazzi_test_regole.json"
 	load("res://ui/updater.gd").source = "no"
-	Rules.launch = func(url: String) -> void: opened.append(url)
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await create_timer(0.4).timeout
@@ -81,8 +79,7 @@ func _run() -> void:
 	await create_timer(0.2).timeout
 	ok(p.scroll.get_child(0).get_child_count() == Rules.TEXT.size() * 2 and p.scroll.scroll_vertical > 0, "tutte le sezioni, si scorre")
 	await shot("regole_fondo")
-	await click(p.video_btn)
-	ok(opened == [Rules.VIDEO] and Rules.VIDEO.contains("CLL1CvJ3qtE"), "il pulsante apre il video")
+	ok(not p.find_children("*", "Button", true, false).any(func(x): return "video" in x.text.to_lower()), "nessun rimando al video")
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await process_frame
 	ok(page(main) == null and main.screen != null, "Indietro chiude la pagina")

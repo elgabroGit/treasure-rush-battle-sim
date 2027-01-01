@@ -1,13 +1,10 @@
-## Pagina "Come si gioca": le regole in breve, una carta spiegata e il video del regolamento.
+## Pagina "Come si gioca": le regole in breve e una carta spiegata.
 ## Si apre dal menu e dalle Opzioni, quindi anche durante un duello.
 extends "res://ui/options.gd"
 
 const DB := preload("res://core/card_db.gd")
 const CardView := preload("res://ui/card_view.gd")
-const VIDEO := "https://youtu.be/CLL1CvJ3qtE?t=120"   # le regole vanno da 2:00 a 5:05
 const EXAMPLE := "12_RED"      # la carta mostrata come esempio
-
-static var launch := func(url: String) -> void: OS.shell_open(url)   # i test non aprono il browser
 
 const TEXT := [
 	["Lo scopo", "Porta la [color=#ffc64d]sfera dorata[/color] fino al lato [color=#29d9ff]VINCI TU[/color]. Ogni volta che sconfiggi una carta avversaria la sfera viene verso di te; quando ne perdi una, va verso l'altro."],
@@ -24,7 +21,6 @@ const TEXT := [
 	["Si possono cambiare", "Passi per vincere, Token, vantaggio di colore e altre regole si scelgono in \"Duello Libero\" e quando crei una stanza online. Qui trovi quelle normali."],
 ]
 
-var video_btn := Button.new()
 var scroll := ScrollContainer.new()
 
 
@@ -78,7 +74,6 @@ func fill() -> void:
 		text.add_child(l)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	_button(row, video_btn, func(): launch.call(VIDEO)).text = "Guarda il video delle regole (da 2:00 a 5:05)"
 	var home := get_parent()
 	if home.has_method("start_tutorial"):   # dal menu, non a duello in corso
 		_button(row, Button.new(), func():
