@@ -102,6 +102,7 @@ Domande senza risposta dell'utente:
 - Ordine degli effetti: il video dice "prima la carta con il Valore più alto, a parità quella che costa di più". Il gioco usa copie, spostamenti, poi il resto a partire da chi comincia il turno. Va cambiato?
 
 Proposte non ancora decise:
+- Attacchi personalizzati carta per carta (idea dell'utente, da fare più avanti): descrizioni e gruppi in `expansions/DA-FARE-attacchi.md`.
 - Guardare le partite in corso, senza rivelare le carte coperte.
 - Effetto cosmico anche quando Olam'Akhel batte una carta.
 - Passaggi "Annulla blocco" di Windows nel LEGGIMI.
