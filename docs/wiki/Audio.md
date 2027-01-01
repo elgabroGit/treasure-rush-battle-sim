@@ -33,7 +33,7 @@ Chi chiama non sceglie una canzone, ma un **momento**: `Audio.music("battle")`. 
 | `dark_...` | Storia Segreta |
 | `ranked_...` | Scalata: pagine e ricerca, Card Ban Phase, un duello per rank, quasi vittoria e quasi sconfitta, nuova divisione |
 
-Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). Nella Storia (`story_group()`) quella musica lascia il posto solo a `losing`, quando manca un passo alla sconfitta, e torna quando il segnalino arriva almeno al centro. Le regole qui sotto valgono per la modalità libera, online e Scalata; la Scalata usa `ranked_winning` e `ranked_losing`.
+Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). La Scalata usa `ranked_winning` e `ranked_losing`.
 
 ### Quale canzone
 
@@ -41,14 +41,26 @@ Un duello può avere una musica normale diversa da `battle` (`theme_song` in `du
 
 ### Quando cresce la tensione
 
-`duel_group(marker, goal, now, base)` si calcola a inizio turno. Il tracciato intero è lungo due volte `goal`, da una vittoria all'altra. La musica cambia quando al traguardo manca meno del 35% del tracciato (`TENSION`), oppure un solo passo:
+`Playlist.group_for` si calcola a inizio turno. Per ogni modalità (`MODES`) il giocatore sceglie in Opzioni, pagina delle canzoni, quando partono "stai per vincere" e "stai per perdere":
+
+| Scelta | Parte | Smette | Di base |
+|---|---|---|---|
+| Mai | | | Storia, quando vinci |
+| All'ultimo passo | A un passo dalla fine | Quando il segnalino torna al centro | Scalata; Storia, quando perdi |
+| Presto | Con la regola qui sotto | Quando scatta l'altra | Duello Libero e stanze online |
+
+Con "Presto" conta il tracciato intero, lungo due volte `goal`, da una vittoria all'altra. La musica cambia quando al traguardo manca meno del 35% del tracciato (`TENSION`), oppure un solo passo:
 
 | Passi per vincere | Scatta con un vantaggio di |
 |---|---|
 | 2 o 3 | 1 passo |
 | 4 o 5 | 2 passi |
 
-`now` è il momento che si sta sentendo. Una volta scattata, la musica resta anche se il segnalino torna indietro, finché non scatta quella opposta. Se le canzoni di un momento sono tutte spente, suona la battaglia.
+`now` è il momento che si sta sentendo. Se le canzoni di un momento sono tutte spente, suona la battaglia.
+
+### Le carte Nere
+
+Fuori dalla Scalata, con una Nera in campo lo sfondo si scurisce e la musica rallenta (`Audio.tempo`, `SLOW` in `duel_screen.gd`): scende anche il tono, come un disco che rallenta. Torna normale quando la Nera se ne va, quando uno dei due sta per vincere e a fine duello. Le anteprime non rallentano. Nel browser lo fa `playbackRate`, con `preservesPitch` spento.
 
 ### Dissolvenze
 

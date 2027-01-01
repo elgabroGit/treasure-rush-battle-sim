@@ -132,7 +132,7 @@ CONSIGLI
 - In basso a destra puoi velocizzare le animazioni.
 - Sempre in basso a destra, "Vista 3D" inclina il tavolo verso di te.
 - "Opzioni", nel menu e durante il duello, regola i volumi e ti fa scegliere quali
-  canzoni sentire. Se il gioco va a scatti, da lì puoi spegnere gli effetti grafici.
+  canzoni sentire e quando la musica cambia nei duelli. Se il gioco va a scatti, da lì puoi spegnere gli effetti grafici.
 - "Duello Libero", nel menu, è la partita contro il computer: scegli mazzi, avversario
   e regole, oppure tocca una modalità veloce. Le tue regole preferite le puoi salvare.
 - "Scalata", nel menu, è la classificata: serve un account. Parti da Bronzo con un mazzo semplice,

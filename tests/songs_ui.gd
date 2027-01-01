@@ -92,6 +92,18 @@ func _run() -> void:
 	ok(moods == ["battle", "winning", "winning", "winning", "winning", "losing", "losing", "losing", "winning"], "la musica resta finché non scatta l'altra: %s" % [moods])
 	ok(P.duel_group(2, 3, "ranked_oro", "ranked_oro", "ranked_") == "ranked_winning" and P.duel_group(-2, 3, "ranked_oro", "ranked_oro", "ranked_") == "ranked_losing" and P.duel_group(0, 3, "ranked_oro", "ranked_oro", "ranked_") == "ranked_oro", "la Scalata ha le sue musiche")
 	ok(load("res://net/protocol.gd").DIVISIONS.all(func(x): return P.GROUPS.has("ranked_" + x.to_lower())), "ogni rank ha la sua musica")
+	mood = "ranked_oro"
+	moods = []
+	for marker in [2, 3, 4, 1, 0, -3, -4, -1, 0, 4, -1]:   # Scalata, su 5 passi: solo all'ultimo, e al centro torna il rank
+		mood = P.duel_group(marker, 5, mood, "ranked_oro", "ranked_")
+		moods.append(mood.trim_prefix("ranked_"))
+	ok(moods == ["oro", "oro", "winning", "winning", "oro", "oro", "losing", "losing", "oro", "winning", "oro"], "la Scalata cambia all'ultimo passo: %s" % [moods])
+	P.set_when("scalata", "winning", "mai")
+	ok(P.duel_group(4, 5, "ranked_oro", "ranked_oro", "ranked_") == "ranked_oro" and P.duel_group(4, 5, "ranked_winning", "ranked_oro", "ranked_") == "ranked_oro" and P.duel_group(4, 5) == "winning", "Mai: resta il rank, le altre modalita' non cambiano")
+	P.set_when("storia", "losing", "presto")
+	ok(P.story_group(-2, 5, "story_boss", "story_boss") == "losing" and P.story_group(4, 5, "story_boss", "story_boss") == "story_boss", "la Storia si regola da sola")
+	P.set_when("scalata", "winning", "ultimo")
+	P.set_when("storia", "losing", "ultimo")
 	for s in P.GROUPS.losing[2]:
 		P.set_on(s, false)
 	ok(P.duel_group(-2, 3, "winning") == "battle", "canzoni di un momento tutte spente: torna la battaglia")
@@ -130,8 +142,20 @@ func _run() -> void:
 	page = o.songs
 	ok(page.listen.size() == 49, "senza esserci entrati non si vedono")
 	ok(range(21, 31).map(main._story_song) == ["dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_final"] and main._story_song(20) == "story_final", "ogni ombra ha la sua musica")
+	ok(page.picks.size() == 6 and page.picks.scalata_losing.text == "All'ultimo passo" and page.picks.storia_winning.text == "Mai" and page.picks.libero_winning.text == "Presto", "quando cambia la musica, per ogni modalita'")
+	page.picks.scalata_losing.item_selected.emit(2)
+	ok(P.when("scalata", "losing") == "presto", "la scelta si salva")
+	page.picks.scalata_losing.item_selected.emit(1)
+	await shot("tensione")
+	Audio.tempo(0.84, 0.05)
+	await wait(0.2)
+	ok(absf(a.decks[a.live].pitch_scale - 0.84) < 0.01, "musica rallentata")
+	for sc in page.find_children("*", "ScrollContainer", true, false):
+		sc.ensure_control_visible(page.listen.Battle_2)
+	await wait(0.1)
 	var before: String = a.now
 	await click(page.listen.Battle_2)
+	ok(a.decks[a.live].pitch_scale == 1.0, "l'anteprima va a velocita' normale")
 	ok(a.previewing == "Battle_2" and a.now == "Battle_2" and page.listen.Battle_2.text == "Ferma", "anteprima")
 	await wait(0.5)
 	await shot("canzoni")
@@ -141,6 +165,7 @@ func _run() -> void:
 	ok(a.previewing == "Battle_1" and page.listen.Battle_2.text == "Ascolta", "un'anteprima per volta")
 	await click(page.listen.Battle_1)
 	ok(a.previewing == "" and a.now == before and a.decks[a.live].get_playback_position() > 0.2, "torna la musica di prima, da dov'era")
+	Audio.tempo(1.0, 0.05)
 	a.set_song(before, false)
 	ok(a.now.begins_with("MainMenu") and a.now != before, "spenta quella in corso, parte l'altra")
 	var other: String = a.now
@@ -174,7 +199,15 @@ func _run() -> void:
 	d.duel.marker = int(d.duel.rules.goal) - 1
 	d.on_event("turn", {"turn": 4})
 	ok(a.now.begins_with("Winning"), "scatta l'altra: " + a.now)
+	P.set_when("libero", "winning", "mai")
+	root.get_tree().call_group("duello", "retune")
+	ok(a.now.begins_with("Battle"), "cambiando la regola si sente subito: " + a.now)
+	P.set_when("libero", "winning", "presto")
+	Audio.tempo(0.84, 0.05)
+	await wait(0.2)
 	Audio.finale("victory", "victory")
+	await wait(0.2)
+	ok(a.decks[a.live].pitch_scale == 1.0, "la fanfara e' a velocita' normale")
 	ok(a.now.begins_with("Victory"), "vittoria: " + a.now)
 	a.decks[a.live].stop()
 	a._finished(a.live)

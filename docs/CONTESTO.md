@@ -51,13 +51,15 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Conteggio delle partite** (dalla 3.2.4, scelta dell'utente): nel profilo, proprio e visto dagli altri, due righe separate. "Scalata" conta tutti i duelli classificati, BOT compresi; "Stanze online" solo le partite libere tra persone. Il Duello Libero contro il computer non si conta.
 - **Linguetta "SUB"** (dalla 3.2.5, scelta dell'utente): rossa, sulle carte entrate in un mazzo della Scalata al posto di quelle bannate, nella Card Ban Phase e per la ban list permanente.
 - **Il profilo si salva da solo** (dalla 3.2.5, scelta dell'utente): niente tasto, si salva scrivendo, cambiando pagina e uscendo.
+- **Quando cambia la musica del duello** (dalla 3.2.6, scelta dell'utente): si regola dalla pagina delle canzoni, per Duello Libero, Scalata e Storia, e separatamente per quando vinci e quando perdi. La Scalata di base cambia solo all'ultimo passo, per far sentire di più i brani dei rank; il Duello Libero resta "presto".
+- **Nere e musica** (dalla 3.2.6, scelta dell'utente): fuori dalla Scalata, con una Nera in campo la musica rallenta e si abbassa di tono.
 - **Patte**: solo al turno 60 con il segnalino al centro. Si mostrano solo a chi ne ha avuta una.
 - **Entra con Google** (dalla 2.27): si sceglie solo il nome utente. Si chiede a Google solo l'email. Se l'email è già di un account del gioco si collega a quello, ma solo se è confermata da entrambe le parti (scelta dell'utente). Il tasto compare dopo `sudo treasure-google` sulla VPS.
 - **Regole della comunità** (dalla 2.27): per creare un account si accettano i termini e si dichiara di avere 14 anni o il permesso di un genitore. Parole vietate rifiutate nei nomi e coperte nella chat, con elenco nel pannello amministratore, da cui si eliminano anche gli account. Dalla 2.28 il controllo vale per tutto ciò che un giocatore scrive, anche città e nomi dei mazzi (scelta dell'utente).
 - **Come si gioca**: regole nel menu e nelle Opzioni. Dalla 2.29 senza il rimando al video (scelta dell'utente).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.2.5), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.2.6), che giocano insieme.
 
 ## Decisioni dell'utente
 - **Crediti** (dalla 3.2.2): si dice apertamente chi ha fatto cosa (scelta dell'utente). Di elgabro: progetto, regole, meccaniche, idee di carte ed effetti, nomi, testi e impaginazione delle carte, testi della Storia. Illustrazioni con GPT, canzoni con Suno, codice con Claude. Sta in `ui/credits.gd`, `web/crediti.html`, README, LEGGIMI e `LICENZA-MATERIALI.md`: se cambia qualcosa si aggiornano insieme.
@@ -84,7 +86,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Ad Block .exe è Effimera ed esce dalla partita dopo aver vinto lo scontro, dalla 2.9.1 (scelta dell'utente: era troppo forte).
 - Rework delle carte e carte nuove si fanno dopo il simulatore. In futuro il gioco dovrebbe diventare una campagna.
 - Le vecchie musiche di Yu-Gi-Oh! Forbidden Memories (`assets/audio/music/`) non si usano più: restano solo sul PC dell'utente, fuori da git e dalle build.
-- Dopo un tema di battaglia non parte mai la sua variante. Musica di tensione ("stai per vincere/perdere") sotto il 35% dei passi rimanenti; quando scatta resta finché non scatta l'altra. All'utente piacciono molto e vuole sentirle spesso.
+- Dopo un tema di battaglia non parte mai la sua variante. Nel Duello Libero musica di tensione ("stai per vincere/perdere") sotto il 35% dei passi rimanenti; quando scatta resta finché non scatta l'altra.
 
 ## Cose in sospeso
 Da verificare:

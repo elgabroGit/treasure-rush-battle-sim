@@ -23,6 +23,8 @@ var last := {}             # ultima canzone suonata per ogni momento
 var previewing := ""       # canzone in anteprima dalle Opzioni
 var held: Array = ["", 0.0]   # canzone interrotta dall'anteprima e punto in cui era
 var fade: Tween
+var pace := 1.0             # velocita' della musica: con una Nera in campo va piu' lenta, e quindi piu' bassa di tono
+var pacing: Tween
 var volume := {"Musica": 0.6, "Effetti": 0.8}
 var muted := {"Musica": false, "Effetti": false}   # spenti senza perdere il volume scelto
 
@@ -128,6 +130,7 @@ static func finale(group: String, fallback: String) -> void:
 		return
 	me.track = group
 	me.once = true
+	tempo(1.0, 0.05)
 	if me.previewing != "":
 		return
 	if me.silent() or Playlist.active(group).is_empty():
@@ -135,6 +138,24 @@ static func finale(group: String, fallback: String) -> void:
 		play(fallback, "", 0.0)
 	else:
 		me._next(0.05)
+
+
+## Porta la musica a un'altra velocita', un po' alla volta. Cambia anche il tono, come un disco che rallenta.
+static func tempo(to: float, time := 1.6) -> void:
+	if me == null:
+		return
+	if me.pacing != null:
+		me.pacing.kill()
+	me.pacing = me.create_tween()
+	me.pacing.tween_method(func(x: float):
+		me.pace = x
+		me._set_pace(), me.pace, to, time)
+
+
+## Le anteprime si sentono sempre alla velocita' giusta.
+func _set_pace() -> void:
+	for d in decks:
+		d.pitch_scale = pace if previewing == "" else 1.0
 
 
 ## Un motivo breve sopra la musica di adesso: suona una volta, poi la musica riprende.
@@ -211,6 +232,7 @@ func _start(song: String, time := 1.2, from := 0.0) -> void:
 		else:
 			new.stream = Playlist.stream(song)
 		new.volume_db = -30.0
+		_set_pace()
 		new.play(from)
 		fade.tween_property(new, "volume_db", _gain(), time)
 	fade.tween_property(old, "volume_db", -50.0, minf(time + 0.2, 1.4))

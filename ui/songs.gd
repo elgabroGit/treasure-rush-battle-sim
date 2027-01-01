@@ -7,6 +7,7 @@ const Story := preload("res://core/story.gd")
 
 var listen := {}      # canzone -> pulsante Ascolta/Ferma
 var toggles := {}     # canzone -> interruttore
+var picks := {}       # "scalata_losing" -> tendina: quando parte la musica di tensione
 
 
 func fill() -> void:
@@ -34,7 +35,12 @@ func fill() -> void:
 	var pages := HBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pages.add_theme_constant_override("separation", 50)
-	scroll.add_child(pages)
+	var all := VBoxContainer.new()
+	all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	all.add_theme_constant_override("separation", 22)
+	scroll.add_child(all)
+	_tension(all)
+	all.add_child(pages)
 	var lists := [["battle", "winning", "losing", "story_battle_a", "story_battle_b", "story_boss", "story_final"],
 			["menu", "deck", "victory", "gameover", "story_intro", "story_map", "story_packs", "story_ending"]]
 	lists[0] += P.DIVISIONS.map(func(d): return "ranked_" + d.to_lower())
@@ -60,6 +66,39 @@ func fill() -> void:
 	col.add_child(row)
 	Audio.me.preview_changed.connect(_names)
 	_names()
+
+
+## Per ogni modalita', quando lasciare la musica del duello per quelle di tensione.
+func _tension(all: Control) -> void:
+	_head(all, "Quando cambia la musica del duello")
+	var h := Style.label("All'ultimo passo: a un passo dalla fine, finché il segnalino non torna al centro. Presto: quando il segnalino ha fatto circa un terzo della strada, finché non tocca all'altra. Mai: resta la musica del duello.", int(Style.px(17, 23)), Color(1, 1, 1, 0.65))
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	all.add_child(h)
+	var table := GridContainer.new()
+	table.columns = 3
+	table.add_theme_constant_override("h_separation", 30)
+	table.add_theme_constant_override("v_separation", int(Style.px(8, 12)))
+	all.add_child(table)
+	for text in ["", "Stai per vincere", "Stai per perdere"]:
+		table.add_child(Style.label(text, int(Style.px(20, 27)), Style.GOLD))
+	for mode in Playlist.MODES:
+		var l := Label.new()
+		l.text = Playlist.MODES[mode][0]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		table.add_child(l)
+		for what in ["winning", "losing"]:
+			var o := OptionButton.new()
+			o.custom_minimum_size = Vector2(Style.px(300, 420), Style.px(44, 78))
+			for v in Playlist.WHEN:
+				o.add_item(Playlist.WHEN[v])
+			o.select(Playlist.WHEN.keys().find(Playlist.when(mode, what)))
+			o.item_selected.connect(func(i):
+				Audio.play("ui_click")
+				Playlist.set_when(mode, what, Playlist.WHEN.keys()[i])
+				get_tree().call_group("duello", "retune"))
+			table.add_child(o)
+			picks[mode + "_" + what] = o
 
 
 ## Le canzoni della Storia Segreta compaiono solo a chi ci e' gia' entrato, per non svelarla.

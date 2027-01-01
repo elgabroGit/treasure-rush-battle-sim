@@ -163,6 +163,7 @@ var mood := "battle"             # momento musicale del duello (vedi ui/playlist
 
 
 func _ready() -> void:
+	add_to_group("duello")
 	_static_ui()
 	if info.has("ladder"):   # la musica del proprio rank, come lo sfondo
 		theme_song = "ranked_" + P.DIVISIONS[P.rank_index(_my_points()) / 3].to_lower()
@@ -297,6 +298,18 @@ func _peeked() -> void:
 	peeks = duel.turn
 	_log("[color=#ff5fa8]%s %s[/color]" % [foe_name, PEEKS[(peeks - 1) % PEEKS.size()]])
 	badge.create_tween().tween_property(badge, "modulate", Color.WHITE, 0.9).from(Color(2.2, 1.8, 2.2))
+
+
+## Dalle Opzioni e' cambiato quando parte la musica di tensione: vale subito.
+func retune() -> void:
+	if duel != null and duel.turn > 0 and duel.winner == -2 and Audio.me != null and not Audio.me.once:
+		_pick_mood(mood)
+		Audio.music(mood)
+
+
+func _exit_tree() -> void:
+	if evil == 1.0:
+		Audio.tempo(1.0, 0.3)
 
 
 func _pick_mood(now: String) -> void:
@@ -1620,6 +1633,8 @@ func _set_mood(x: float) -> void:
 
 ## Con una Nera scoperta in campo lo sfondo si fa nero e malvagio; nella Scalata appena un po', per lasciare il colore
 ## del rank. Quando uno dei due sta per vincere no: li' parla il segnalino.
+const SLOW := 0.84   # circa tre semitoni sotto
+
 func _shadow() -> void:
 	var to := 0.0
 	if duel.field().any(func(c): return c.data.colore == "BLACK" and not c.voidlike()) and not Playlist.tense(duel.marker, int(duel.rules.goal)):
@@ -1627,6 +1642,8 @@ func _shadow() -> void:
 	if to == evil:
 		return
 	evil = to
+	if not info.has("ladder") and duel.winner == -2:   # fuori dalla Scalata rallenta anche la musica
+		Audio.tempo(SLOW if to > 0.0 else 1.0)
 	if evil_tween != null:
 		evil_tween.kill()
 	evil_tween = create_tween()

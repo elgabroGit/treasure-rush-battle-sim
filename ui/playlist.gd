@@ -11,9 +11,9 @@ const GROUPS := {
 		"Battle_1": ["Battaglia 1", 1, -2.6], "Battle_1_var": ["Battaglia 1, variante", 1, -2.6],
 		"Battle_2": ["Battaglia 2", 2, -2.6], "Battle_2_var": ["Battaglia 2, variante", 2, -1.9],
 		"Battle_3": ["Boss", 3, -2.7], "Battle_3_var": ["Boss, variante", 3, -3.3]}],
-	"winning": ["Stai per vincere", "Quando ti avvicini alla vittoria, finché non rischi di perdere", {
+	"winning": ["Stai per vincere", "Quando ti avvicini alla vittoria: scegli in alto da che momento", {
 		"Winning_1": ["Quasi vittoria 1", 1, -0.3], "Winning_2": ["Quasi vittoria 2", 2, -0.7]}],
-	"losing": ["Stai per perdere", "Quando l'avversario si avvicina alla vittoria, finché non lo superi tu", {
+	"losing": ["Stai per perdere", "Quando l'avversario si avvicina alla vittoria: scegli in alto da che momento", {
 		"Losing_1": ["Pericolo 1", 1, -2.6], "Losing_2": ["Pericolo 2", 2, -3.1]}],
 	"menu": ["Menu", "Menu, stanze online e Modalità esperto", {
 		"MainMenu_1": ["Menu 1", 1, -1.1], "MainMenu_2": ["Menu 2", 2, -0.1]}],
@@ -52,8 +52,8 @@ const GROUPS := {
 	"ranked_maestro": ["Scalata: Maestro", "Durante il duello, secondo il tuo rank", {
 		"Ranked_MaestroA_1": ["Maestro A 1", 1, 0.0], "Ranked_MaestroA_2": ["Maestro A 2", 1, 0.0],
 		"Ranked_MaestroB_1": ["Maestro B 1", 2, 0.0], "Ranked_MaestroB_2": ["Maestro B 2", 2, 0.0]}],
-	"ranked_winning": ["Scalata: stai per vincere", "Quando ti avvicini alla vittoria, finché non rischi di perdere", {"Ranked_Winning_1": ["Quasi vittoria 1", 1, 0.0], "Ranked_Winning_2": ["Quasi vittoria 2", 1, 0.0]}],
-	"ranked_losing": ["Scalata: stai per perdere", "Quando l'avversario si avvicina alla vittoria, finché non lo superi tu", {"Ranked_Losing_1": ["Pericolo 1", 1, 0.0], "Ranked_Losing_2": ["Pericolo 2", 1, 0.0]}],
+	"ranked_winning": ["Scalata: stai per vincere", "Quando ti avvicini alla vittoria: scegli in alto da che momento", {"Ranked_Winning_1": ["Quasi vittoria 1", 1, 0.0], "Ranked_Winning_2": ["Quasi vittoria 2", 1, 0.0]}],
+	"ranked_losing": ["Scalata: stai per perdere", "Quando l'avversario si avvicina alla vittoria: scegli in alto da che momento", {"Ranked_Losing_1": ["Pericolo 1", 1, 0.0], "Ranked_Losing_2": ["Pericolo 2", 1, 0.0]}],
 	"ranked_up": ["Scalata: nuova divisione", "Una volta sola, quando arrivi ad Argento, Oro, Platino o Maestro", {"Ranked_UP_1": ["Promozione 1", 1, 0.0], "Ranked_UP_2": ["Promozione 2", 1, 0.0]}],
 }
 
@@ -95,12 +95,30 @@ static func next(group: String, last: String) -> String:
 	return (songs if other.is_empty() else other).pick_random()
 
 
-## Che musica ci vuole nel duello. marker va da -goal (perdi) a goal (vinci): i passi che mancano si
-## confrontano con tutto il tracciato. Sotto TENSION, o a un solo passo dalla fine, la musica cambia.
-## base e' la musica normale di questo duello (la Storia ha le sue).
-## kind: "ranked_" per le musiche di tensione della Scalata.
-## now e' il momento che si sta sentendo: resta quello finche' non scatta l'altro, anche se il segnalino torna indietro.
+## Il momento in cui la tensione si sente gia' con "presto": al traguardo manca meno di questa parte del tracciato.
 const TENSION := 0.35
+
+## Quando partono "stai per vincere" e "stai per perdere". Si sceglie dalla pagina delle canzoni, modalita' per modalita'.
+const WHEN := {"mai": "Mai", "ultimo": "All'ultimo passo", "presto": "Presto"}
+## Modalita' -> [nome, di base quando vinci, di base quando perdi]
+const MODES := {
+	"libero": ["Duello Libero e stanze online", "presto", "presto"],
+	"scalata": ["Scalata", "ultimo", "ultimo"],
+	"storia": ["Storia", "mai", "ultimo"],
+}
+
+
+## what: "winning" o "losing".
+static func when(mode: String, what: String) -> String:
+	var cfg := ConfigFile.new()
+	cfg.load(Settings.file)
+	var v: Variant = cfg.get_value("tensione", mode + "_" + what, "")
+	return v if v is String and WHEN.has(v) else MODES[mode][1 if what == "winning" else 2]
+
+
+static func set_when(mode: String, what: String, v: String) -> void:
+	Settings.save("tensione", mode + "_" + what, v)
+
 
 ## Uno dei due sta per vincere.
 static func tense(marker: int, goal: int) -> bool:
@@ -108,21 +126,32 @@ static func tense(marker: int, goal: int) -> bool:
 	return marker != 0 and (left == 1 or left < 2 * goal * TENSION)
 
 
-static func duel_group(marker: int, goal: int, now := "battle", base := "battle", kind := "") -> String:
-	if tense(marker, goal):
-		now = kind + ("winning" if marker > 0 else "losing")
-	# Con le sue canzoni tutte spente resterebbe silenzio fino a fine partita: meglio la battaglia.
-	return base if active(now).is_empty() else now
-
-
-## Nella Storia ogni sfida ha la sua musica (base). La tensione parte solo quando manca un passo alla sconfitta,
-## e resta finche' il segnalino non torna almeno al centro.
-static func story_group(marker: int, goal: int, now: String, base: String) -> String:
-	if marker <= 1 - goal:
-		now = "losing"
-	elif marker >= 0:
+## Che musica ci vuole nel duello. marker va da -goal (perdi) a goal (vinci).
+## base e' la musica normale di questo duello, now il momento che si sta sentendo.
+## "presto" resta finche' non scatta l'altra; "ultimo" parte a un passo dalla fine e smette quando il segnalino torna al centro.
+static func group_for(mode: String, marker: int, goal: int, now: String, base: String) -> String:
+	var kind := "ranked_" if mode == "scalata" else ""
+	var side := "winning" if marker > 0 else "losing"
+	var rule := when(mode, side)
+	if rule == "presto" and tense(marker, goal) or rule == "ultimo" and marker != 0 and absi(marker) >= goal - 1:
+		now = kind + side
+	elif now in [kind + "winning", kind + "losing"]:
+		var was := now.trim_prefix(kind)
+		var held := when(mode, was)
+		if held == "mai" or held == "ultimo" and (marker <= 0 if was == "winning" else marker >= 0):
+			now = base
+	else:
 		now = base
+	# Con le sue canzoni tutte spente resterebbe silenzio fino a fine partita: meglio la musica normale.
 	return base if active(now).is_empty() else now
+
+
+static func duel_group(marker: int, goal: int, now := "battle", base := "battle", kind := "") -> String:
+	return group_for("scalata" if kind == "ranked_" else "libero", marker, goal, now, base)
+
+
+static func story_group(marker: int, goal: int, now: String, base: String) -> String:
+	return group_for("storia", marker, goal, now, base)
 
 
 ## Il momento "group", o "other" se le sue canzoni sono tutte spente.

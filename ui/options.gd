@@ -75,7 +75,7 @@ func _build(three: bool, on_three: Callable, online: bool) -> void:
 	_head(one, "Audio")
 	for bus in ["Musica", "Effetti"]:
 		_volume(one, bus)
-	_button(one, songs_btn, _open_songs).text = "Ascolta e scegli le canzoni"
+	_button(one, songs_btn, _open_songs).text = "Canzoni: ascolta, scegli e regola"
 	_head(one, "Gioco")
 	confirm = _switch(one, "Clicca e conferma", "Prima scegli, poi confermi: fino ad allora puoi annullare", Settings.confirm, Settings.set_confirm)
 	_head(two, "Grafica")
