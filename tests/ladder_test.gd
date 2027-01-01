@@ -44,6 +44,8 @@ func until(cond: Callable, secs := 15.0) -> bool:
 func step(w: Who) -> void:
 	while not w.net.queue.is_empty():
 		var m: Dictionary = w.net.queue.pop_front()
+		if m.t == "clock":
+			continue
 		w.mirror.apply(m.snap)
 		w.last = m.snap
 		if m.t == "ask":
@@ -186,6 +188,8 @@ func _initialize() -> void:
 					await process_frame
 					while not a.net.queue.is_empty():
 						var m: Dictionary = a.net.queue.pop_front()
+						if m.t == "clock":
+							continue
 						if m.t == "ask":
 							left.is = m.left
 							if honest:
@@ -211,6 +215,8 @@ func _initialize() -> void:
 				for x in [a, b]:
 					while not x.net.queue.is_empty():
 						var m: Dictionary = x.net.queue.pop_front()
+						if m.t == "clock":
+							continue
 						if m.t == "ask":
 							seen.left = m.get("left", -1.0)
 			ok(seen.left == 3.0 and "tavolino" in a.net.gone.get("text", "") and "tavolino" in b.net.gone.get("text", "") and a.net.gone.win != b.net.gone.win, "tempo del turno in una stanza libera: %s %s %s" % [seen.left, a.net.gone, b.net.gone])

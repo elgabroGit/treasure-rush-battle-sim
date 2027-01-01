@@ -201,6 +201,10 @@ Il servizio distribuisce anche i valori della Storia scelti dal [pannello ammini
 
 L'immagine del profilo è l'illustrazione di una carta, anche di una Carta Vuoto: nel database c'è solo il suo numero, e il gioco la ritaglia tonda con `shaders/portrait.gdshader`. Così non servono file caricati dai giocatori.
 
+### Il profilo si salva da solo
+
+Dalla 3.2.5 non c'è un tasto: `_keep` di `ui/account.gd` salva poco dopo ogni modifica, cambiando pagina e uscendo. La richiesta la fa `keep_profile` di `net/account.gd`, che resta viva anche se la schermata si chiude. Se un testo non è accettato, la pagina lo dice e resta valido quello di prima.
+
 ### Il profilo in una finestra
 
 Toccando l'immagine di un giocatore (elenco delle partite, richieste, classifica, Card Ban Phase, duello) si apre `ui/player_card.gd`. `PlayerCard.link(nodo, schermata, look, nome)` rende toccabile un nodo; `look.user`, il nome utente, arriva dal server insieme all'immagine.

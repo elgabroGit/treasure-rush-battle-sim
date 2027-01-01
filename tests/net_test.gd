@@ -26,6 +26,7 @@ class Bot:
 	var passive := false      # non gioca carte
 	var info := {}
 	var drops := 0
+	var clocks: Array = []    # tempi dell'avversario ricevuti
 
 
 func ok(cond: bool, what: String) -> void:
@@ -69,6 +70,9 @@ func step(b: Bot) -> void:
 		if m.t == "ask" and b.stuck:
 			return
 		b.net.queue.pop_front()
+		if m.t == "clock":
+			b.clocks.append([m.secs, m.left])
+			continue
 		b.mirror.apply(m.snap)
 		b.last = m.snap
 		secret(b, m)
@@ -304,6 +308,7 @@ func _go() -> void:
 		await until(func(): return a.starts > games and b.starts > games)
 		a.stuck = true
 		b.passive = true
+		ok([a, b].any(func(x): return x.clocks.any(func(t): return t[0] > 0.0 and t[1] > 0.0)) and not a.clocks.any(func(t): return t[0] > 2.0), "tempo dell'avversario: %s %s" % [a.clocks, b.clocks])
 		print("scadenze: inizi %d %d, coda %d" % [a.starts, b.starts, a.net.queue.size()])
 		ok(await until(func(): return not b.net.gone.is_empty() and not a.net.gone.is_empty(), 50.0), "nessuna sconfitta per inattivita', turno %s, code %d %d, a in attesa %s" % [b.last.get("turn"), a.net.queue.size(), b.net.queue.size(), b.ends])
 		ok(b.net.gone.get("win") == true and a.net.gone.get("win") == false, "vincitore sbagliato per inattivita': %s %s" % [a.net.gone, b.net.gone])

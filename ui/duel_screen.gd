@@ -76,7 +76,9 @@ var turn_whole := 0.0      # quanti erano all'inizio
 var turn_seen := -1        # a quale turno si riferiscono
 var warned := 0            # avvisi gia' dati in questo turno
 var net_line := Style.label("", 20, Color("ff9f6b"))
-var clock_label := Style.label("", 26, GOLD)
+var foe_clock := -1.0      # lo stesso per l'avversario: glielo dice il server
+var foe_left := -1.0
+var clocks: Array = []     # le scritte sul tavolo, sotto i due ritratti: io, avversario
 
 var sky: ColorRect
 var evil := 0.0                # quanto le Nere in campo incupiscono lo sfondo
@@ -254,18 +256,31 @@ func _badge() -> void:
 
 ## Sul tavolo, sotto VINCE LUI: dall'altra parte del numero del turno.
 func _put_badge() -> void:
-	badge.position = Vector2(MID - 600.0, lay.track + Style.px(14, 20))
-	if my_badge != null:   # dall'altra parte, sotto "VINCI TU": il passo scende di una riga
+	badge.position = Vector2(MID - 600.0, lay.track + (Style.px(12, 10) if net != null else Style.px(14, 20)))
+	if my_badge != null:   # dall'altra parte, sotto "VINCI TU"
 		my_badge.position = Vector2(MID + 380.0, badge.position.y)
-		step_label.position.y = badge.position.y + my_badge.size.y + 2.0
+
+
+## Online, sotto i ritratti c'e' il tempo di chi sta scegliendo: il passo sale sopra il numero del turno.
+func _put_clocks() -> void:
+	var y: float = lay.track + Style.px(14, 16)
+	if badge != null:
+		for b in [badge, my_badge]:   # la misura vera: quella sullo schermo si aggiorna un attimo dopo
+			if b != null:
+				y = maxf(y, b.position.y + maxf(b.size.y, b.get_combined_minimum_size().y))
+	if not three:   # qui sotto c'e' subito il mazzo: la scritta non deve finirci dietro
+		y = minf(y, lay.track + Style.px(70, 67))
+	clocks[0].position = Vector2(MID + 380.0, y)
+	clocks[1].position = Vector2(MID - 600.0, y)
+	step_label.position.y = turn_label.position.y - 26.0
 
 
 func _profile(look: Dictionary, who: String, points: int, bot := false) -> Control:
-	var row := Awards.face(look, who, Style.px(52, 64), points < 0)
+	var row := Awards.face(look, who, Style.px(52, 56), points < 0)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.size = Vector2(220, Style.px(52, 64))
+	row.size = Vector2(220, Style.px(52, 56))
 	if points >= 0:
-		row.add_child(Awards.rank(points, Style.px(62, 76)))
+		row.add_child(Awards.rank(points, Style.px(62, 66)))
 	if bot:
 		row.add_child(Awards.bot(int(Style.px(15, 20))))
 	stage.add_child(row)
@@ -316,6 +331,7 @@ func _start_online() -> void:
 		if not mine.is_empty():
 			my_badge = _profile(mine, str(info.get("me", "")), int(climb.get("mine", -1)))
 		_put_badge()
+	_put_clocks()
 	if info.has("ladder"):
 		_log("Scalata: %s è [b]%s[/b]. Token: tu %d, %s %d." % [foe_name, P.rank_name(info.ladder.points), info.ladder.tokens[0], foe_name, info.ladder.tokens[1]])
 		if not info.ladder.bans.is_empty():
@@ -350,10 +366,14 @@ func _net_loop() -> void:
 			continue
 		prompt.text = ""
 		var m: Dictionary = net.queue.pop_front()
+		if m.t == "clock":
+			_foe_time(m.secs, m.left)
+			continue
 		mirror.apply(m.snap)
 		if m.t == "ev":
 			await on_event(m.type, mirror.event(m.e))
 			continue
+		_foe_time(-1.0, -1.0)
 		clock = float(net.secs)
 		late = false
 		_turn_time(m.get("left", -1.0))
@@ -370,12 +390,27 @@ func _net_loop() -> void:
 			"arrange":
 				what = await arrange(duel, 0, mirror.request(m.info))
 		clock = -1.0
-		clock_label.text = ""
+		clocks[0].text = ""
 		if net.gone.is_empty():
 			net.answer(m.n, what, late, turn_left == 0.0)
 			lates = lates + 1 if late else 0
 			if lates in [1, 2] and turn_left != 0.0:
 				_warn("Tempo scaduto per questa mossa.\n%s perdi la partita a tavolino." % ("Alla terza di fila" if lates == 1 else "Se scade anche la prossima"))
+
+
+## Tempo che resta all'avversario, per la mossa e per il turno. -1: non sta scegliendo.
+func _foe_time(secs: float, left: float) -> void:
+	foe_clock = secs
+	foe_left = left
+	if secs < 0.0:
+		clocks[1].text = ""
+
+
+## Il tempo del turno, oppure i secondi quando sta per scadere la mossa o il turno.
+func _show_time(l: Label, move: float, turn: float) -> void:
+	var left := minf(move, turn) if turn >= 0.0 else move
+	l.text = "%d s" % ceili(maxf(left, 0.0)) if left < 30.0 else ("" if turn < 0.0 else "%d:%02d" % [ceili(turn) / 60, ceili(turn) % 60])
+	l.add_theme_color_override("font_color", Color("ff7b6b") if left <= 10.0 else GOLD)
 
 
 ## Il tempo del turno intero, mandato dal server a ogni domanda. Conta quello che si vede qui: le animazioni non lo consumano.
@@ -437,22 +472,26 @@ func _warn(text: String, hard := false) -> void:
 
 func _process(dt: float) -> void:
 	motes.visible = Settings.on("particelle")   # si puo' spegnere a duello in corso
+	if foe_clock >= 0.0:
+		foe_clock = maxf(foe_clock - dt, 0.0)
+		foe_left = maxf(foe_left - dt, 0.0) if foe_left >= 0.0 else -1.0
+		_show_time(clocks[1], foe_clock, foe_left)
 	if clock < 0.0:
 		return
 	clock -= dt
 	if turn_left >= 0.0:
 		_turn_tick(dt)
-	var left := minf(clock, turn_left) if turn_left >= 0.0 else clock
-	clock_label.text = "%d s" % ceili(maxf(left, 0.0)) if left < 30.0 else ("" if turn_left < 0.0 else "%d:%02d" % [ceili(turn_left) / 60, ceili(turn_left) % 60])
+	_show_time(clocks[0], clock, turn_left)
 	if clock < 0.0:
 		late = true
-		clock_label.text = ""
+		clocks[0].text = ""
 		answered.emit(null)
 
 
 func _net_gone() -> void:
 	prompt.text = ""
 	net_line.text = ""
+	_foe_time(-1.0, -1.0)
 	if duel.winner == -2:  # partita interrotta
 		_log(net.gone.text)
 		await _finish(0 if net.gone.win else 1, net.gone.text)
@@ -490,6 +529,12 @@ func _static_ui() -> void:
 	turn_label.size = Vector2(170, Style.px(30, 40))
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(turn_label)
+	for i in 2:
+		var l := Style.label("", int(Style.px(28, 34)), GOLD)
+		l.size = Vector2(220, Style.px(34, 38))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		clocks.append(l)
+		stage.add_child(l)
 	for p in 2:
 		for i in 3:
 			_make_slot(p, i)
@@ -534,8 +579,6 @@ func _static_ui() -> void:
 		b.hide()
 	net_line.position = Vector2(560, 724)
 	add_child(net_line)
-	clock_label.position = Vector2(1240, 682)
-	add_child(clock_label)
 	_button(speed_btn, "", Rect2(1570, 1015, 160, 44), _toggle_speed)
 	_set_speed(Settings.speed)   # quella scelta l'ultima volta
 	_button(view_btn, "", Rect2(1570, 961, 160, 44), func(): set_view(not three))
@@ -587,7 +630,6 @@ func _touch_ui() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size = Vector2(250, 0)
 		l.add_theme_font_size_override("font_size", 27)
-	clock_label.add_theme_font_size_override("font_size", 50)
 	for b in [pass_btn, confirm_btn]:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	confirm_btn.add_theme_font_size_override("font_size", 38)
@@ -621,7 +663,6 @@ func fit() -> void:
 	for b in [menu_btn, chat_btn]:
 		b.position.x = Style.right(236)
 	menu_box.position = Vector2(Style.right(396), 112)
-	clock_label.position = Vector2(Style.right(236), 600)
 	for r in [[pass_btn, 880, 180], [confirm_btn, 730, 190], [undo_btn, 940, 120]]:
 		r[0].position = Vector2(Style.right(236), r[1])
 		r[0].size = Vector2(220, r[2])
@@ -753,6 +794,8 @@ func _arrange_view() -> void:
 	turn_label.position = Vector2(MID + 405.0, lay.track - Style.px(46, 58))
 	if badge != null:
 		_put_badge()
+	if net != null:
+		_put_clocks()
 	flow.place([MID - SLOT_GAP, MID, MID + SLOT_GAP], lay.row, lay.track)
 	for p in 2:
 		token_bars[p].position = Vector2(lay.bar.x, lay.row[p] + lay.bar.y)

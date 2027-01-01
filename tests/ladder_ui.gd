@@ -293,6 +293,14 @@ func _run() -> void:
 	await shot("10_mazzi")
 	main.edit_ladder(main.climb.chosen)
 	await shot("10_editor")
+	var subs: Callable = func(e): return e.tiles.keys().filter(func(id): return e.tiles[id].card.body.has_node("Sub"))
+	var came: Array = subs.call(main.screen)
+	await ok(came.size() == 1 and came[0] in main.screen.subs and main.screen.subs.size() == 1, "SUB sulla carta entrata: %s" % [came])
+	main.screen.deck_scroll.ensure_control_visible(main.screen.tiles[came[0]].box)
+	await create_timer(0.3).timeout
+	await shot("10_sub")
+	main.edit_ladder(main.climb.chosen)
+	await ok(subs.call(main.screen) == came, "riaprendo il mazzo SUB resta")
 	await main.show_ladder()
 	await until(func(): return main.screen.get("page") == "home" and not main.screen.busy and main.climb.fixed.is_empty())
 	await create_timer(0.3).timeout
@@ -325,12 +333,15 @@ func _run() -> void:
 	await shot("13_ban_rivelati")
 	await ok(await until(func(): return prep.editor != null and prep.editor.is_inside_tree()), "si ritocca il mazzo")
 	await ok(prep.editor.limit("05_BLUE") == 0 and prep.editor.deck.size() >= 25, "la carta bannata non si puo' usare")
+	await ok(not prep.editor.subs.is_empty() and prep.editor.loans.all(func(id): return id in prep.editor.subs) and prep.editor.tiles.keys().all(func(id): return prep.editor.tiles[id].card.body.has_node("Sub") == (id in prep.editor.subs)), "SUB sulle sostitute dopo i ban: %s" % [prep.editor.subs])
 	await ok(prep.editor.loans.size() >= 1 and prep.editor.deck.size() == 25 and prep.editor.loans.all(func(id): return id in prep.editor.deck), "carte in prestito: %s" % [prep.editor.loans])
 	await ok(prep.find_child("Prestiti", true, false).find_children("*", "Label", true, false).any(func(x): return "non hai abbastanza carte" in x.text), "avviso dei prestiti")
 	await fits("avviso dei prestiti")
 	await shot("13_prestiti")
 	await press("Ho capito")
 	await ok(find("Ho capito") == null and prep.clock == null, "avviso chiuso")
+	await create_timer(0.3).timeout
+	prep.editor.deck_scroll.ensure_control_visible(prep.editor.tiles[prep.editor.subs[-1]].box)
 	await create_timer(0.3).timeout
 	await shot("14_ritocco")
 	await press("Pronto")
@@ -342,7 +353,21 @@ func _run() -> void:
 	await ok(d.theme_song == "ranked_" + load("res://net/protocol.gd").rank_name(main.climb.points).get_slice(" ", 0).to_lower() and load("res://ui/audio.gd").me.now.begins_with("Ranked_"), "musica del rank (%d punti): " % main.climb.points + load("res://ui/audio.gd").me.now)
 	await shot("15_duello")
 	await ok(d.my_badge != null and d.badge != null and d.my_badge.get_global_rect().position.x > d.badge.get_global_rect().end.x and int(d.info.ladder.mine) == main.climb.points, "nel duello ci sono tutti e due i profili")
-	await ok(await until(func(): return d.clock >= 0.0) and d.turn_left > 290.0 and d.turn_whole == 300.0 and d.clock_label.text in ["5:00", "4:59", "4:58", "4:57"], "orologio del turno: %s %s" % [d.turn_left, d.clock_label.text])
+	await ok(await until(func(): return d.clock >= 0.0) and d.turn_left > 290.0 and d.turn_whole == 300.0 and d.clocks[0].text in ["5:00", "4:59", "4:58", "4:57"], "orologio del turno: %s %s" % [d.turn_left, d.clocks[0].text])
+	d.step_label.text = "PASSO x2"
+	d._foe_time(80.0, 245.0)
+	await create_timer(0.3).timeout
+	await ok(d.clocks[1].text in ["4:05", "4:04"] and d.clocks[1].global_position.y > d.badge.get_global_rect().get_center().y and d.clocks[0].global_position.y == d.clocks[1].global_position.y and d.clocks[0].size.y <= 45.0, "il tempo sta sotto i ritratti: %s %s %s %s" % [d.clocks[1].text, d.clocks[1].global_position, d.badge.get_global_rect(), d.my_badge.get_global_rect()])
+	await shot("15_tempo")
+	d.set_view(true)
+	await create_timer(0.4).timeout
+	await shot("15_tempo3d")
+	d.set_view(false)
+	d._foe_time(8.0, 200.0)
+	await create_timer(0.1).timeout
+	await ok(d.clocks[1].text == "8 s", "negli ultimi secondi: " + d.clocks[1].text)
+	d._foe_time(-1.0, -1.0)
+	await ok(d.clocks[1].text == "", "fermo quando non tocca a lui")
 	d.turn_left = 150.2
 	await ok(await until(func(): return d.warned == 1, 2.0) and root.find_children("*", "Label", true, false).any(func(x): return x.text.begins_with("Ti restano 2 minuti e 30 secondi")), "avviso a meta' del tempo")
 	await create_timer(0.4).timeout

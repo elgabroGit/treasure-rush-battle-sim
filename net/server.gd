@@ -137,7 +137,20 @@ class Player:
 				used = 0
 			msg.left = clampi(room.turn_ms + room.slack_ms - used, 0, room.turn_ms) / 1000.0
 		post(msg)
+		show_clock()
 		return await answered
+
+	## All'avversario: quanto tempo mi resta. Non e' un messaggio numerato: a chi rientra si manda quello aggiornato.
+	func show_clock() -> void:
+		var msg := {"t": "clock", "secs": -1.0, "left": -1.0}   # fermo
+		if pending != "":
+			var now := Time.get_ticks_msec()
+			msg.secs = clampi(deadline - now, 0, room.think_ms - room.slack_ms) / 1000.0
+			if room.turn_ms > 0:
+				msg.left = clampi(room.turn_ms + room.slack_ms - used - (now - asked_at), 0, room.turn_ms) / 1000.0
+		for x in room.players:
+			if x != self:
+				x.raw(msg)
 
 	## Ha finito il tempo del turno. Conta anche quello passato senza linea, altrimenti basterebbe staccarla.
 	func slow(now: int) -> bool:
@@ -146,6 +159,7 @@ class Player:
 	func reply(what: Variant) -> void:
 		used += Time.get_ticks_msec() - asked_at
 		pending = ""
+		show_clock()
 		answered.emit(what)
 
 	func choose_voids(_d, _p: int, max_void: int, need: int) -> int:
@@ -518,6 +532,9 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 				old.raw(m)
 		for k in old.room.knocks:
 			old.raw({"t": "knock", "n": k.n, "name": k.name, "look": k.look})
+		for x in old.room.players:
+			if x != old and old.room.playing:
+				x.show_clock()
 		_tell_foe(old, {"t": "peer", "on": true})
 		return
 	var err := P.deck_error(msg.get("deck"))

@@ -67,20 +67,7 @@ func _rim(id: String, in_list: bool) -> Color:
 func _card(id: String, wide: float) -> CardView:
 	var v := super(id, wide)
 	if id in story.fresh:
-		var l := Style.label("NEW", int(wide * 0.12), Color("2a1600"))
-		var box := Style.box(Style.GOLD, Color.WHITE, 1, 6)
-		box.set_content_margin_all(2)
-		l.add_theme_stylebox_override("normal", box)
-		l.add_theme_constant_override("outline_size", 0)
-		l.add_theme_constant_override("shadow_offset_x", 0)
-		l.add_theme_constant_override("shadow_offset_y", 0)
-		l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.size = Vector2(wide * 0.34, 0)
-		l.position = Vector2(wide * 0.68, wide * 0.27)   # sotto il costo, che deve restare leggibile
-		l.name = "New"
-		v.body.add_child(l)
+		_flag(v, wide, "NEW", Style.GOLD, Color("2a1600")).name = "New"
 	return v
 
 

@@ -114,11 +114,16 @@ Prima del duello la stanza passa per due fasi (`Room.phase`):
 
 I due tempi si cambiano dal pannello amministratore (`ban_secs`, `edit_secs`). Se il tempo scade il duello parte comunque con il mazzo sistemato dal server. Uscire durante queste fasi è una sconfitta. Chi perde la linea rientra come in un duello normale.
 
+### La linguetta "SUB"
+
+Le carte entrate al posto di quelle bannate hanno una linguetta rossa "SUB" (`_flag` in `ui/deck_editor.gd`, la stessa di "NEW" nella Storia). Nella Card Ban Phase si trovano confrontando il mazzo ricevuto con quello portato (`brought` in `net/client.gd`). Nei mazzi cambiati dalla ban list permanente resta finché il mazzo non viene salvato o si chiude il gioco (`climb_subs` in `ui/main.gd`).
+
 ## Il tempo di un turno
 
 Nei duelli online ogni scelta ha 90 secondi, ma un turno ne ha molte. Per questo c'è anche un limite per il turno intero: 5 minuti, da cambiare nel pannello (`turn_min`). Le stanze online libere ne hanno uno loro (`free_min`), che il server di gioco riceve insieme al biglietto di chi entra.
 
 - L'orologio scorre solo quando tocca a te, e riparte a ogni turno.
+- Si vede sul tavolo, sotto il ritratto di chi sta scegliendo: il tuo o quello dell'avversario (messaggio `clock`). I bot non hanno un limite, quindi sotto di loro non compare.
 - A metà e a un quarto del tempo compare un avviso (`_turn_tick` in `ui/duel_screen.gd`). A zero si perde a tavolino.
 - Il server tiene il suo conto (`Player.slow` in `net/server.gd`), con 30 secondi di margine per le animazioni. Chi stacca la linea non ferma questo orologio.
 

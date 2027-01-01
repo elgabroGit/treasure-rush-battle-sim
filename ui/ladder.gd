@@ -655,6 +655,7 @@ func _seek() -> void:
 	if r.has("error"):
 		_on_failed(r.error)
 		return
+	main.net.brought = main.climb.decks.get(main.climb.chosen, [])
 	main.net.enter({"t": "ladder", "ticket": r.ticket})
 
 

@@ -34,6 +34,7 @@ var lost_for := -1.0          # secondi dalla caduta della linea, -1 se collegat
 var retry := 0.0
 var opening := 0.0
 var closing: Array = []
+var brought: Array = []       # il mazzo con cui si e' entrati: dopo i ban si vede cosa e' cambiato
 var prep := {}                # Scalata, prima del duello: ultimo messaggio "ban" o "bans", con "foe" e "ends" (quando scade)
 
 
@@ -259,6 +260,6 @@ func _receive(msg: Dictionary) -> void:
 			again = false
 			prep = {}
 			started.emit(msg)
-		"ev", "ask":
+		"ev", "ask", "clock":   # anche l'orologio dell'avversario aspetta il suo turno, dopo le animazioni
 			queue.append(msg)
 			got.emit()

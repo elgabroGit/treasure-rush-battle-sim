@@ -21,6 +21,8 @@ var status: Label
 var page := ""
 var f := {}                    # campi della pagina aperta
 var busy := false
+var keep_wait := Timer.new()   # il profilo si salva da solo poco dopo l'ultima modifica
+var kept := {}                 # com'era all'ultimo salvataggio
 var google := false            # il server accetta l'accesso con Google
 var g_key := ""                # accesso con Google in corso
 var g_mail := ""
@@ -31,6 +33,11 @@ func setup(menu, then := Callable(), why := "") -> void:
 	main = menu
 	acc = menu.account
 	after = then
+	keep_wait.one_shot = true
+	keep_wait.wait_time = 0.8
+	keep_wait.timeout.connect(_keep)
+	add_child(keep_wait)
+	acc.profile_kept.connect(_on_kept)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	title = Style.label("", Style.px(90, 64), Color.WHITE, true)
@@ -92,6 +99,7 @@ func back() -> void:
 
 
 func show_page(k: String) -> void:
+	_keep()
 	page = k
 	f = {}
 	status.text = ""
@@ -347,8 +355,45 @@ static func draws(n: float) -> String:
 	return "" if n == 0 else (", 1 patta" if n == 1 else ", %d patte" % n)
 
 
+## Cio' che c'e' scritto nella pagina del profilo, vuoto se non e' aperta.
+func _written() -> Dictionary:
+	if page != "profile" or not f.has("show_bio"):
+		return {}
+	var v := {"shown": SHOWN.keys().filter(func(k): return f["show_" + k].button_pressed)}
+	for k in ["name", "place", "favorite", "bio"]:
+		v[k] = f[k].text
+	return v
+
+
+## Salva il profilo se e' cambiato: poco dopo ogni modifica, cambiando pagina e uscendo.
+func _keep() -> void:
+	keep_wait.stop()
+	var v := _written()
+	if v.is_empty() or v == kept or not acc.inside():
+		return
+	kept = v
+	acc.keep_profile(v)
+
+
+func _on_kept(r: Dictionary) -> void:
+	if r.has("error"):
+		kept = {}   # si riprova alla prossima modifica o uscendo
+		status.text = "Profilo non salvato. " + r.error
+	elif page == "profile" and keep_wait.is_stopped():
+		status.text = "Profilo salvato."
+
+
+func _exit_tree() -> void:
+	_keep()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:   # sul telefono: si passa a un'altra app
+		_keep()
+
+
 func _page_profile() -> void:
-	var me: Dictionary = acc.me
+	var me: Dictionary = acc.me.merged(acc.keeping, true)   # anche cio' che si sta ancora salvando
 	var top := _card(me, me.name)
 	top.add_child(Style.label("%s, iscritto dal %s" % [me.username, _day(me.created)], int(Style.px(22, 28))))
 	for line in [("Scalata: " if me.get("ladder") is Dictionary else "") + climbed(me.get("ladder")), "Stanze online: " + _score(me.stats)]:
@@ -357,8 +402,13 @@ func _page_profile() -> void:
 	bar.add_theme_constant_override("separation", 12)
 	top.add_child(bar)
 	main._button(bar, "Cambia immagine", show_page.bind("avatar")).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	main._button(bar, "Come ti vedono gli altri", func():   # quello salvato, non cio' che si sta scrivendo
-		main.PlayerCard.show_player(self, {"avatar": me.get("avatar", ""), "user": me.username}, me.name)).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	main._button(bar, "Come ti vedono gli altri", func():
+		_keep()
+		while not acc.keeping.is_empty():
+			await acc.profile_kept
+		if not is_inside_tree() or page != "profile":
+			return
+		main.PlayerCard.show_player(self, {"avatar": me.get("avatar", ""), "user": me.username}, acc.me.name)).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not me.verified:
 		_note("Conferma la tua email: ti abbiamo mandato un codice a %s. Serve per poter recuperare la password." % me.email)
 		_code_row()
@@ -390,12 +440,12 @@ func _page_profile() -> void:
 		c.custom_minimum_size.y = Style.px(40, 64)
 		flow.add_child(c)
 		f["show_" + k] = c
-	main._button(body, "Salva il profilo", func():
-		var v := {"shown": SHOWN.keys().filter(func(k): return f["show_" + k].button_pressed)}
-		for k in ["name", "place", "favorite", "bio"]:
-			v[k] = f[k].text
-		if not (await _ask("update", v)).is_empty():
-			status.text = "Profilo salvato.")
+		c.toggled.connect(func(_on): keep_wait.start())
+	for k in ["name", "place", "favorite"]:
+		f[k].text_changed.connect(func(_t): keep_wait.start())
+	bio.text_changed.connect(func(): keep_wait.start())
+	kept = _written()
+	_note("Le modifiche si salvano da sole.")
 
 
 ## Una carta dall'elenco. Il campo resta libero: ci si puo' scrivere anche altro.
@@ -406,8 +456,8 @@ func _pick_favorite() -> void:
 	p.picked.connect(func(id, _place):
 		p.shut()
 		f.favorite.text = DB.cards()[id].nome
-		f.show_favorite.button_pressed = true   # scelta apposta: si vede, e si puo' togliere prima di salvare
-		status.text = "Carta scelta. Ricordati di salvare il profilo.")
+		f.show_favorite.button_pressed = true   # scelta apposta: si vede, e si puo' togliere
+		_keep())
 
 
 ## Immagine a sinistra, una colonna da riempire, poi il rank e il premio scelto.

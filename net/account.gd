@@ -61,11 +61,34 @@ func act(key: String, them: Dictionary) -> void:
 
 
 ## Manda una richiesta. La risposta contiene "error", con il testo da mostrare, se qualcosa non va.
+## Salva il profilo. Sta qui perche' deve finire anche se la pagina si chiude. Una richiesta alla volta: vale l'ultima.
+signal profile_kept(r)
+var keeping := {}          # cio' che si sta salvando
+var keep_next := {}
+var kept_times := 0       # quante volte e' stato salvato
+
+func keep_profile(v: Dictionary) -> void:
+	keep_next = v
+	if not keeping.is_empty():
+		return
+	var whose := token
+	while not keep_next.is_empty() and token == whose:
+		keeping = keep_next
+		keep_next = {}
+		var r: Dictionary = await ask("update", keeping)
+		if keep_next.is_empty() or token != whose:
+			keeping = {}
+		profile_kept.emit(r)
+	keeping = {}
+	keep_next = {}
+
+
 func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 	var http := HTTPRequest.new()
 	http.timeout = patience
 	add_child(http)
 	var key := token
+	var before := kept_times
 	var body: Dictionary = data.duplicate()
 	if token != "":
 		body.token = token
@@ -83,6 +106,12 @@ func ask(what: String, data := {}, patience := 20.0) -> Dictionary:
 	if out.get("token") is String:
 		_keep(out.token)
 	if out.get("me") is Dictionary:
+		if what == "update":
+			kept_times += 1
+		elif before != kept_times:   # partita prima dell'ultimo salvataggio: puo' avere il profilo vecchio
+			for k in ["name", "place", "favorite", "bio", "shown"]:
+				if me.has(k):
+					out.me[k] = me[k]
 		me = out.me
 		if known != me.username:
 			known = me.username

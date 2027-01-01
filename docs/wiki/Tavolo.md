@@ -110,7 +110,7 @@ Con `net` valorizzato il motore non parte. `_net_loop` prende un messaggio per v
 - se è un **evento**, chiama la stessa `on_event`
 - se è una **domanda**, chiama lo stesso agente e manda la risposta
 
-In più ci sono il conto alla rovescia (visibile negli ultimi 30 secondi), gli avvisi sulla linea e la chiusura della partita.
+In più ci sono il conto alla rovescia (sotto il ritratto di chi sta scegliendo, `_show_time`), gli avvisi sulla linea e la chiusura della partita.
 
 ## Due errori già fatti, da non ripetere
 

@@ -93,7 +93,8 @@ func _ready() -> void:
 	net.preparing.connect(_prepare_ladder)
 	account.changed.connect(func():
 		if not account.inside():
-			climb = {})
+			climb = {}
+			climb_subs = {})
 	add_child(net)
 	add_child(account)
 	PlayerCard.ask = account.ask
@@ -635,6 +636,7 @@ func impersonate(key: String, them: Dictionary) -> void:
 	Story.file = ACT_DIR + "/storia.json"
 	StorySync.file = ACT_DIR + "/storia_account.cfg"
 	climb = {}
+	climb_subs = {}
 	account.act(key, them)
 	show_menu()
 
@@ -660,6 +662,7 @@ func _act_over() -> void:
 	sync.guest()
 	_act_clean()
 	climb = {}
+	climb_subs = {}
 	_act_badge()
 	_decks_changed.call_deferred()
 
@@ -771,6 +774,8 @@ func open_forge() -> void:
 	Ladder.Awards.sky_behind(f, climb.points)
 
 
+var climb_subs := {}   # mazzo -> carte entrate al posto delle bannate, finche' non lo si salva o si chiude il gioco
+
 ## Apre l'editor su un mazzo della Scalata, o su uno nuovo se il nome e' vuoto.
 func edit_ladder(name_: String) -> void:
 	var s := climb
@@ -779,6 +784,9 @@ func edit_ladder(name_: String) -> void:
 	e.usable = Ladder.usable(s)
 	e.first_name = name_ if name_ != "" else DB.free_name("Nuovo mazzo", s.decks.keys())
 	e.first_deck = s.decks.get(name_, [])
+	if s.get("fixed", {}).has(name_):
+		climb_subs[name_] = s.fixed[name_].in + s.fixed[name_].gift
+	e.subs = climb_subs.get(name_, [])
 	e.taken = s.decks.keys().filter(func(k): return k != name_)
 	e.closed.connect(func(_n): show_ladder("decks"))
 	e.done.connect(func(new_name: String, cards: Array):
@@ -797,6 +805,7 @@ func edit_ladder(name_: String) -> void:
 			e._refresh()
 			e._say(r.error, true)
 		else:
+			climb_subs.erase(name_)   # mazzo rivisto: niente piu' "SUB"
 			show_ladder("decks"))
 	_swap(e)
 	Ladder.Awards.sky_behind(e, climb.points)

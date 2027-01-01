@@ -509,6 +509,24 @@ func _card(id: String, wide: float) -> CardView:
 	return v
 
 
+## Linguetta in alto a destra su una carta: "NEW" nella Storia, "SUB" nella Scalata.
+func _flag(v: CardView, wide: float, text: String, back_: Color, ink: Color) -> Label:
+	var l := Style.label(text, int(wide * 0.12), ink)
+	var box := Style.box(back_, Color.WHITE, 1, 6)
+	box.set_content_margin_all(2)
+	l.add_theme_stylebox_override("normal", box)
+	l.add_theme_constant_override("outline_size", 0)
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 0)
+	l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = Vector2(wide * 0.34, 0)
+	l.position = Vector2(wide * 0.68, wide * 0.27)   # sotto il costo, che deve restare leggibile
+	v.body.add_child(l)
+	return l
+
+
 # ---------------------------------------------------------------- carte
 
 func _zoom(id: String, from: CardView) -> void:

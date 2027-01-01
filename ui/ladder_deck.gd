@@ -8,6 +8,7 @@ var usable := {}               # carta -> copie che si possono mettere
 var pool := {}                 # carta -> copie possedute
 var bans: Array = []           # le carte bannate in questo duello
 var loans: Array = []          # in prestito per questo duello
+var subs: Array = []           # entrate nel mazzo al posto di carte bannate: hanno la linguetta "SUB"
 var first_name := ""
 var first_deck: Array = []
 var taken: Array = []          # nomi degli altri mazzi
@@ -57,6 +58,13 @@ func _rim(id: String, in_list: bool) -> Color:
 	if id in loans:
 		return Style.PINK
 	return Style.GOLD if in_list and id in deck else Color.TRANSPARENT
+
+
+func _card(id: String, wide: float) -> CardView:
+	var v := super(id, wide)
+	if id in subs:
+		_flag(v, wide, "SUB", Color("c8202c"), Color.WHITE).name = "Sub"
+	return v
 
 
 func _count() -> void:

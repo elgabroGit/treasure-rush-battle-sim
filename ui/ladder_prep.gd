@@ -244,6 +244,12 @@ func _edit_page() -> void:
 		editor.pool[id] = int(p.pool[id])
 	editor.usable = P.ladder_usable(editor.pool, p.limits, editor.bans)
 	editor.first_deck = p.deck
+	var was: Array = net.brought.duplicate()
+	for id in p.deck:
+		if id in was:
+			was.erase(id)
+		elif not id in editor.subs:
+			editor.subs.append(id)
 	await get_tree().create_timer(SHOW_S).timeout
 	if not is_inside_tree() or leaving:
 		editor.free()   # non e' mai entrato nella scena
@@ -257,7 +263,7 @@ func _edit_page() -> void:
 	editor.color = Color.TRANSPARENT
 	layer.hide()
 	if loans.is_empty():
-		editor._say("Ultimi ritocchi, poi premi Pronto. Il mazzo salvato non cambia.")
+		editor._say("Ultimi ritocchi, poi premi Pronto. Il mazzo salvato non cambia." if editor.subs.is_empty() else "Le carte con \"SUB\" hanno preso il posto di quelle bannate. Ritocca il mazzo, poi premi Pronto.")
 	else:
 		_loan_page(loans)
 
