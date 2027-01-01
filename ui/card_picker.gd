@@ -1,4 +1,4 @@
-## Debug: tutte le carte, da mettere in una mano o in uno slot. Si cerca per nome.
+## Tutte le carte, da cui sceglierne una cercando per nome. Nel debug anche dove metterla; con "place" -1 solo la carta.
 extends ColorRect
 
 signal picked(id, place)       # place: [giocatore, slot], slot -1 = in mano
@@ -33,7 +33,8 @@ func setup(place: int) -> void:
 	bar.add_child(find)
 	for n in PLACE_NAMES:
 		where.add_item("Metti in: " + n)
-	where.select(place)
+	where.select(maxi(place, 0))
+	where.visible = place >= 0
 	bar.add_child(where)
 	var close := Button.new()
 	close.text = "Chiudi"

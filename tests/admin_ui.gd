@@ -153,6 +153,50 @@ func _run() -> void:
 	a = main.screen
 	ok(a is Admin and a.state.stage == 4 and Story.tuning.stages["4"].has("foe_tokens"), "dopo la prova si torna alle modifiche")
 
+	# testi
+	await press("Testuale")
+	a.words.name.text = "Il Custode"
+	a.words.name.text_changed.emit("Il Custode")
+	a.words.before.text = "Prova di testo. ".repeat(24)
+	a.words.before.text_changed.emit()
+	ok(Story.stages()[4].name == "Il Custode" and Story.stages()[4].before.begins_with("Prova di") and Story.stages()[4].has("foe_tokens"), "nome e testo della sfida")
+	await press("Cambia carta")
+	await shot("testi_carta")
+	a.find_children("*", "ColorRect", true, false).filter(func(x): return x.has_method("shut"))[-1].picked.emit("05_BLUE", null)
+	await process_frame
+	ok(Story.stages()[4].face == "05_BLUE" and a.words.name.text == "Il Custode", "carta della sfida cambiata")
+	await create_timer(0.3).timeout
+	await shot("testi")
+	inside("testi")
+	# come li vede il giocatore, anche con un testo lungo
+	var tale = load("res://ui/story.gd").new()
+	a.add_child(tale)
+	tale.main = main
+	tale.story = Story.new()
+	tale.story.begin()
+	tale.story.phase = "ladder"
+	tale.story.step = 4
+	tale._show_ladder()
+	await process_frame
+	var long: Label = tale.find_children("*", "Label", true, false).filter(func(l): return l.text.begins_with("Prova di"))[0]
+	ok(long.get_line_count() * long.get_line_height() <= 306, "il testo lungo sta nel suo spazio: %d" % (long.get_line_count() * long.get_line_height()))
+	await shot("testi_gioco")
+	tale.queue_free()
+	await process_frame
+	await press("Testi originali")
+	ok(Story.stages()[4].name == Story.data().stages[4].name and not Story.tuning.stages["4"].has("face") and Story.tuning.stages["4"].has("foe_tokens"), "testi originali, i numeri restano")
+	a.state.stage = Story.stages().size()
+	a._open(0)
+	a.words[1].text = "Seconda schermata"
+	a.words[1].text_changed.emit()
+	ok(Story.tale("intro")[1] == "Seconda schermata" and Story.tale("intro")[0] == Story.data().intro[0], "inizio della Storia")
+	await shot("testi_inizio")
+	await press("Testi originali")
+	ok(Story.tuning.tales.is_empty(), "inizio originale")
+	a.state.stage = 4
+	a.state.words = false
+	a._open(0)
+
 	# bustine
 	await press("Bustine")
 	await shot("bustine")

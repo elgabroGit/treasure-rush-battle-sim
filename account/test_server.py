@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(adm('login', password='sbagliata')[0] == 403 and adm('login', password=5)[0] == 400, 'password sbagliata')
     s, r = adm('login', password='segretissima'); A = r['admin']; ok(s == 200 and r['tuning'] == {}, 'amministratore entrato')
     ok(adm('save', tuning={})[0] == 403 and adm('save', admin='x', tuning={})[0] == 403 and adm('undo', admin=T)[0] == 403 and adm('save', token=T, admin=T, tuning={})[0] == 403, 'un giocatore non puo\' pubblicare')
-    v = {'stages': {'0': {'goal': 5}}, 'phases': {}, 'cards': {}}
+    v = {'stages': {'0': {'goal': 5, 'name': 'Il Custode'}}, 'phases': {}, 'cards': {}, 'tales': {'intro': {'lines': ['È l\'ora']}}}
     ok(adm('save', admin=A, tuning=v)[1]['tuning'] == v and go('/api/tuning')[1]['tuning'] == v, 'pubblicato: lo leggono tutti')
     ok(all(adm('save', admin=A, tuning=t)[0] == 400 for t in (None, [], {'altro': {}}, {'stages': 3}, {'stages': {'0': 1}}, {'cards': {'all': {'x': 'a' * 100001}}})), 'valori non validi')
     adm('save', admin=A, tuning={'stages': {}}); ok(adm('undo', admin=A)[1]['tuning'] == v and adm('undo', admin=A)[1]['rev'] == 0 and adm('undo', admin=A)[0] == 400, 'si torna indietro, fino ai valori originali')

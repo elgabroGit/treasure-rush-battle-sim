@@ -83,9 +83,9 @@ func _packs() -> void:
 ## Valori del pannello amministratore: cambiano bustine e sfide, e niente di rovinato puo' bloccare il gioco.
 func _tuning() -> void:
 	var whole := JSON.stringify(Story.stages())
-	for t in [null, 3, [], {"stages": 1}, {"stages": {"0": {"goal": "x", "deck": ["99_X"]}, "77": {"goal": 1}}, "phases": {"0": {"Rara": null}, "x": {}}, "cards": {"all": {"99_RED": 100, "01_VOID": 5, "nulla": 1, "23_BLUE": "x"}}}]:
+	for t in [null, 3, [], {"stages": 1}, {"stages": {"0": {"goal": "x", "deck": ["99_X"], "name": "  ", "before": 3, "face": "00_VOID", "place": null}, "77": {"goal": 1}}, "phases": {"0": {"Rara": null}, "x": {}}, "cards": {"all": {"99_RED": 100, "01_VOID": 5, "nulla": 1, "23_BLUE": "x"}}, "tales": {"intro": {"lines": ["una sola"]}, "ending": 4, "altro": {}}}]:
 		Story.use(t)
-		ok(Story.tuning == {"stages": {}, "phases": {}, "cards": {}} and JSON.stringify(Story.stages()) == whole, "valori rovinati ignorati: %s" % [t])
+		ok(Story.tuning == {"stages": {}, "phases": {}, "cards": {}, "tales": {}} and JSON.stringify(Story.stages()) == whole, "valori rovinati ignorati: %s" % [t])
 	var deck := []
 	for i in 25:
 		deck.append("01_BLUE")
@@ -94,6 +94,13 @@ func _tuning() -> void:
 		"cards": {"all": {"23_BLUE": 0, "05_BLUE": 103}, "5": {"23_BLUE": 1000}}})))
 	ok(Story.rules(2) == {"tokens": 99, "goal": 4, "escalate": 0, "foe_tokens": 7} and Story.setup_of(2).slips == 0.4 and Story.setup_of(2).deck == deck, "sfida modificata: %s" % Story.rules(2))
 	ok(Story.rules(3) == {"tokens": 13, "goal": int(Story.data().stages[3].goal), "escalate": int(Story.data().stages[3].grow)}, "le altre restano uguali")
+	Story.use(JSON.parse_string(JSON.stringify({"stages": {"2": {"name": " Il\nCustode ", "before": "Prima\nriga", "after": "x".repeat(900), "face": "05_BLUE", "place": Story.data().stages[2].place}},
+		"tales": {"intro": {"lines": ["Nuovo inizio", "", "Fine"]}, "dark_gift": {"lines": ["Un dono"]}}})))
+	var x: Dictionary = Story.stages()[2]
+	ok(x.name == "Il Custode" and x.before == "Prima\nriga" and x.after.length() == 400 and x.face == "05_BLUE" and not Story.tuning.stages["2"].has("place"), "testi di una sfida: %s" % [Story.tuning.stages])
+	ok(Story.tale("intro") == ["Nuovo inizio", Story.data().intro[1], "Fine"] and Story.tale("dark_gift") == ["Un dono"] and Story.tale("ending") == Story.data().ending, "testi di inizio e fine")
+	Story.use(JSON.parse_string(JSON.stringify({"phases": {"3": {"sure_common": 0, "sure_uncommon": 0, "Non Comune": 0, "Rara": 100, "Segreta": 0}, "4": {"Rara": 0, "Non Comune": 0, "Segreta": 0, "Comune": 0}},
+		"cards": {"all": {"23_BLUE": 0, "05_BLUE": 103}, "5": {"23_BLUE": 1000}}})))
 	var s := Story.new()
 	s.rng.seed = 5
 	var seen := {}

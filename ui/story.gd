@@ -238,11 +238,11 @@ func show_phase() -> void:
 		story.packs_done()   # il gioco si era chiuso dopo l'ultima bustina
 	match story.phase:
 		"intro" when story.dark:
-			_tale(Story.CAMPAIGNS.segreta, story.data().dark.intro, "Apri le bustine", func():
+			_tale(Story.CAMPAIGNS.segreta, Story.tale("dark_intro"), "Apri le bustine", func():
 				story.begin()
 				show_phase(), "story_intro", story.dark_tries > 0)
 		"intro":
-			_tale("La caccia comincia", story.data().intro, "Apri le bustine", func():
+			_tale("La caccia comincia", Story.tale("intro"), "Apri le bustine", func():
 				story.begin()
 				show_phase(), "story_intro", story.tries > 0)
 		"packs", "reward":
@@ -259,9 +259,9 @@ func show_phase() -> void:
 			_show_over()
 		"end":
 			if story.dark:
-				_tale("Sotto il trono", story.data().dark.ending, "Fine", _show_end, "story_ending", true)
+				_tale("Sotto il trono", Story.tale("dark_ending"), "Fine", _show_end, "story_ending", true)
 			else:
-				_tale("Il tesoro", story.data().ending, "Fine", _show_end, "story_ending", true)
+				_tale("Il tesoro", Story.tale("ending"), "Fine", _show_end, "story_ending", true)
 
 
 ## Tasto Indietro di Android.
@@ -331,6 +331,16 @@ func _text(t: String, px: int, r: Rect2, c := Color.WHITE, title := false) -> La
 	return l
 
 
+## Un testo che l'amministratore puo' allungare: se non ci sta si rimpicciolisce.
+func _words(t: String, px: int, r: Rect2, c := Color.WHITE) -> Label:
+	var l := _text(t, px, r, c)
+	while px > 14 and l.get_theme_font("font").get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, r.size.x, px).y + l.get_theme_constant("line_spacing") * l.get_line_count() > r.size.y:
+		px -= 1
+		l.add_theme_font_size_override("font_size", px)
+	l.size = r.size
+	return l
+
+
 func _button(t: String, r: Rect2, action: Callable, golden := false) -> Button:
 	var b := Button.new()
 	b.text = t
@@ -370,7 +380,7 @@ static func _before(a: String, b: String) -> bool:
 ## "skip": si puo' saltare. La presentazione solo se e' gia' stata vista in una caccia di prima.
 func _tale(title: String, lines: Array, last: String, then: Callable, music: String, skip: bool, at := 0) -> void:
 	_new_page(title, music)
-	var l := _text(lines[at], int(Style.px(46, 54)), Rect2(260, 220, 1400, 560))
+	var l := _words(lines[at], int(Style.px(46, 54)), Rect2(260, 220, 1400, 560))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.modulate.a = 0.0
@@ -435,7 +445,7 @@ func _show_black_card() -> void:
 		if not is_instance_valid(here) or here != page or not story.enter_dark():
 			return
 		Audio.play("attack_cosmic")
-		_tale(Story.CAMPAIGNS.segreta, story.data().dark.intro, "Scegli le carte", show_phase, "story_intro", story.dark_tries > 1))
+		_tale(Story.CAMPAIGNS.segreta, Story.tale("dark_intro"), "Scegli le carte", show_phase, "story_intro", story.dark_tries > 1))
 
 
 # ---------------------------------------------------------------- bustine
@@ -447,7 +457,7 @@ func _show_pack() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not first:
 		var gift: bool = story.dark and story.step == 0
-		_text(story.data().dark.gift if gift else story.stages()[story.here() - 1].after, int(Style.px(30, 34)), Rect2(260, 118, 1400, 130), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_words(Story.tale("dark_gift")[0] if gift else story.stages()[story.here() - 1].after, int(Style.px(30, 34)), Rect2(260, 118, 1400, 130), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var pack := CardView.new(400)
 	var tint: Color = NIGHT if story.dark else Style.GOLD
 	pack.show_back(tint)
@@ -742,12 +752,12 @@ func _show_ladder() -> void:
 		big.set_look(0.75, 0.7)
 	big.clicked.connect(func(): Inspector.zoom(self, foe.face, big))
 	page.add_child(big)
-	_text(foe.place, int(Style.px(28, 32)), Rect2(550, 380, 750, 44), hot)
+	_words(foe.place, int(Style.px(28, 32)), Rect2(550, 380, 750, 44), hot)
 	var name := _text(foe.name, 66, Rect2(550, 420, 750, 90), Color.WHITE, true)
 	name.autowrap_mode = TextServer.AUTOWRAP_OFF
 	while Style.TITLE_FONT.get_string_size(foe.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name.get_theme_font_size("font_size")).x > 750.0:
 		name.add_theme_font_size_override("font_size", name.get_theme_font_size("font_size") - 2)
-	_text(foe.before, int(Style.px(32, 36)), Rect2(550, 520, 750, 300), Color("dfe8ff"))
+	_words(foe.before, int(Style.px(32, 36)), Rect2(550, 520, 750, 300), Color("dfe8ff"))
 	var grow: int = rules.escalate
 	var foe_tokens: int = rules.get("foe_tokens", -1)
 	_text("%s   ·   %d passi per vincere\nIl passo %s" % ["%d Token a testa" % rules.tokens if foe_tokens in [-1, rules.tokens] else "%d Token, lui %d" % [rules.tokens, foe_tokens], rules.goal,

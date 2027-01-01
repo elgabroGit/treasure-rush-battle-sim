@@ -14,9 +14,12 @@ const Audio := preload("res://ui/audio.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Stepper := preload("res://ui/stepper.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const Picker := preload("res://ui/card_picker.gd")
 const AdminLadder := preload("res://ui/admin_ladder.gd")
 const AdminPeople := preload("res://ui/admin_people.gd")
 const TABS := ["Sfide", "Bustine", "Carte", "Scalata", "Giocatori"]
+const TEXT_NAMES := {"name": "Nome della sfida", "place": "Luogo", "before": "Prima della partita", "after": "Dopo la vittoria"}
+const TALE_NAMES := {"intro": "Inizio della Storia", "ending": "Finale della Storia", "dark_intro": "Segreta: inizio", "dark_ending": "Segreta: finale", "dark_gift": "Segreta: il dono"}
 const LADDER := 3                      # questa linguetta ha regole sue, solo sul server
 const PEOPLE := 4                      # questa si guarda e basta
 const PACKS := 2000                    # bustine aperte per la prova
@@ -33,6 +36,7 @@ var tab_btns: Array = []
 var story_btns: Array = []     # valgono solo per la Storia
 var edit_btns: Array = []      # tutti quelli in basso: in "Giocatori" non c'e' niente da pubblicare
 var steppers := {}
+var words := {}                # campi di testo aperti
 var report: RichTextLabel
 var rows: VBoxContainer        # elenco delle carte
 var search := ""
@@ -56,7 +60,7 @@ func setup(m) -> void:
 	main = m
 	state = main.admin
 	if state.is_empty():
-		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "phase": 0, "scope": -1, "mine": 0, "peek": false, "ladder": {}, "ladder_draft": {}})
+		state.merge({"in": false, "token": "", "draft": {}, "tab": 0, "stage": 0, "words": false, "phase": 0, "scope": -1, "mine": 0, "peek": false, "ladder": {}, "ladder_draft": {}})
 	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
 	if state.in:
 		Story.use(state.draft)
@@ -141,7 +145,7 @@ func _enter() -> void:
 
 func _edit(part: String, key: String, name: String, value: Variant, usual: Variant) -> void:
 	var d: Dictionary = state.draft
-	for k in ["stages", "phases", "cards"]:
+	for k in ["stages", "phases", "cards", "tales"]:
 		if not d.has(k):
 			d[k] = {}
 	if not d[part].has(key):
@@ -293,6 +297,7 @@ func _open(tab: int) -> void:
 		c.hide()
 		c.queue_free()
 	steppers = {}
+	words = {}
 	for b in edit_btns:
 		b.disabled = tab == PEOPLE or (tab == LADDER and b in story_btns)
 	[_stages, _phases, _cards, _ladder, _people][tab].call()
@@ -450,12 +455,22 @@ func _list(names: Array, now: int, changed: Dictionary, action: Callable) -> voi
 func _stages() -> void:
 	var n: int = state.stage
 	var all := Story.stages()
-	_list(range(all.size()).map(func(i): return "%s · %s%s" % [_stage_number(i), all[i].name, "  (boss)" if Story.is_boss(i) else ""]), n, Story.tuning.get("stages", {}), func(i):
+	var changed: Dictionary = Story.tuning.get("stages", {}).duplicate()
+	for i in Story.TALES.size():
+		if Story.tuning.get("tales", {}).has(Story.TALES[i]):
+			changed[str(all.size() + i)] = true
+	_list(range(all.size()).map(func(i): return "%s · %s%s" % [_stage_number(i), all[i].name, "  (boss)" if Story.is_boss(i) else ""]) + TALE_NAMES.values(), n, changed, func(i):
 		state.stage = i
 		_open(0))
+	if n >= all.size():
+		_tale_page(Story.TALES[n - all.size()])
+		return
+	if state.words:
+		_text_page(n)
+		return
 	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), true)
 	col.add_theme_constant_override("separation", int(Style.px(3, 8)))
-	col.add_child(Style.label("%s · %s" % [_stage_number(n), all[n].name], int(Style.px(34, 40)), Style.GOLD))
+	_stage_title(col, n, "Testuale")
 	for x in Story.STAGE_NUMBERS:
 		var usual := Story.normal(n, x[0])
 		var changes: Dictionary = Story.tuning.get("stages", {}).get(str(n), {})
@@ -494,6 +509,105 @@ func _stages() -> void:
 		main.start_trial(n, mine, Story.setup_of(n), state.peek))
 	main._golden(go).add_theme_font_size_override("font_size", 36)
 	go.custom_minimum_size.y = Style.px(76, 100)
+
+
+## Il nome della sfida e il pulsante per passare dai numeri ai testi, e viceversa.
+func _stage_title(col: Control, n: int, other: String) -> Label:
+	var line := HBoxContainer.new()
+	col.add_child(line)
+	var l := Style.label("%s · %s" % [_stage_number(n), Story.stages()[n].name], int(Style.px(34, 40)), Style.GOLD)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	line.add_child(l)
+	var b := _button(line, other, func():
+		state.words = not state.words
+		_open(0))
+	b.size_flags_horizontal = Control.SIZE_SHRINK_END
+	b.custom_minimum_size = Vector2(Style.px(220, 280), Style.px(52, 80))
+	return l
+
+
+## Un testo modificabile, con quanti caratteri restano. Il nome e' d'oro quando non e' quello originale.
+func _writing(col: Control, title: String, now: String, usual: String, most: int, tall: float, store: Callable) -> Control:
+	var l := Style.label("", int(Style.px(23, 29)))
+	col.add_child(l)
+	var e: Control = TextEdit.new() if tall > 0.0 else LineEdit.new()
+	e.text = now
+	if tall > 0.0:
+		e.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		e.custom_minimum_size.y = tall
+		e.add_theme_stylebox_override("normal", Style.box(Color(0.03, 0.03, 0.09, 0.9), Color(Style.CYAN, 0.4), 2, 10))
+	else:
+		e.max_length = most
+		e.custom_minimum_size.y = Style.px(48, 76)
+	col.add_child(e)
+	var paint := func():
+		var many: int = e.text.length()
+		l.text = "%s  (%d/%d%s)" % [title, many, most, ", il resto viene tagliato" if many > most else ""]
+		l.add_theme_color_override("font_color", Color("ff7b6b") if many > most else (Color.WHITE if e.text.strip_edges() == usual else Style.GOLD))
+	paint.call()
+	var changed := func():
+		store.call(e.text)
+		paint.call()
+	if tall > 0.0:
+		e.text_changed.connect(changed)
+	else:
+		e.text_changed.connect(func(_t): changed.call())
+	return e
+
+
+func _text_page(n: int) -> void:
+	var now: Dictionary = Story.stages()[n]
+	var usual: Dictionary = Story.data().stages[n]
+	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), true)
+	var title := _stage_title(col, n, "Numeri")
+	var both := HBoxContainer.new()
+	both.add_theme_constant_override("separation", 24)
+	col.add_child(both)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	both.add_child(left)
+	for x in Story.STAGE_TEXTS:
+		var tall := Style.px(150, 190) if x[2] else 0.0
+		words[x[0]] = _writing(left, TEXT_NAMES[x[0]], now[x[0]], usual[x[0]], x[1], tall, func(t):
+			_edit("stages", str(n), x[0], t, usual[x[0]])
+			title.text = "%s · %s" % [_stage_number(n), Story.stages()[n].name])
+	if n in [Story.main_count() - 1, Story.stages().size() - 1]:
+		left.add_child(_wrapped("Dopo l'ultima sfida il gioco mostra il Finale: lo trovi in fondo all'elenco a sinistra."))
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 12)
+	both.add_child(right)
+	right.add_child(Style.label("La sua carta", int(Style.px(23, 29)), Color.WHITE if now.face == usual.face else Style.GOLD))
+	var v := CardView.new(Style.px(290, 300))
+	v.show_face(now.face)
+	v.clicked.connect(func(): Inspector.open(self, now.face))
+	right.add_child(v)
+	_button(right, "Cambia carta", func():
+		var p := Picker.new()
+		add_child(p)
+		p.setup(-1)
+		p.picked.connect(func(id, _place):
+			p.shut()
+			_edit("stages", str(n), "face", id, usual.face)
+			_open(0)))
+	_button(right, "Testi originali", func():
+		for k in Story.STAGE_TEXTS.map(func(x): return x[0]) + ["face"]:
+			_edit("stages", str(n), k, usual[k], usual[k])
+		_open(0))
+
+
+func _tale_page(key: String) -> void:
+	var col := _box(body, Rect2(710, 120, 1150, Style.px(800, 780)), true)
+	col.add_child(Style.label(TALE_NAMES[key], int(Style.px(34, 40)), Style.GOLD))
+	var usual := Story.normal_tale(key)
+	var lines := Story.tale(key).duplicate()
+	for i in usual.size():
+		words[i] = _writing(col, "Schermata %d di %d" % [i + 1, usual.size()] if usual.size() > 1 else "Testo", lines[i], usual[i], Story.TALE_LONG, Style.px(165, 200), func(t):
+			lines[i] = t
+			_edit("tales", key, "lines", lines.duplicate(), usual))
+	_button(col, "Testi originali", func():
+		_edit("tales", key, "lines", usual, usual)
+		_open(0))
 
 
 static func _stage_number(n: int) -> String:

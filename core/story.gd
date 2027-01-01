@@ -176,9 +176,45 @@ const PHASE_NUMBERS := [
 ]
 
 ## Solo cio' che e' diverso dal normale: {"stages": {"0": {"goal": 5, "deck": [...]}}, "phases": {"0": {"Rara": 40}},
-## "cards": {"all": {"23_BLUE": 0}, "3": {...}}}. Fase 0: le bustine iniziali; fase n: il premio della sfida n.
+## "cards": {"all": {"23_BLUE": 0}, "3": {...}}, "tales": {"intro": {"lines": [...]}}}. Nelle sfide anche i testi di STAGE_TEXTS e "face". Fase 0: le bustine iniziali; fase n: il premio della sfida n.
 static var tuning := {}
 static var _stages: Array = []
+
+
+## I testi di ogni sfida: nome, lunghezza massima, se puo' andare a capo.
+const STAGE_TEXTS := [["name", 32, false], ["place", 60, false], ["before", 400, true], ["after", 400, true]]
+## I testi fuori dalle sfide, una schermata per voce.
+const TALES := ["intro", "ending", "dark_intro", "dark_ending", "dark_gift"]
+const TALE_LONG := 500
+
+
+static func clean_text(v: Variant, most: int, lines: bool) -> String:
+	if not v is String:
+		return ""
+	var out := ""
+	for c in v.replace("\r", ""):
+		if c.unicode_at(0) >= 32 or c == "\n":
+			out += c if c != "\n" or lines else " "
+	return out.strip_edges().left(most).strip_edges()
+
+
+## I testi normali di una voce di TALES.
+static func normal_tale(key: String) -> Array:
+	var from: Variant = data().dark[key.trim_prefix("dark_")] if key.begins_with("dark_") else data()[key]
+	return from if from is Array else [from]
+
+
+static func tale(key: String) -> Array:
+	return _part(_part(tuning, "tales"), key).get("lines", normal_tale(key))
+
+
+static func _clean_tale(v: Variant, key: String) -> Array:
+	var usual := normal_tale(key)
+	if not v is Array or v.size() != usual.size():
+		return usual
+	return range(usual.size()).map(func(i):
+		var t := clean_text(v[i], TALE_LONG, true)
+		return t if t != "" else usual[i])
 
 
 ## Da qui in poi valgono questi valori, ripuliti: possono arrivare dalla rete o da un file rovinato.
@@ -203,13 +239,25 @@ static func _numbers(from: Dictionary, table: Array) -> Dictionary:
 
 
 static func clean(t: Variant) -> Dictionary:
-	var out := {"stages": {}, "phases": {}, "cards": {}}
+	var out := {"stages": {}, "phases": {}, "cards": {}, "tales": {}}
+	for k in TALES:
+		var lines := _clean_tale(_part(_part(t, "tales"), k).get("lines"), k)
+		if lines != normal_tale(k):
+			out.tales[k] = {"lines": lines}
 	for n in data().stages.size():
 		var k := str(n)
 		var from := _part(_part(t, "stages"), k)
 		var s := _numbers(from, STAGE_NUMBERS)
 		if good_deck(from.get("deck")):
 			s.deck = from.deck.duplicate()
+		for x in STAGE_TEXTS:
+			if from.get(x[0]) is String:
+				var words := clean_text(from[x[0]], x[1], x[2])
+				if words != data().stages[n][x[0]] and (words != "" or x[0] != "name"):
+					s[x[0]] = words
+		var face: Variant = from.get("face")
+		if face is String and face != data().stages[n].face and DB.cards().has(face) and not face.ends_with("VOID"):
+			s.face = face
 		if not s.is_empty():
 			out.stages[k] = s
 		var p := _numbers(_part(_part(t, "phases"), k), PHASE_NUMBERS)
