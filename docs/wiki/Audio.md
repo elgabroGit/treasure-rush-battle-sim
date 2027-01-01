@@ -30,8 +30,10 @@ Chi chiama non sceglie una canzone, ma un **momento**: `Audio.music("battle")`. 
 | `winning`, `losing` | Manca poco alla fine |
 | `victory`, `gameover` | Fine partita, una volta sola |
 | `story_...` | Storia: presentazione, scala, bustine, sfide 1-7, sfide 8-15, boss, boss finale, finale |
+| `dark_...` | Storia Segreta |
+| `ranked_...` | Scalata: pagine e ricerca, Card Ban Phase, un duello per rank, quasi vittoria e quasi sconfitta, nuova divisione |
 
-Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). Nella Storia (`story_group()`) quella musica lascia il posto solo a `losing`, quando manca un passo alla sconfitta, e torna quando il segnalino arriva almeno al centro. Le regole qui sotto valgono per la modalità libera e online.
+Un duello può avere una musica normale diversa da `battle` (`theme_song` in `duel_screen.gd`). Nella Storia (`story_group()`) quella musica lascia il posto solo a `losing`, quando manca un passo alla sconfitta, e torna quando il segnalino arriva almeno al centro. Le regole qui sotto valgono per la modalità libera, online e Scalata; la Scalata usa `ranked_winning` e `ranked_losing`.
 
 ### Quale canzone
 
@@ -51,6 +53,10 @@ Un duello può avere una musica normale diversa da `battle` (`theme_song` in `du
 ### Dissolvenze
 
 Due lettori: mentre uno sfuma, l'altro entra. Ogni canzone ha una correzione di volume, misurata una volta, che le porta tutte alla stessa intensità.
+
+### Motivi brevi
+
+`Audio.jingle("ranked_up")` suona una volta sola sopra la musica del momento, che poi riprende. Serve alla promozione nella Scalata.
 
 ### Anteprime
 

@@ -2,6 +2,7 @@
 extends "res://ui/options.gd"
 
 const Playlist := preload("res://ui/playlist.gd")
+const P := preload("res://net/protocol.gd")
 const Story := preload("res://core/story.gd")
 
 var listen := {}      # canzone -> pulsante Ascolta/Ferma
@@ -36,6 +37,8 @@ func fill() -> void:
 	scroll.add_child(pages)
 	var lists := [["battle", "winning", "losing", "story_battle_a", "story_battle_b", "story_boss", "story_final"],
 			["menu", "deck", "victory", "gameover", "story_intro", "story_map", "story_packs", "story_ending"]]
+	lists[0] += P.DIVISIONS.map(func(d): return "ranked_" + d.to_lower())
+	lists[1] += ["ranked_lobby", "ranked_ban", "ranked_winning", "ranked_losing", "ranked_up"]
 	if _knows_dark():
 		lists[0] += ["dark_battle", "dark_boss", "dark_final"]
 		lists[1] += ["dark_intro", "dark_map", "dark_packs", "dark_ending"]

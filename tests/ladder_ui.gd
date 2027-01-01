@@ -250,6 +250,7 @@ func _run() -> void:
 	await until(func(): return main.screen.seek_note != null and "Cerco" in main.screen.seek_note.text)
 	await shot("11_ricerca")
 	await ok(await until(func(): return main.screen is Prep), "si passa ai ban")
+	await ok(load("res://ui/audio.gd").me.track == "ranked_ban", "musica dei ban: " + load("res://ui/audio.gd").me.now)
 	var prep = main.screen
 	await fits("ban")
 	await ok(prep.views.size() == 23, "23 carte tra cui scegliere")
@@ -275,6 +276,7 @@ func _run() -> void:
 	await ok(d.info.ladder.bot and d.duel.rules.goal == 5, "contro un bot, regole della Scalata")
 	d.speed = 8.0
 	await create_timer(1.0).timeout
+	await ok(d.theme_song == "ranked_" + load("res://net/protocol.gd").rank_name(main.climb.points).get_slice(" ", 0).to_lower() and load("res://ui/audio.gd").me.now.begins_with("Ranked_"), "musica del rank (%d punti): " % main.climb.points + load("res://ui/audio.gd").me.now)
 	await shot("15_duello")
 	await ok(d.my_badge != null and d.badge != null and d.my_badge.get_global_rect().position.x > d.badge.get_global_rect().end.x and int(d.info.ladder.mine) == main.climb.points, "nel duello ci sono tutti e due i profili")
 	d.step_label.text = "PASSO x2"
@@ -309,6 +311,7 @@ func _run() -> void:
 	await until(func(): return l.shade.find_children("*", "Label", true, false).any(func(x): return x.text == "Sali a Platino I!"), 4.0)
 	await create_timer(0.3).timeout
 	await shot("16_sale")
+	await ok(load("res://ui/audio.gd").me.now.begins_with("Ranked_UP") and load("res://ui/audio.gd").me.track == "ranked_lobby", "motivo della nuova divisione: " + load("res://ui/audio.gd").me.now)
 	await press("Continua")
 	l.climb.points = 1390
 	l.show_page("home")

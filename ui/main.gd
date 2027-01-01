@@ -618,7 +618,7 @@ func show_ladder(page := "home") -> void:
 	if not account.inside():
 		show_account(show_ladder, "Per giocare la Scalata serve un account: bastano un nome, un'email e una password.")
 		return
-	Audio.music("menu")
+	Audio.music(Audio.Playlist.or_else("ranked_lobby", "menu"))
 	var s := Ladder.new()
 	_swap(s)
 	in_lobby = true
@@ -682,7 +682,7 @@ func edit_ladder(name_: String) -> void:
 func _prepare_ladder() -> void:
 	if screen is LadderPrep:
 		return   # ci pensa lei
-	Audio.music("deck")
+	Audio.music(Audio.Playlist.or_else("ranked_ban", "deck"))
 	var s := LadderPrep.new()
 	_swap(s)
 	in_lobby = true

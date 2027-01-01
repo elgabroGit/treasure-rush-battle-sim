@@ -59,8 +59,8 @@ func _run() -> void:
 	for g in P.GROUPS:
 		for s in P.GROUPS[g][2]:
 			total += 1
-			ok(P.stream(s) != null and P.stream(s).get_length() > 5.0, "canzone " + s)
-	ok(total == 43, "43 canzoni")
+			ok(P.stream(s) != null and P.stream(s).get_length() > (3.0 if g == "ranked_up" else 5.0), "canzone " + s)
+	ok(total == 65, "65 canzoni")
 	ok(P.duel_group(0, 5, "story_boss", "story_boss") == "story_boss", "la Storia ha la sua musica")
 	var song := ""
 	var seen := {}
@@ -90,6 +90,8 @@ func _run() -> void:
 		mood = P.duel_group(marker, 5, mood)
 		moods.append(mood)
 	ok(moods == ["battle", "winning", "winning", "winning", "winning", "losing", "losing", "losing", "winning"], "la musica resta finché non scatta l'altra: %s" % [moods])
+	ok(P.duel_group(2, 3, "ranked_oro", "ranked_oro", "ranked_") == "ranked_winning" and P.duel_group(-2, 3, "ranked_oro", "ranked_oro", "ranked_") == "ranked_losing" and P.duel_group(0, 3, "ranked_oro", "ranked_oro", "ranked_") == "ranked_oro", "la Scalata ha le sue musiche")
+	ok(load("res://net/protocol.gd").DIVISIONS.all(func(x): return P.GROUPS.has("ranked_" + x.to_lower())), "ogni rank ha la sua musica")
 	for s in P.GROUPS.losing[2]:
 		P.set_on(s, false)
 	ok(P.duel_group(-2, 3, "winning") == "battle", "canzoni di un momento tutte spente: torna la battaglia")
@@ -110,7 +112,7 @@ func _run() -> void:
 	ok(Rect2(0, 0, 1920, 1080).encloses(o.get_child(0).get_global_rect()), "le Opzioni stanno nello schermo: %s" % o.get_child(0).get_global_rect())
 	await click(o.songs_btn)
 	var page = o.songs
-	ok(page != null and page.listen.size() == 27, "si apre la pagina delle canzoni")
+	ok(page != null and page.listen.size() == 49, "si apre la pagina delle canzoni")
 	ok(Rect2(0, 0, 1920, 1080).encloses(page.get_child(0).get_global_rect()), "la pagina sta nello schermo: %s" % page.get_child(0).get_global_rect())
 	page.close()   # chi e' entrato nella Storia Segreta trova anche le sue
 	await wait(0.1)
@@ -120,13 +122,13 @@ func _run() -> void:
 	tale.save()
 	await click(o.songs_btn)
 	page = o.songs
-	ok(page.listen.size() == 43 and page.listen.has("Dark_Final_1"), "canzoni della Storia Segreta: %d" % page.listen.size())
+	ok(page.listen.size() == 65 and page.listen.has("Dark_Final_1"), "canzoni della Storia Segreta: %d" % page.listen.size())
 	page.close()
 	Story.erase()
 	await wait(0.1)
 	await click(o.songs_btn)
 	page = o.songs
-	ok(page.listen.size() == 27, "senza esserci entrati non si vedono")
+	ok(page.listen.size() == 49, "senza esserci entrati non si vedono")
 	ok(range(21, 31).map(main._story_song) == ["dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_boss", "dark_battle", "dark_final"] and main._story_song(20) == "story_final", "ogni ombra ha la sua musica")
 	var before: String = a.now
 	await click(page.listen.Battle_2)
@@ -183,6 +185,13 @@ func _run() -> void:
 	a.set_muted("Musica", false)
 	main.show_menu()
 	ok(a.now.begins_with("MainMenu"), "tornando al menu: " + a.now)
+	Audio.music("ranked_lobby")
+	ok(Audio.jingle("ranked_up") and a.now.begins_with("Ranked_UP") and a.track == "ranked_lobby", "promozione: " + a.now)
+	await wait(4.0)
+	ok(a.now.begins_with("Ranked_Lobby") and a.decks[a.live].playing, "finito il motivo riprende la musica: " + a.now)
+	a.set_muted("Musica", true)
+	ok(not Audio.jingle("ranked_up"), "a musica spenta il motivo non parte")
+	a.set_muted("Musica", false)
 	DirAccess.remove_absolute(Settings.file)
 	print("canzoni: ", "tutto OK" if bad == 0 else "%d ERRORI" % bad)
 	quit(1 if bad > 0 else 0)

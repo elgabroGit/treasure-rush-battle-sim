@@ -607,7 +607,9 @@ func _show_result() -> void:
 	rank_.hide()
 	_pop(Style.fancy(("Sali a %s!" if up > 0 else "Scendi a %s") % P.rank_name(climb.points), 64, metal), Vector2(960, 715))
 	if up > 0:
-		Audio.play("marker_good")
+		# Il motivo della promozione solo cambiando metallo (Argento, Oro...), non a ogni gradino
+		if P.rank_index(climb.points) / 3 == P.rank_index(was) / 3 or not Audio.jingle("ranked_up"):
+			Audio.play("marker_good")
 		fx.shockwave(mid, 0.05)
 		for i in 5:
 			fx.burst(Vector2(560 + i * 200, 330), [metal, Style.GOLD, Style.CYAN][i % 3], 90, 800.0)

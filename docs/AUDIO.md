@@ -19,9 +19,10 @@ Per aggiungerne una: metti l'mp3 nella cartella e aggiungi la sua riga nell'elen
 | `menu` / `deck` | `MainMenu_1-2` / `DeckBuild_1-2` | menu / editor dei mazzi, alternate |
 | `story_...` | `Story_...` | Storia: presentazione, scala, bustine, sfide, boss, finale |
 | `dark_...` | `Dark_...`, due versioni ciascuna | Storia Segreta: `intro`, `map`, `packs`, `battle` (sfide), `boss` (ombre), `final` (Zjerdonich), `ending` |
+| `ranked_...` | `Ranked_...`, due versioni ciascuna (Maestro ha due temi, A e B) | Scalata: `lobby` (pagine e ricerca), `ban`, `bronzo`-`maestro` (duello, secondo il proprio rank), `winning`, `losing`, `up` (3 secondi, solo cambiando divisione) |
 | `victory` / `gameover` | `Victory_1-2` / `GameOver_1-2` | fine partita, una volta sola |
 
-I file `Dark_` sono già stati alzati a -17 LUFS e hanno correzione 0: gli originali erano troppo bassi, e nel browser il volume si può solo abbassare.
+I file `Dark_` e `Ranked_` sono già stati alzati a -17 LUFS e hanno correzione 0: gli originali erano troppo bassi, e nel browser il volume si può solo abbassare.
 La correzione porta tutte a circa -17 LUFS: si misura con `ffmpeg -i file.mp3 -af ebur128 -f null -`.
 Se la musica e' spenta, a fine partita suonano gli effetti `victory` e `defeat`.
 

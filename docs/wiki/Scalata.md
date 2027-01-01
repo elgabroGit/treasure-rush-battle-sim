@@ -33,6 +33,7 @@ Nella Bacheca del profilo ci sono gli stemmi raggiunti (`_ranks()` in `ui/accoun
 ### Lo spettacolo
 
 - **Lo sfondo ha il colore del proprio rank**, in tutte le pagine e in duello: `sky()` di `ui/awards.gd` passa due colori a `nebula.gdshader`. A Maestro scorre tutto l'arcobaleno. Il segnalino lo schiarisce e lo scurisce ancora, ma meno che negli altri modi.
+- **Musica:** momenti `ranked_...` di `ui/playlist.gd`. In duello conta il proprio rank, come per lo sfondo. Il motivo `ranked_up` suona in `_show_result()` solo quando cambia la divisione (per esempio da Argento III a Oro I), non a ogni gradino.
 - **Scritte:** `Style.fancy` (`shaders/letters.gdshader`), metallo del colore scelto con un riflesso. Le Segrete cambiano colore.
 - **Bustina:** fluttua nel negozio (`drift` di `ui/card_view.gd`), poi trema e si carica. Il colore della luce anticipa la carta migliore.
 - **Officina:** la carta brucia e i pezzi volano nel contatore (`Fx.shards`); creando, fanno la strada al contrario.

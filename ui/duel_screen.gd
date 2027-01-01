@@ -155,6 +155,8 @@ var mood := "battle"             # momento musicale del duello (vedi ui/playlist
 
 func _ready() -> void:
 	_static_ui()
+	if info.has("ladder"):   # la musica del proprio rank, come lo sfondo
+		theme_song = "ranked_" + P.DIVISIONS[P.rank_index(_my_points()) / 3].to_lower()
 	theme_song = Playlist.or_else(theme_song, "battle")
 	mood = theme_song
 	Audio.music(theme_song)
@@ -275,8 +277,16 @@ func _peeked() -> void:
 
 
 func _pick_mood(now: String) -> void:
-	var pick := Playlist.story_group if story else Playlist.duel_group
-	mood = pick.call(duel.marker, int(duel.rules.goal), now, theme_song)
+	var goal := int(duel.rules.goal)
+	if story:
+		mood = Playlist.story_group(duel.marker, goal, now, theme_song)
+	else:
+		mood = Playlist.duel_group(duel.marker, goal, now, theme_song, "ranked_" if info.has("ladder") else "")
+
+
+## Scalata: i propri punti (il server vecchio non li mandava).
+func _my_points() -> int:
+	return int(info.ladder.get("mine", info.ladder.points))
 
 
 func _start_online() -> void:
@@ -383,7 +393,7 @@ func _static_ui() -> void:
 	sky = Style.bleed(Style.shader_rect("nebula", Style.full()))
 	sky.material.set_shader_parameter("dark", 1.0 if dark else 0.0)
 	if info.has("ladder"):   # il colore del proprio rank
-		Awards.sky(sky.material, int(info.ladder.get("mine", info.ladder.points)))
+		Awards.sky(sky.material, _my_points())
 	add_child(sky)
 	motes = Fx.motes(GOLD)
 	sky.add_child(motes)

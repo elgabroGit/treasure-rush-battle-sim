@@ -42,6 +42,19 @@ const GROUPS := {
 		"Dark_Boss2_1": ["Valzer funebre 1", 2, 0.0], "Dark_Boss2_2": ["Valzer funebre 2", 2, 0.0]}],
 	"dark_final": ["Storia Segreta: ultima ombra", "Per tutto il duello", {"Dark_Final_1": ["Zjerdonich 1", 1, 0.0], "Dark_Final_2": ["Zjerdonich 2", 1, 0.0]}],
 	"dark_ending": ["Storia Segreta: finale", "Quando si riaccendono le candele", {"Dark_Ending_1": ["Le candele 1", 1, 0.0], "Dark_Ending_2": ["Le candele 2", 1, 0.0]}],
+	# Scalata. Anche questi file sono gia' a -17 LUFS. I nomi dei rank sono quelli di DIVISIONS in net/protocol.gd.
+	"ranked_lobby": ["Scalata: menu", "Nelle pagine della Scalata e mentre si cerca un avversario", {"Ranked_Lobby_1": ["Scalata 1", 1, 0.0], "Ranked_Lobby_2": ["Scalata 2", 1, 0.0]}],
+	"ranked_ban": ["Scalata: Card Ban Phase", "Mentre si banna e si ritocca il mazzo", {"Ranked_Ban_1": ["Ban 1", 1, 0.0], "Ranked_Ban_2": ["Ban 2", 1, 0.0]}],
+	"ranked_bronzo": ["Scalata: Bronzo", "Durante il duello, secondo il tuo rank", {"Ranked_Bronzo_1": ["Bronzo 1", 1, 0.0], "Ranked_Bronzo_2": ["Bronzo 2", 1, 0.0]}],
+	"ranked_argento": ["Scalata: Argento", "Durante il duello, secondo il tuo rank", {"Ranked_Argento_1": ["Argento 1", 1, 0.0], "Ranked_Argento_2": ["Argento 2", 1, 0.0]}],
+	"ranked_oro": ["Scalata: Oro", "Durante il duello, secondo il tuo rank", {"Ranked_Oro_1": ["Oro 1", 1, 0.0], "Ranked_Oro_2": ["Oro 2", 1, 0.0]}],
+	"ranked_platino": ["Scalata: Platino", "Durante il duello, secondo il tuo rank", {"Ranked_Platino_1": ["Platino 1", 1, 0.0], "Ranked_Platino_2": ["Platino 2", 1, 0.0]}],
+	"ranked_maestro": ["Scalata: Maestro", "Durante il duello, secondo il tuo rank", {
+		"Ranked_MaestroA_1": ["Maestro A 1", 1, 0.0], "Ranked_MaestroA_2": ["Maestro A 2", 1, 0.0],
+		"Ranked_MaestroB_1": ["Maestro B 1", 2, 0.0], "Ranked_MaestroB_2": ["Maestro B 2", 2, 0.0]}],
+	"ranked_winning": ["Scalata: stai per vincere", "Quando ti avvicini alla vittoria, finché non rischi di perdere", {"Ranked_Winning_1": ["Quasi vittoria 1", 1, 0.0], "Ranked_Winning_2": ["Quasi vittoria 2", 1, 0.0]}],
+	"ranked_losing": ["Scalata: stai per perdere", "Quando l'avversario si avvicina alla vittoria, finché non lo superi tu", {"Ranked_Losing_1": ["Pericolo 1", 1, 0.0], "Ranked_Losing_2": ["Pericolo 2", 1, 0.0]}],
+	"ranked_up": ["Scalata: nuova divisione", "Una volta sola, quando arrivi ad Argento, Oro, Platino o Maestro", {"Ranked_UP_1": ["Promozione 1", 1, 0.0], "Ranked_UP_2": ["Promozione 2", 1, 0.0]}],
 }
 
 
@@ -85,6 +98,7 @@ static func next(group: String, last: String) -> String:
 ## Che musica ci vuole nel duello. marker va da -goal (perdi) a goal (vinci): i passi che mancano si
 ## confrontano con tutto il tracciato. Sotto TENSION, o a un solo passo dalla fine, la musica cambia.
 ## base e' la musica normale di questo duello (la Storia ha le sue).
+## kind: "ranked_" per le musiche di tensione della Scalata.
 ## now e' il momento che si sta sentendo: resta quello finche' non scatta l'altro, anche se il segnalino torna indietro.
 const TENSION := 0.35
 
@@ -94,9 +108,9 @@ static func tense(marker: int, goal: int) -> bool:
 	return marker != 0 and (left == 1 or left < 2 * goal * TENSION)
 
 
-static func duel_group(marker: int, goal: int, now := "battle", base := "battle") -> String:
+static func duel_group(marker: int, goal: int, now := "battle", base := "battle", kind := "") -> String:
 	if tense(marker, goal):
-		now = "winning" if marker > 0 else "losing"
+		now = kind + ("winning" if marker > 0 else "losing")
 	# Con le sue canzoni tutte spente resterebbe silenzio fino a fine partita: meglio la battaglia.
 	return base if active(now).is_empty() else now
 

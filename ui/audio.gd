@@ -137,6 +137,17 @@ static func finale(group: String, fallback: String) -> void:
 		me._next(0.05)
 
 
+## Un motivo breve sopra la musica di adesso: suona una volta, poi la musica riprende.
+## Restituisce false se non si puo' sentire.
+static func jingle(group: String) -> bool:
+	if me == null or me.silent() or me.previewing != "" or Playlist.active(group).is_empty():
+		return false
+	var song := Playlist.next(group, me.last.get(group, ""))
+	me.last[group] = song
+	me._start(song, 0.05)
+	return true
+
+
 func silent() -> bool:
 	return muted.Musica or volume.Musica <= 0.001
 
