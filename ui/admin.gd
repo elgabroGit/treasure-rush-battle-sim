@@ -18,13 +18,15 @@ const Picker := preload("res://ui/card_picker.gd")
 const AdminLadder := preload("res://ui/admin_ladder.gd")
 const AdminPeople := preload("res://ui/admin_people.gd")
 const Awards := preload("res://ui/awards.gd")
+const Moods := preload("res://core/moods.gd")
 const PRIZE_NAMES := {"name": "Nome", "text": "Spiegazione, quando è stato vinto", "how": "Come si ottiene, quando manca"}
-const TABS := ["Sfide", "Bustine", "Carte", "Scalata", "Giocatori", "Premi"]
+const TABS := ["Sfide", "Bustine", "Carte", "Scalata", "Giocatori", "Premi", "Musica"]
 const TEXT_NAMES := {"name": "Nome della sfida", "place": "Luogo", "before": "Prima della partita", "after": "Dopo la vittoria"}
 const TALE_NAMES := {"intro": "Inizio della Storia", "ending": "Finale della Storia", "dark_intro": "Segreta: inizio", "dark_ending": "Segreta: finale", "dark_gift": "Segreta: il dono"}
 const LADDER := 3                      # questa linguetta ha regole sue, solo sul server
 const PEOPLE := 4                      # questa si guarda e basta
 const PRIZES := 5
+const MUSIC := 6
 const PACKS := 2000                    # bustine aperte per la prova
 const ROUNDS := 60000                  # rende lento tirare a indovinare dall'impronta
 
@@ -148,7 +150,7 @@ func _enter() -> void:
 
 func _edit(part: String, key: String, name: String, value: Variant, usual: Variant) -> void:
 	var d: Dictionary = state.draft
-	for k in ["stages", "phases", "cards", "tales", "prizes"]:
+	for k in ["stages", "phases", "cards", "tales", "prizes", "music"]:
 		if not d.has(k):
 			d[k] = {}
 	if not d[part].has(key):
@@ -186,9 +188,9 @@ func _publish() -> void:
 		_tell("Qui non c'è un server a cui pubblicare.")
 		return
 	if state.token == "":
-		_ask_password("Pubblica per tutti", "Per cambiare la Storia di tutti i giocatori serve la password scelta sulla VPS.", func(): pass, func(_t): _publish(), false)
+		_ask_password("Pubblica per tutti", "Per cambiare il gioco di tutti serve la password scelta sulla VPS.", func(): pass, func(_t): _publish(), false)
 		return
-	if not await Inspector.confirm(self, "Pubblico questi valori per tutti i giocatori?\nValgono dalla prossima bustina e dalla prossima sfida.", "Pubblica", "Annulla"):
+	if not await Inspector.confirm(self, "Pubblico questi valori per tutti i giocatori?\nOgnuno li riceve tornando al menu: valgono dalla prossima bustina, sfida o partita.", "Pubblica", "Annulla"):
 		return
 	_answer(await main.account.ask("admin_save", {"admin": state.token, "tuning": state.draft}), "Pubblicato: da adesso vale per tutti.")
 
@@ -227,7 +229,7 @@ func _answer(r: Dictionary, good: String) -> void:
 func _here() -> void:
 	Tuning.keep_here(state.draft)
 	_open(state.tab)
-	_tell("Fatto: la Storia su questo dispositivo usa questi valori.")
+	_tell("Fatto: il gioco su questo dispositivo usa questi valori.")
 
 
 func _forget() -> void:
@@ -260,8 +262,8 @@ func _panel() -> void:
 	for i in TABS.size():
 		var b := Button.new()
 		b.text = TABS[i]
-		b.position = Vector2(600 + i * 171, 22)
-		b.size = Vector2(163, Style.px(60, 78))
+		b.position = Vector2(560 + i * 153, 22)
+		b.size = Vector2(146, Style.px(60, 78))
 		b.add_theme_font_size_override("font_size", int(Style.px(24, 29)))
 		b.pressed.connect(func():
 			Audio.play("ui_click")
@@ -304,7 +306,7 @@ func _open(tab: int) -> void:
 	words = {}
 	for b in edit_btns:
 		b.disabled = tab == PEOPLE or (tab == LADDER and b in story_btns)
-	[_stages, _phases, _cards, _ladder, _people, _prizes][tab].call()
+	[_stages, _phases, _cards, _ladder, _people, _prizes, _music][tab].call()
 
 
 # ---------------------------------------------------------------- Premi
@@ -355,6 +357,77 @@ func _prizes() -> void:
 		for k in PRIZE_NAMES.keys() + (["goal"] if usual.has("goal") else []):
 			_edit("prizes", key, k, usual[k], usual[k])
 		_open(PRIZES))
+
+
+# ---------------------------------------------------------------- Musica
+
+## Quando cambia la musica dei duelli e dove le Nere la rallentano. Le canzoni da accendere restano nelle Opzioni di ognuno.
+func _music() -> void:
+	var col := _box(body, Rect2(60, 120, 1800, Style.px(800, 780)), true)
+	col.add_theme_constant_override("separation", int(Style.px(16, 18)))
+	col.add_child(Style.label("La musica dei duelli", int(Style.px(36, 42)), Style.GOLD))
+	col.add_child(_wrapped("All'ultimo passo: a un passo dalla fine, finché il segnalino non torna al centro. Presto: quando il segnalino ha fatto circa un terzo della strada, finché non tocca all'altra. Mai: resta la musica del duello."))
+	var table := GridContainer.new()
+	table.columns = 4
+	table.add_theme_constant_override("h_separation", 26)
+	table.add_theme_constant_override("v_separation", int(Style.px(14, 16)))
+	col.add_child(table)
+	for text in ["", "Stai per vincere", "Stai per perdere", "Nera in campo: rallenta"]:
+		table.add_child(Style.label(text, int(Style.px(22, 27)), Style.GOLD))
+	for mode in Moods.MODES:
+		var usual: Dictionary = Moods.MODES[mode]
+		var now: Dictionary = usual.merged(Story.tuning.get("music", {}).get(mode, {}), true)
+		var l := _wrapped(usual.name)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		table.add_child(l)
+		for what in ["winning", "losing"]:
+			var o := OptionButton.new()
+			o.custom_minimum_size = Vector2(Style.px(310, 370), Style.px(52, 78))
+			for v in Moods.WHEN:
+				o.add_item(Moods.WHEN[v])
+			o.select(Moods.WHEN.keys().find(now[what]))
+			var paint := func(): o.modulate = Color.WHITE if Moods.WHEN.keys()[o.selected] == usual[what] else Style.GOLD
+			paint.call()
+			o.item_selected.connect(func(i):
+				Audio.play("ui_click")
+				_edit("music", mode, what, Moods.WHEN.keys()[i], usual[what])
+				paint.call())
+			table.add_child(o)
+			words[mode + "_" + what] = o
+		var c := CheckBox.new()
+		c.custom_minimum_size.y = Style.px(52, 78)
+		c.button_pressed = now.slow
+		var name_it := func():
+			c.text = "Sì" if c.button_pressed else "No"
+			c.modulate = Color.WHITE if c.button_pressed == usual.slow else Style.GOLD
+		name_it.call()
+		c.toggled.connect(func(on):
+			Audio.play("ui_click")
+			_edit("music", mode, "slow", on, usual.slow)
+			name_it.call())
+		table.add_child(c)
+		words[mode + "_slow"] = c
+	var boss := CheckButton.new()
+	boss.text = "Master Rule: vale per tutti, anche per chi ha scelto altro nelle Opzioni"
+	boss.custom_minimum_size.y = Style.px(56, 80)
+	boss.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	boss.button_pressed = Story.tuning.get("music", {}).get("all", {}).get("master", false)
+	var shine := func(): boss.modulate = Style.GOLD if boss.button_pressed else Color.WHITE
+	shine.call()
+	boss.toggled.connect(func(on):
+		Audio.play("ui_click")
+		_edit("music", "all", "master", on, false)
+		shine.call())
+	col.add_child(boss)
+	words.master = boss
+	col.add_child(_wrapped("Spenta: questi sono i valori di partenza, e ognuno può cambiare dalle Opzioni quando parte la musica. Accesa: nelle Opzioni quelle scelte sono bloccate. Il rallentamento con le Nere si decide sempre solo qui. In oro ciò che è diverso dall'originale."))
+	_button(col, "Torna alla musica originale", func():
+		_edit("music", "all", "master", false, false)
+		for mode in Moods.MODES:
+			for what in ["winning", "losing", "slow"]:
+				_edit("music", mode, what, Moods.MODES[mode][what], Moods.MODES[mode][what])
+		_open(MUSIC)).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 
 # ---------------------------------------------------------------- Giocatori

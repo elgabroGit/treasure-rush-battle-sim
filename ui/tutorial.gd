@@ -133,6 +133,8 @@ func choose_play(d, p: int) -> Variant:
 	var card: String = MY_PLAY[d.turn][0]
 	var slot: int = MY_PLAY[d.turn][1]
 	if d.sides[0].slots[slot] != null:   # la mossa della lezione e' fatta
+		if d.turn == 1:
+			await _tell(_confirm_text(), _options_btn)
 		_finish_turn("Per questo turno basta così: premi [b]Fine posizionamento[/b]." if d.turn != 3 else
 				"Tieni da parte i 6 Token che ti restano: ti servono nel prossimo turno. Premi [b]Fine posizionamento[/b].")
 		if d.turn == 2:
@@ -201,6 +203,14 @@ func _before_play(turn: int) -> void:
 			await _tell("Hai [b]6 Token[/b]. Se arrivi a [b]zero esatto[/b], nel prossimo turno li recuperi tutti.", _tokens)
 		5:
 			await _tell("L'Eroe avversario è ancora al centro. Contro di lui serve qualcosa di speciale. Molte carte hanno un [b]effetto[/b], scritto in basso.", func(): return _slot(1, 1))
+
+
+## "Clicca e conferma" piace a qualcuno e ad altri no: si dice subito che si puo' cambiare.
+func _confirm_text() -> String:
+	var where := "nelle [b]Opzioni[/b]%s, anche a partita in corso" % (", dentro Menu" if Style.touch() else "")
+	if s.Settings.confirm:
+		return "Hai visto il tasto [b]Conferma[/b]? Serve a ripensarci: finché non lo premi puoi annullare la mossa. Se preferisci giocare con un clic solo, spegni [b]\"Clicca e conferma\"[/b] %s." % where
+	return "La carta è andata giù subito. Se vuoi poterci ripensare prima di ogni mossa, accendi [b]\"Clicca e conferma\"[/b] %s." % where
 
 
 func _play_text(turn: int) -> String:
@@ -466,6 +476,15 @@ func _track() -> Rect2:
 func _tokens() -> Rect2:
 	var big: float = s.token_bars[0].scale.x
 	return _around(s.token_bars[0].position + Vector2(116, 14) * big, Vector2(250, 38) * big)
+
+
+func _options_btn() -> Rect2:
+	if Style.touch():
+		return s.menu_btn.get_global_rect()
+	for b in s.find_children("*", "Button", true, false):
+		if b.text == "Opzioni" and b.is_visible_in_tree():
+			return b.get_global_rect()
+	return _hand()
 
 
 func _mine(id: String):

@@ -85,7 +85,7 @@ func _tuning() -> void:
 	var whole := JSON.stringify(Story.stages())
 	for t in [null, 3, [], {"stages": 1}, {"stages": {"0": {"goal": "x", "deck": ["99_X"], "name": "  ", "before": 3, "face": "00_VOID", "place": null}, "77": {"goal": 1}}, "phases": {"0": {"Rara": null}, "x": {}}, "cards": {"all": {"99_RED": 100, "01_VOID": 5, "nulla": 1, "23_BLUE": "x"}}, "tales": {"intro": {"lines": ["una sola"]}, "ending": 4, "altro": {}}}]:
 		Story.use(t)
-		ok(Story.tuning == {"stages": {}, "phases": {}, "cards": {}, "tales": {}, "prizes": {}} and JSON.stringify(Story.stages()) == whole, "valori rovinati ignorati: %s" % [t])
+		ok(Story.tuning == {"stages": {}, "phases": {}, "cards": {}, "tales": {}, "prizes": {}, "music": {}} and JSON.stringify(Story.stages()) == whole, "valori rovinati ignorati: %s" % [t])
 	var deck := []
 	for i in 25:
 		deck.append("01_BLUE")

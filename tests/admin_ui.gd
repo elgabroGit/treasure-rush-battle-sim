@@ -247,6 +247,23 @@ func _run() -> void:
 	inside("premi")
 	await press("Torna al premio originale")
 	ok(Story.tuning.prizes.is_empty(), "premio originale")
+
+	# musica
+	await press("Musica")
+	a.words.scalata_losing.select(2)
+	a.words.scalata_losing.item_selected.emit(2)
+	a.words.scalata_slow.button_pressed = true
+	a.words.storia_slow.button_pressed = false
+	ok(Story.tuning.music == {"scalata": {"losing": "presto", "slow": true}, "storia": {"slow": false}}, "musica cambiata: %s" % [Story.tuning.music])
+	var List = load("res://ui/playlist.gd")
+	ok(List.when("scalata", "losing") == "presto" and List.usual("scalata", "slow") and not List.usual("storia", "slow") and List.usual("libero", "slow"), "e il gioco la segue")
+	ok(Story.clean({"music": {"scalata": {"losing": "boh", "slow": 1, "x": 2}, "altro": {"slow": true}, "storia": 3}}).music.is_empty(), "valori strani ignorati")
+	a.words.master.button_pressed = true
+	ok(Story.tuning.music.all == {"master": true} and List.master(), "Master Rule accesa")
+	await shot("musica")
+	inside("musica")
+	await press("Torna alla musica originale")
+	ok(Story.tuning.music.is_empty() and a.words.scalata_slow.text == "No", "musica originale")
 	await press("Carte")
 
 	# solo qui

@@ -38,6 +38,12 @@ Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, tempo
 
 Nome, spiegazione e, per i premi della Scalata, quanto serve per averli. Nei testi `{n}` diventa quel numero. Sono valori come quelli della Storia (`prizes` in `net/tuning.gd`), ma il numero lo controlla il server: vale solo dopo "Pubblica per tutti". Chi ha già il premio non lo perde.
 
+## La linguetta "Musica"
+
+Per Duello Libero (con le stanze online), Scalata e Storia: quando partono le musiche "stai per vincere" e "stai per perdere", e se una Nera in campo rallenta la musica. I valori originali sono in [core/moods.gd](../../core/moods.gd); quelli pubblicati sono la voce `music` di `net/tuning.gd` e arrivano a ognuno quando torna al menu.
+
+**Master Rule:** spenta, sono valori di partenza e il giocatore può cambiare dalle Opzioni quando parte la musica. Accesa, valgono per tutti e nelle Opzioni quelle scelte sono bloccate; le scelte di ognuno restano salvate e tornano quando la si spegne. Il rallentamento si decide sempre solo qui.
+
 ## La linguetta "Giocatori"
 
 Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Serve la password della VPS.

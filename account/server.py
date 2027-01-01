@@ -316,7 +316,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
 
     def api_admin_save(self, c, d, ip):
         self.admin(d); t = d.get('tuning')
-        if not isinstance(t, dict) or not set(t) <= {'stages', 'phases', 'cards', 'tales', 'prizes'} or not all(isinstance(v, dict) and all(isinstance(x, dict) for x in v.values()) for v in t.values()):
+        if not isinstance(t, dict) or not set(t) <= {'stages', 'phases', 'cards', 'tales', 'prizes', 'music'} or not all(isinstance(v, dict) and all(isinstance(x, dict) for x in v.values()) for v in t.values()):
             raise Bad('Valori non validi.')
         raw = json.dumps(t, ensure_ascii=False)
         if len(raw) > MAX_TUNING: raise Bad('Valori non validi.')

@@ -80,7 +80,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `credits.gd` | Pagina "Crediti", dal menu e dalle Opzioni | [Schermate](Schermate.md) |
 | `settings.gd` | Volumi, effetti grafici e "Clicca e conferma" | [Shader](Shader.md) |
 | `audio.gd` | Suoni e dissolvenze | [Audio](Audio.md) |
-| `playlist.gd` | Quali canzoni e quando | [Audio](Audio.md) |
+| `playlist.gd` | Quali canzoni e quando (valori di base in `core/moods.gd`) | [Audio](Audio.md) |
 | `songs.gd` | Pagina per ascoltarle e spegnerle | [Audio](Audio.md) |
 | `web_deck.gd` | Musica nel browser | [Browser](Browser.md) |
 | `updater.gd` | Nuove versioni | [Aggiornamenti](Aggiornamenti.md) |

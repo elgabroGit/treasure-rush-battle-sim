@@ -60,7 +60,9 @@ Con "Presto" conta il tracciato intero, lungo due volte `goal`, da una vittoria 
 
 ### Le carte Nere
 
-Fuori dalla Scalata, con una Nera in campo lo sfondo si scurisce e la musica rallenta (`Audio.tempo`, `SLOW` in `duel_screen.gd`): scende anche il tono, come un disco che rallenta. Torna normale quando la Nera se ne va, quando uno dei due sta per vincere e a fine duello. Le anteprime non rallentano. Nel browser lo fa `playbackRate`, con `preservesPitch` spento.
+I valori di partenza li può cambiare l'amministratore (`usual`, linguetta "Musica" del [pannello](Amministratore.md)), che con la Master Rule (`master`) li impone a tutti.
+
+Dove è permesso (`slow` in `core/moods.gd`, di base fuori dalla Scalata), con una Nera in campo lo sfondo si scurisce e la musica rallenta (`Audio.tempo`, `SLOW` in `duel_screen.gd`): scende anche il tono, come un disco che rallenta. Torna normale quando la Nera se ne va, quando uno dei due sta per vincere e a fine duello. Le anteprime non rallentano. Nel browser lo fa `playbackRate`, con `preservesPitch` spento.
 
 ### Dissolvenze
 

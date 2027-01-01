@@ -309,7 +309,7 @@ func retune() -> void:
 
 
 func _exit_tree() -> void:
-	if evil == 1.0:
+	if slowed:
 		Audio.tempo(1.0, 0.3)
 
 
@@ -1663,6 +1663,7 @@ func _set_mood(x: float) -> void:
 ## Con una Nera scoperta in campo lo sfondo si fa nero e malvagio; nella Scalata appena un po', per lasciare il colore
 ## del rank. Quando uno dei due sta per vincere no: li' parla il segnalino.
 const SLOW := 0.84   # circa tre semitoni sotto
+var slowed := false   # una Nera sta rallentando la musica
 
 func _shadow() -> void:
 	var to := 0.0
@@ -1671,8 +1672,11 @@ func _shadow() -> void:
 	if to == evil:
 		return
 	evil = to
-	if not info.has("ladder") and duel.winner == -2:   # fuori dalla Scalata rallenta anche la musica
-		Audio.tempo(SLOW if to > 0.0 else 1.0)
+	# In certe modalita' rallenta anche la musica: di base non nella Scalata (core/moods.gd)
+	var slow := to > 0.0 and bool(Playlist.usual("storia" if story else ("scalata" if info.has("ladder") else "libero"), "slow"))
+	if slow != slowed and duel.winner == -2:
+		slowed = slow
+		Audio.tempo(SLOW if slow else 1.0)
 	if evil_tween != null:
 		evil_tween.kill()
 	evil_tween = create_tween()

@@ -104,6 +104,17 @@ func _run() -> void:
 	ok(P.story_group(-2, 5, "story_boss", "story_boss") == "losing" and P.story_group(4, 5, "story_boss", "story_boss") == "story_boss", "la Storia si regola da sola")
 	P.set_when("scalata", "winning", "ultimo")
 	P.set_when("storia", "losing", "ultimo")
+	Story.use({"music": {"scalata": {"winning": "presto"}, "storia": {"losing": "mai"}}})
+	ok(P.when("scalata", "winning") == "presto" and P.when("storia", "losing") == "mai", "chi non ha scelto segue l'amministratore")
+	P.set_when("scalata", "winning", "mai")
+	ok(P.when("scalata", "winning") == "mai", "chi ha scelto tiene la sua")
+	Story.use({"music": {"scalata": {"winning": "presto"}, "all": {"master": true}}})
+	ok(P.when("scalata", "winning") == "presto" and P.when("libero", "losing") == "presto", "Master Rule: vale per tutti")
+	Story.use({"music": {"scalata": {"winning": "presto"}}})
+	ok(P.when("scalata", "winning") == "mai", "tolta la Master Rule torna la scelta del giocatore")
+	P.set_when("scalata", "winning", "presto")
+	Story.use({})
+	ok(P.when("scalata", "winning") == "ultimo", "tornando al valore di tutti si segue di nuovo quello")
 	for s in P.GROUPS.losing[2]:
 		P.set_on(s, false)
 	ok(P.duel_group(-2, 3, "winning") == "battle", "canzoni di un momento tutte spente: torna la battaglia")
@@ -147,6 +158,19 @@ func _run() -> void:
 	ok(P.when("scalata", "losing") == "presto", "la scelta si salva")
 	page.picks.scalata_losing.item_selected.emit(1)
 	await shot("tensione")
+	Story.use({"music": {"all": {"master": true}}})
+	page.close()
+	await wait(0.1)
+	await click(o.songs_btn)
+	page = o.songs
+	ok(page.picks.values().all(func(x): return x.disabled), "con la Master Rule le scelte sono bloccate")
+	await shot("tensione_master")
+	Story.use({})
+	page.close()
+	await wait(0.1)
+	await click(o.songs_btn)
+	page = o.songs
+	ok(not page.picks.values().any(func(x): return x.disabled), "e poi tornano libere")
 	Audio.tempo(0.84, 0.05)
 	await wait(0.2)
 	ok(absf(a.decks[a.live].pitch_scale - 0.84) < 0.01, "musica rallentata")
@@ -203,6 +227,21 @@ func _run() -> void:
 	root.get_tree().call_group("duello", "retune")
 	ok(a.now.begins_with("Battle"), "cambiando la regola si sente subito: " + a.now)
 	P.set_when("libero", "winning", "presto")
+	# Una Nera in campo: la musica rallenta solo dove e' permesso
+	d.duel.marker = 0
+	var dark = load("res://core/card.gd").new("05_BLACK", load("res://core/card_db.gd").cards()["05_BLACK"], 0)
+	for allowed in [false, true]:
+		Story.use({"music": {"libero": {"slow": allowed}}})
+		dark.face_up = true
+		d.duel.sides[0].slots[0] = dark
+		d._shadow()
+		await wait(1.9)
+		ok(d.evil == 1.0 and absf(a.decks[a.live].pitch_scale - (0.84 if allowed else 1.0)) < 0.01, "Nera in campo, rallentamento %s: %.2f" % ["acceso" if allowed else "spento", a.decks[a.live].pitch_scale])
+		d.duel.sides[0].slots[0] = null
+		d._shadow()
+		await wait(1.9)
+		ok(a.decks[a.live].pitch_scale > 0.99, "senza Nera torna normale")
+	Story.use({})
 	Audio.tempo(0.84, 0.05)
 	await wait(0.2)
 	Audio.finale("victory", "victory")

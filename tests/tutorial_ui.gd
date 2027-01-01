@@ -120,7 +120,8 @@ func _initialize() -> void:
 				await create_timer(0.1).timeout
 	ok(s.duel.turn == g.FREE_FROM, "arrivato al turno %d" % s.duel.turn)
 	ok(marks.get(2) == 2 and marks.get(3) == 3 and marks.get(4) == 3 and marks.get(5) == 3, "sfera turno per turno: %s" % marks)
-	ok(seen.size() >= 28, "fumetti letti: %d" % seen.size())
+	ok(seen.size() >= 29, "fumetti letti: %d" % seen.size())
+	ok(seen.filter(func(t): return "Clicca e conferma" in t and ("spegni" if UI.confirm else "accendi") in t).size() == 1, "si dice che \"Clicca e conferma\" si cambia nelle Opzioni")
 	ok(s.duel.sides[0].slots[0] == null and s.duel.sides[1].slots[0] != null and s.duel.sides[1].slots[0].id == "13_GREEN", "campo pronto per il finale")
 	# Da qui si gioca davvero: una mossa qualsiasi finche' non finisce
 	var picks := RandomNumberGenerator.new()

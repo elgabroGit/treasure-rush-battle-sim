@@ -75,6 +75,8 @@ func _tension(all: Control) -> void:
 	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	all.add_child(h)
+	if Playlist.master():
+		all.add_child(Style.label("Adesso queste scelte sono uguali per tutti: le decide chi gestisce il gioco.", int(Style.px(19, 25)), Color("ff9f6b")))
 	var table := GridContainer.new()
 	table.columns = 3
 	table.add_theme_constant_override("h_separation", 30)
@@ -84,7 +86,7 @@ func _tension(all: Control) -> void:
 		table.add_child(Style.label(text, int(Style.px(20, 27)), Style.GOLD))
 	for mode in Playlist.MODES:
 		var l := Label.new()
-		l.text = Playlist.MODES[mode][0]
+		l.text = Playlist.MODES[mode].name
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		table.add_child(l)
 		for what in ["winning", "losing"]:
@@ -93,6 +95,7 @@ func _tension(all: Control) -> void:
 			for v in Playlist.WHEN:
 				o.add_item(Playlist.WHEN[v])
 			o.select(Playlist.WHEN.keys().find(Playlist.when(mode, what)))
+			o.disabled = Playlist.master()
 			o.item_selected.connect(func(i):
 				Audio.play("ui_click")
 				Playlist.set_when(mode, what, Playlist.WHEN.keys()[i])

@@ -98,26 +98,36 @@ static func next(group: String, last: String) -> String:
 ## Il momento in cui la tensione si sente gia' con "presto": al traguardo manca meno di questa parte del tracciato.
 const TENSION := 0.35
 
-## Quando partono "stai per vincere" e "stai per perdere". Si sceglie dalla pagina delle canzoni, modalita' per modalita'.
-const WHEN := {"mai": "Mai", "ultimo": "All'ultimo passo", "presto": "Presto"}
-## Modalita' -> [nome, di base quando vinci, di base quando perdi]
-const MODES := {
-	"libero": ["Duello Libero e stanze online", "presto", "presto"],
-	"scalata": ["Scalata", "ultimo", "ultimo"],
-	"storia": ["Storia", "mai", "ultimo"],
-}
+## Quando parte la musica di tensione: di base lo dice core/moods.gd, o l'amministratore; il giocatore puo' scegliere la sua.
+const Moods := preload("res://core/moods.gd")
+const Story := preload("res://core/story.gd")
+const WHEN := Moods.WHEN
+const MODES := Moods.MODES
+
+
+## Il valore che vale per tutti. what: "winning", "losing" o "slow" (le Nere rallentano la musica).
+static func usual(mode: String, what: String) -> Variant:
+	return Story.tuning.get("music", {}).get(mode, {}).get(what, MODES[mode][what])
+
+
+## Master Rule dell'amministratore: le scelte dei giocatori non contano. Restano salvate, per quando la toglie.
+static func master() -> bool:
+	return Story.tuning.get("music", {}).get("all", {}).get("master", false)
 
 
 ## what: "winning" o "losing".
 static func when(mode: String, what: String) -> String:
+	if master():
+		return usual(mode, what)
 	var cfg := ConfigFile.new()
 	cfg.load(Settings.file)
 	var v: Variant = cfg.get_value("tensione", mode + "_" + what, "")
-	return v if v is String and WHEN.has(v) else MODES[mode][1 if what == "winning" else 2]
+	return v if v is String and WHEN.has(v) else usual(mode, what)
 
 
+## Scegliere il valore di tutti vuol dire seguirlo, anche se poi l'amministratore lo cambia.
 static func set_when(mode: String, what: String, v: String) -> void:
-	Settings.save("tensione", mode + "_" + what, v)
+	Settings.save("tensione", mode + "_" + what, null if v == usual(mode, what) else v)
 
 
 ## Uno dei due sta per vincere.
