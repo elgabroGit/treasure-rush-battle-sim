@@ -36,6 +36,9 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     two = go('/internal/ticket', key='k', ticket=go('/api/ticket', token=T2)[1]['ticket'])[1]
     for w in (0, 0, 1, -1): go('/internal/match', key='k', p0=one['id'], p1=two['id'], winner=w, turns=7, secs=300, reason='fine', rules={'goal': 3})
     ok(go('/api/me', token=T)[1]['me']['stats'] == {'played': 4, 'won': 2, 'drawn': 1, 'lost': 1} and go('/api/me', token=T2)[1]['me']['stats']['won'] == 1, 'statistiche')
+    go('/internal/match', key='k', p0=one['id'], p1=two['id'], winner=0, turns=7, secs=300, reason='fine', rules={'goal': 5, 'ladder': True})
+    ok(go('/api/me', token=T)[1]['me']['stats']['played'] == 4 and len(go('/api/matches', token=T)[1]['matches']) == 5, 'un duello della Scalata resta nello storico ma non tra le stanze online')
+    with app.db() as c: c.execute('delete from matches where id=(select max(id) from matches)')
     m = go('/api/matches', token=T2)[1]['matches']; ok([x['result'] for x in m] == ['patta', 'vinta', 'persa', 'persa'] and m[0]['foe'] == 'Mario', 'storico')
     ok(go('/api/save_decks', token=T, decks={'Mio': ['01_BLUE'] * 25})[0] == 200 and go('/api/decks', token=T)[1]['decks']['Mio'][0] == '01_BLUE', 'mazzi')
     ok(go('/api/save_decks', token=T, decks={'Mio': [1]})[0] == 400, 'mazzi non validi')

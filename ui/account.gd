@@ -6,7 +6,7 @@ const Style := preload("res://ui/style.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Awards := preload("res://ui/awards.gd")
 const Picker := preload("res://ui/card_picker.gd")
-const SHOWN := {"bio": "Descrizione", "place": "Città", "favorite": "Carta preferita", "stats": "Vittorie e sconfitte", "matches": "Ultime partite"}
+const SHOWN := {"bio": "Descrizione", "place": "Città", "favorite": "Carta preferita", "stats": "Partite nelle stanze online", "matches": "Ultime partite"}
 
 ## I test non aprono il browser.
 static var launch := func(url: String) -> void: OS.shell_open(url)
@@ -327,7 +327,19 @@ static func _day(at: float) -> String:
 
 
 static func _score(s: Dictionary) -> String:
-	return "%d partite: %d vinte, %d perse%s" % [s.played, s.won, s.lost, draws(s.drawn)]
+	return "%s, %s, %s%s" % [_many(s.played, "partita", "partite"), _many(s.won, "vinta", "vinte"), _many(s.lost, "persa", "perse"), draws(s.drawn)]
+
+
+static func _many(n: float, one: String, more: String) -> String:
+	return "%d %s" % [n, one if n == 1 else more]
+
+
+## I duelli della Scalata, compresi quelli contro i BOT. Le stanze online si contano a parte.
+static func climbed(climb: Variant) -> String:
+	if not climb is Dictionary:
+		return "Scalata non ancora giocata"
+	var drawn: float = climb.get("drawn", 0)
+	return _score({"played": climb.won + climb.lost + drawn, "won": climb.won, "lost": climb.lost, "drawn": drawn})
 
 
 ## Una patta capita solo al turno 60 con il segnalino al centro: si nomina a chi ne ha avuta una.
@@ -339,7 +351,8 @@ func _page_profile() -> void:
 	var me: Dictionary = acc.me
 	var top := _card(me, me.name)
 	top.add_child(Style.label("%s, iscritto dal %s" % [me.username, _day(me.created)], int(Style.px(22, 28))))
-	top.add_child(Style.label(_score(me.stats), int(Style.px(18, 24)), Color(1, 1, 1, 0.7)))
+	for line in [("Scalata: " if me.get("ladder") is Dictionary else "") + climbed(me.get("ladder")), "Stanze online: " + _score(me.stats)]:
+		top.add_child(Style.label(line, int(Style.px(18, 24)), Color(1, 1, 1, 0.7)))
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 12)
 	top.add_child(bar)
@@ -656,6 +669,9 @@ func _open(username: String) -> void:
 		if p.get(k, "") != "":
 			_head(SHOWN[k])
 			_note(p[k], false)
+	if p.get("ladder") is Dictionary:
+		_head("Duelli della Scalata")
+		_note(climbed(p.ladder), false)
 	if p.has("stats"):
 		_head(SHOWN.stats)
 		_note(_score(p.stats), false)

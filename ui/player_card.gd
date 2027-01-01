@@ -151,12 +151,12 @@ func _fill(p: Dictionary) -> void:
 	var climb: Variant = p.get("ladder")
 	_head("Scalata")
 	if climb is Dictionary:
-		_climb(int(climb.points), "%d vinte, %d perse%s" % [climb.won, climb.lost, AccountScreen.draws(climb.get("drawn", 0))])
+		_climb(int(climb.points), AccountScreen.climbed(climb))
 	else:
 		_text("Non ha ancora giocato la Scalata.", 0.6)
 	if p.has("private"):
 		_private(p.private)
-	_head("Partite online contro altri giocatori" + note.call("stats"))
+	_head("Stanze online" + note.call("stats"))
 	_text(AccountScreen._score(p.stats) if p.has("stats") else "Ha scelto di non mostrarle.", 0.95 if p.has("stats") else 0.6)
 	_shelf(p.get("awards", {}), climb)
 	for k in ["place", "favorite", "bio"]:

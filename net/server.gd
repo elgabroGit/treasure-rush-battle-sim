@@ -634,7 +634,7 @@ func _report(room: Room, winner: int, reason: String) -> void:
 		if room.players.any(func(x): return x is Bot):
 			return   # lo storico delle partite online e' solo tra persone
 	var data := {"p0": room.players[0].user, "p1": room.players[1].user, "winner": winner, "turns": room.duel.turn if room.duel != null else 0,
-		"secs": (Time.get_ticks_msec() - room.began) / 1000, "reason": reason, "rules": room.rules}
+		"secs": (Time.get_ticks_msec() - room.began) / 1000, "reason": reason, "rules": room.rules.merged({"ladder": true}) if room.ladder else room.rules}
 	for i in 3:
 		if not (await _account("match", data)).has("down"):
 			return

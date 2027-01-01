@@ -18,7 +18,7 @@ create index if not exists s0 on solo(user, at); create index if not exists s1 o
 # Le partite tra due account eliminati non si mostrano: non direbbero niente.
 # Una riga per partita, qualunque sia il tipo. a = chi l'ha giocata, b = avversario; winner 0 = a, 1 = b, -1 = patta
 GAMES = """
-select m.at at, 'Online' mode, m.p0 ua, m.p1 ub, '' ip, a.username a, b.username b, m.winner winner, m.turns turns, m.secs secs
+select m.at at, case when json_extract(m.rules, '$.ladder') is null then 'Online' else 'Scalata' end mode, m.p0 ua, m.p1 ub, '' ip, a.username a, b.username b, m.winner winner, m.turns turns, m.secs secs
   from matches m left join users a on a.id=m.p0 left join users b on b.id=m.p1
   where m.p0 is not null or m.p1 is not null
 union all select l.at, 'Scalata, bot', l.user, null, '', a.username, l.foe, case when l.result>0 then 0 when l.result<0 then 1 else -1 end, 0, 0

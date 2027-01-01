@@ -209,6 +209,10 @@ I dati sono quelli di `api_profile`, che toglie i Token e ciò che il giocatore 
 
 La carta preferita è un testo libero. Se coincide con il nome di una carta, la finestra mostra anche la carta.
 
+### Le partite contate
+
+Due righe, nel proprio profilo e in quello visto dagli altri: **Scalata** (`ladder_badge`, BOT compresi) e **Stanze online** (`stats`, solo partite libere tra persone). Un duello della Scalata tra due persone sta anche in `matches`, per lo storico: il server di gioco lo segna con `ladder` nelle regole, così non si conta due volte.
+
 ### I premi
 
 I premi li decide il server, mai il gioco. Nomi, testi e disegni stanno invece in [core/prizes.gd](../../core/prizes.gd).

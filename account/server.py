@@ -264,7 +264,8 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
 
     # ---- cosa si vede
     def stats(self, c, uid):
-        r = c.execute('select count(*) n, sum(case when (p0=:u and winner=0) or (p1=:u and winner=1) then 1 else 0 end) w, sum(winner=-1) d from matches where p0=:u or p1=:u', {'u': uid}).fetchone()
+        """Solo le stanze online libere: i duelli della Scalata, anche tra persone, li conta gia' ladder_badge."""
+        r = c.execute('select count(*) n, sum(case when (p0=:u and winner=0) or (p1=:u and winner=1) then 1 else 0 end) w, sum(winner=-1) d from matches where (p0=:u or p1=:u) and json_extract(rules, \'$.ladder\') is null', {'u': uid}).fetchone()
         w, d = r['w'] or 0, r['d'] or 0
         return {'played': r['n'], 'won': w, 'drawn': d, 'lost': r['n'] - w - d}
 

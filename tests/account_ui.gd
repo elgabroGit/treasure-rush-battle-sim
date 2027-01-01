@@ -234,7 +234,7 @@ func _run() -> void:
 	ok(acc.me.stats.won == 1, "statistiche")
 	await press("Come ti vedono gli altri")
 	ok(await until(func(): return popup() != null and popup().ready_), "il proprio profilo come lo vedono gli altri")
-	ok("1 partite: 1 vinte" in words(popup()), "con le vittorie")
+	ok("1 partita, 1 vinta, 0 perse" in words(popup()) and "Stanze online" in words(popup()), "con le vittorie")
 	await shot("profilo_mio")
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	ok(await until(func(): return popup() == null) and main.screen.page == "profile", "Indietro chiude solo il profilo")

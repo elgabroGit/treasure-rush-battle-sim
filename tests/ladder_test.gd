@@ -214,5 +214,12 @@ func _initialize() -> void:
 						if m.t == "ask":
 							seen.left = m.get("left", -1.0)
 			ok(seen.left == 3.0 and "tavolino" in a.net.gone.get("text", "") and "tavolino" in b.net.gone.get("text", "") and a.net.gone.win != b.net.gone.win, "tempo del turno in una stanza libera: %s %s %s" % [seen.left, a.net.gone, b.net.gone])
+			var me := {}
+			for i in 20:   # il risultato arriva agli account un attimo dopo
+				me = (await b.acc.ask("me")).me
+				if me.stats.played > 0:
+					break
+				await create_timer(0.2).timeout
+			ok(me.stats.played == 1 and me.ladder.won + me.ladder.lost + me.ladder.drawn == 2 and (await b.acc.ask("matches")).matches.size() == 2, "Scalata e stanze online contate a parte: %s %s" % [me.stats, me.ladder])
 	print("scalata: %d controlli, %d errori" % [checks, fails])
 	quit(1 if fails else 0)
