@@ -177,6 +177,8 @@ static func portrait(id: String, who: String, wide: float) -> TextureRect:
 	if DB.cards().has(id):
 		t.texture = load(CardView.art_path(id, wide <= 200.0))
 		t.material.set_shader_parameter("rim", Style.BY_COLOUR[DB.cards()[id].colore])
+		if DB.cards()[id].colore == "VOID":   # senza barra del titolo: la figura sta piu' in alto
+			t.material.set_shader_parameter("area", Vector4(0.11, 0.02, 0.76, 0.5217))
 		return t
 	t.texture = PlaceholderTexture2D.new()
 	t.material.set_shader_parameter("plain", Color.from_hsv(absi(who.hash()) % 360 / 360.0, 0.55, 0.5))

@@ -308,6 +308,16 @@ func _run() -> void:
 	press("Cambia immagine")
 	await fits("immagini")
 	await shot("immagini")
+	var voids: Array = main.screen.find_children("*", "Button", true, false).filter(func(b): return b.get_meta("avatar", "").ends_with("_VOID"))
+	ok(voids.size() == 8, "ci sono anche le Carte Vuoto")
+	for sc in main.screen.find_children("*", "ScrollContainer", true, false):
+		sc.scroll_vertical = 100000
+	await create_timer(0.3).timeout
+	await shot("immagini_vuoto")
+	var voids_id: String = voids[2].get_meta("avatar")
+	voids[2].pressed.emit()
+	ok(await until(func(): return main.screen.page == "profile" and acc.me.avatar == voids_id), "una Carta Vuoto come immagine")
+	press("Cambia immagine")
 	main.screen.find_children("*", "Button", true, false).filter(func(b): return b.get_meta("avatar", "") == "23_BLUE")[0].pressed.emit()
 	ok(await until(func(): return main.screen.page == "profile" and acc.me.avatar == "23_BLUE"), "immagine scelta")
 	await shot("profilo_immagine")

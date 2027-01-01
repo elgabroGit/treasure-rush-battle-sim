@@ -432,7 +432,7 @@ func _card(p: Dictionary, who: String) -> VBoxContainer:
 	return col
 
 
-## L'immagine del profilo: l'illustrazione di una carta qualsiasi.
+## L'immagine del profilo: l'illustrazione di una carta qualsiasi, Carte Vuoto comprese (per ultime).
 func _page_avatar() -> void:
 	title.text = "Scegli la tua immagine"
 	var flow := HFlowContainer.new()
@@ -441,7 +441,9 @@ func _page_avatar() -> void:
 	flow.add_theme_constant_override("v_separation", 12)
 	body.add_child(flow)
 	var wide := Style.px(122, 168)
-	for id in [""] + DB.cards().keys().filter(func(x): return DB.cards()[x].colore != "VOID"):
+	var all: Array = DB.cards().keys()
+	var empty := all.filter(func(x): return DB.cards()[x].colore == "VOID")
+	for id in [""] + all.filter(func(x): return not x in empty) + empty:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(wide, wide)
 		b.mouse_filter = Control.MOUSE_FILTER_PASS   # si scorre anche trascinando sulle immagini

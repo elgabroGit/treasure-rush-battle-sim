@@ -199,7 +199,7 @@ Il servizio distribuisce anche i valori della Storia scelti dal [pannello ammini
 
 ## Immagine e premi
 
-L'immagine del profilo è l'illustrazione di una carta: nel database c'è solo il suo numero, e il gioco la ritaglia tonda con `shaders/portrait.gdshader`. Così non servono file caricati dai giocatori.
+L'immagine del profilo è l'illustrazione di una carta, anche di una Carta Vuoto: nel database c'è solo il suo numero, e il gioco la ritaglia tonda con `shaders/portrait.gdshader`. Così non servono file caricati dai giocatori.
 
 ### Il profilo in una finestra
 
