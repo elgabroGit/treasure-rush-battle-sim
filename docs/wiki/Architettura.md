@@ -115,7 +115,7 @@ Le schermate **si costruiscono da codice**: le due scene `.tscn` sono solo punti
 | Mazzi del giocatore | `user://mazzi.json` |
 | Progressi della Storia | `user://storia.json` |
 | Volumi, effetti grafici, canzoni spente | `user://impostazioni.cfg` |
-| Nome, vista 3D, valori della Modalità esperto | `user://online.cfg` |
+| Nome, vista 3D, regole del Duello Libero e della Modalità esperto | `user://online.cfg` |
 | Chiave d'accesso all'account | `user://account.cfg` |
 | Utenti, mazzi salvati e storico online | Database SQLite sul server |
 

@@ -13,7 +13,8 @@ func _initialize() -> void:
 	var main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
-	main.opts.merge({"mine": 1, "foe": 2, "goal": 0, "grow": 1}, true)
+	main.opts.merge({"mine": 1, "foe": 2}, true)
+	main.free.merge({"goal": 2, "escalate": 5}, true)
 	main.start_duel()
 	await process_frame
 	var brain := AI.new()

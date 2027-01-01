@@ -30,6 +30,7 @@ flowchart TB
 | `dolphin_ui.gd` | Riordino delle carte, scelta dello slot sul tavolo, elenco degli scarti |
 | `attacks_ui.gd` | Fotografa i quattro livelli di attacco |
 | `deck_ui.gd` | Editor dei mazzi e codici |
+| `free_ui.gd` | Menu e Duello Libero: modalità veloci, salvate e ricordate |
 | `expert_ui.gd` | Opzioni, Modalità esperto, debug, vista 3D |
 | `story_test.gd` | Storia: 20.000 bustine contate, mazzo, salvataggio, duelli con tutti i 21 avversari |
 | `story_ui.gd` | Storia dalla presentazione al finale, con clic e tocchi |

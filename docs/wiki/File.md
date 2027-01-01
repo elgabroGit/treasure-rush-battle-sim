@@ -58,6 +58,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `deck_stats.gd` | Statistiche di un mazzo | [Schermate](Schermate.md) |
 | `story.gd` | Schermate della Storia | [Storia](Storia.md) |
 | `admin.gd` | Pannello amministratore | [Amministratore](Amministratore.md) |
+| `free_duel.gd` | Duello Libero: regole e modalità salvate | [Schermate](Schermate.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |
 | `discard_view.gd` | Elenco degli scarti di un giocatore | [Schermate](Schermate.md) |

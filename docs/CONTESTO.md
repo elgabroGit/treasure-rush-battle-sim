@@ -13,7 +13,9 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Attacchi su slot vuoto che crescono col Valore: fino a 10, 11-20, 21-98, 99 o più (effetto cosmico).
 - **Canzoni dell'utente** (43, fatte con Suno, in `assets/audio/songs/`): menu, editor, battaglia, quasi vittoria, quasi sconfitta, fine partita, 9 per la Storia e 16 per la Storia Segreta (due versioni per ogni momento). Dalle Opzioni si ascoltano e si spengono una per una. Elenco e regole in `ui/playlist.gd`. Gli effetti sonori sono sintetizzati (`tools/make_audio.py`) e all'utente piacciono così.
 - **Vista 3D** del tavolo, con un pulsante durante il duello (anche online). La scelta viene ricordata.
-- **Modalità esperto** dal menu: regole libere contro l'IA, "Controlla carte e motore" (dati delle carte e 200 partite casuali) e modalità debug: carte avversarie visibili, Token, segnalino e carte modificabili, spiegazione di ogni Valore, controlli a ogni mossa.
+- **Menu** (dalla 2.24): tre pulsanti grandi, Storia, Duello Libero e Gioca online, e sotto il resto. Il prossimo sarà la Scalata (ladder ranked), chiesta dall'utente.
+- **Duello Libero** (dalla 2.24): contro il computer, con mazzi, avversario e regole a scelta. Modalità veloci "Classica" (10 Token, 3 passi, +1 ogni 10 turni) ed "Epica" (30, 5, ogni 2: come gioca di solito l'utente), più fino a 6 salvate dal giocatore sul dispositivo. `ui/free_duel.gd`.
+- **Modalità esperto** dal Duello Libero: regole libere contro l'IA, "Controlla carte e motore" (dati delle carte e 200 partite casuali) e modalità debug: carte avversarie visibili, Token, segnalino e carte modificabili, spiegazione di ogni Valore, controlli a ogni mossa.
 - **Avvio**: al posto del logo di Godot, titolo grande con uno swoosh sul vuoto cosmico che da blu diventa viola. Nel menu quattro carte a caso, una per colore.
 - **Scarti consultabili** (dalla 2.4): un clic sugli scarti, tuoi o avversari, mostra quali carte ci sono. Sui mazzi no (scelta dell'utente).
 - **Opzioni** dal menu e durante il duello: volumi, muto, vista 3D ed effetti grafici da spegnere sui dispositivi deboli.
@@ -40,7 +42,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.23), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.24), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).

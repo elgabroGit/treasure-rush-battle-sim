@@ -20,7 +20,7 @@ const TEXT := [
 	["Token", "Quelli spesi non tornano da soli. Li recuperi [b]tutti insieme[/b] all'inizio del turno, se sei arrivato a zero esatto oppure se nel turno prima non ne hai speso nessuno."],
 	["Il passo cresce", "Ogni 10 turni la sfera si muove di un passo in più, così le partite lunghe si decidono."],
 	["Parole chiave", "[b]Supremazia[/b]: vince a prescindere dal Valore.\n[b]Vendetta[/b]: se perde, porta con sé chi l'ha battuta e la sfera resta ferma.\n[b]Effimera[/b]: quando lascia il campo esce dalla partita, non va negli scarti.\n[b]Blocco[/b]: nel turno dopo quello slot non si può usare.\n[b]Adiacente[/b]: la carta subito a destra o a sinistra."],
-	["Si possono cambiare", "Passi per vincere, Token, vantaggio di colore e altre regole si scelgono dal menu. Qui trovi quelle normali."],
+	["Si possono cambiare", "Passi per vincere, Token, vantaggio di colore e altre regole si scelgono in \"Duello Libero\" e quando crei una stanza online. Qui trovi quelle normali."],
 ]
 
 var video_btn := Button.new()

@@ -7,10 +7,11 @@
 ```mermaid
 flowchart TB
     I["Intro"] --> M["Menu"]
-    M --> D["Duello"]
+    M --> F["Duello Libero"]
+    F --> D["Duello"]
     M --> O["Gioca online"]
     M --> A["Account"]
-    M --> X["Modalità esperto"]
+    F --> X["Modalità esperto"]
     M --> E["Editor mazzi"]
     M --> G["Tutte le carte"]
     M --> ST["Storia"]
@@ -90,9 +91,20 @@ Ogni turno insegna una cosa: scontro, Carte Vuoto e slot scoperti, colori, Token
 
 Bustine, scelta delle carte, scala delle sfide e finale. Ha una pagina sua: [Modalità Storia](Storia.md).
 
+### `free_duel.gd`: il Duello Libero
+
+Mazzi, avversario e regole di una partita contro il computer. In alto le **modalità veloci**: un tocco cambia tutte le regole insieme.
+
+- `READY` contiene quelle pronte, Classica ed Epica. Per aggiungerne una basta una riga.
+- Quelle del giocatore (al massimo 6) si salvano con un nome. Sono una copia delle regole: cambiare i numeri dopo non le tocca.
+- È evidenziata la modalità uguale alle regole di adesso, comunque ci si sia arrivati.
+- Regole e modalità si salvano nel profilo (`user://online.cfg`, sezione `libero`) e si rileggono con `clean()` e `clean_modes()`.
+
+Le stanze online hanno regole a parte (`opts` in `main.gd`), perché il server accetta solo i valori di `net/protocol.gd`.
+
 ### `expert.gd`: la Modalità esperto
 
-`NUMBERS` è una tabella con nome, testo, minimo e massimo: le righe della schermata nascono da lì. I valori salvati passano da `clean()`, perché il file potrebbe essere vecchio o modificato a mano. Vale solo contro il computer: online il server accetta solo i valori del menu.
+`NUMBERS` è una tabella con nome, testo, minimo e massimo: le righe della schermata nascono da lì. I valori salvati passano da `clean()`, perché il file potrebbe essere vecchio o modificato a mano. Vale solo contro il computer: online il server accetta solo i valori di `net/protocol.gd`.
 
 ### `debug_panel.gd` e `card_picker.gd`: il debug
 

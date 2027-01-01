@@ -12,6 +12,7 @@ const Gallery := preload("res://ui/gallery.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Online := preload("res://ui/online.gd")
 const Expert := preload("res://ui/expert.gd")
+const FreeDuel := preload("res://ui/free_duel.gd")
 const Options := preload("res://ui/options.gd")
 const Rules := preload("res://ui/rules.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
@@ -49,6 +50,8 @@ var in_lobby := false
 var in_expert := false
 var opts := {"mine": 0, "foe": 0, "brain": 1, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0}
 var admin := {}             # pannello amministratore: accesso e modifiche, solo finche' il gioco e' aperto
+var free := FreeDuel.clean({})   # regole del Duello Libero
+var modes: Array = []       # le modalita' salvate dal giocatore: {name, rules}
 var expert := {}            # valori della Modalita' esperto
 var three := false          # tavolo in 3D
 var updater := Updater.new()
@@ -85,6 +88,8 @@ func _ready() -> void:
 		nick = str(cfg.get_value("online", "nome", ""))
 		three = cfg.get_value("schermo", "3d", false) == true
 	expert = Expert.clean(cfg.get_value("esperto", "valori", {}))
+	free = FreeDuel.clean(cfg.get_value("libero", "regole", {}))
+	modes = FreeDuel.clean_modes(cfg.get_value("libero", "modalita", []))
 	updater.changed.connect(_show_news)
 	add_child(updater)
 	if Intro.wanted(get_tree()):
@@ -241,7 +246,7 @@ func _notification(what: int) -> void:
 	elif in_lobby:
 		screen.back()
 	elif in_expert:
-		show_menu()
+		show_free()
 	else:
 		get_tree().quit()
 
@@ -297,8 +302,6 @@ func show_menu() -> void:
 		var sway := v.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 		sway.tween_property(v, "rotation", v.rotation + 0.025, 2.4 + i * 0.3)
 		sway.tween_property(v, "rotation", v.rotation - 0.025, 2.4 + i * 0.3)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
 	var title := Style.label("Treasure Rush", 124, Color.WHITE, true)
 	title.add_theme_constant_override("outline_size", 0)
 	title.position = _title_at()
@@ -314,39 +317,53 @@ func show_menu() -> void:
 		_touch_menu(root)
 		_build_news(root)
 		return
-	var panel := PanelContainer.new()
-	panel.position = Vector2(1070, 215)
+	var panel := VBoxContainer.new()
+	panel.position = Vector2(1070, 225)
 	panel.custom_minimum_size.x = 720
-	var pbox := Style.box(Style.INK, Color(Style.CYAN, 0.5), 2, 14, 14)
-	pbox.set_content_margin_all(26)
-	panel.add_theme_stylebox_override("panel", pbox)
-	panel.add_child(col)
+	panel.add_theme_constant_override("separation", 18)
 	root.add_child(panel)
-	_deck_option(col, "Il tuo mazzo", "mine")
-	_deck_option(col, "Mazzo avversario", "foe")
-	_option(col, "Avversario", "brain", FOES)
-	_rule_options(col)
-	_button(col, "Inizia duello", start_duel).custom_minimum_size.y = 64
-	var line: Container = col
-	if account.on():
-		line = _row(col)
-	_button(line, "Gioca online", show_online)
-	if account.on():
-		_button(line, "Il tuo account" if account.inside() else "Entra o registrati", show_account)
-	var pair := _row(col)
-	_button(pair, "Modalità esperto", show_expert)
-	_button(pair, "Editor mazzi", func(): _open_editor())
-	_button(pair, "Tutte le carte", show_gallery)
-	var last := _row(col)
-	_button(last, "Gioca il tutorial", start_tutorial)
-	_button(last, "Come si gioca", func(): Rules.show_in(self))
-	_button(last, "Opzioni", func(): Options.open(self, three, _set_three))
-	if not OS.has_feature("web"):  # nel browser si chiude la scheda
-		_button(last, "Esci", func(): get_tree().quit())
-	var tale := _golden(_button(root, "Storia", show_story))
-	tale.position = Vector2(250, 905)
-	tale.size = Vector2(560, 104)
+	_modes_to_play(panel, 124)
+	panel.add_child(HSeparator.new())
+	var more := _more()
+	for i in range(0, more.size(), 2):   # due per riga; se avanza "Esci", sta con l'ultima
+		var row: Container = _row(panel) if more.size() - i > 1 else panel.get_child(-1)
+		for m in more.slice(i, i + 2):
+			var b := _button(row, m[0], m[1])
+			b.custom_minimum_size.y = 64
+			b.add_theme_font_size_override("font_size", 24)
 	_build_news(root)
+
+
+## Cosa si gioca: i pulsanti grandi, in ordine.
+func _modes_to_play(where: Control, tall: float) -> void:
+	for m in [["Storia", "Le campagne, una sfida dopo l'altra", show_story],
+			["Duello Libero", "Contro il computer, con le tue regole", show_free],
+			["Gioca online", "Contro altri giocatori", show_online]]:
+		var b := _golden(_button(where, m[0], m[2]))
+		b.custom_minimum_size.y = tall
+		for k in ["normal", "hover", "pressed"]:   # spazio per la scritta sotto
+			var box: StyleBoxFlat = b.get_theme_stylebox("hover" if k == "pressed" else k).duplicate()
+			box.content_margin_bottom = 44
+			b.add_theme_stylebox_override(k, box)
+		var hint := Style.label(m[1], int(Style.px(22, 27)), Color(1, 0.94, 0.8, 0.75))
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_child(hint)
+		hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		hint.offset_top = -Style.px(46, 62)
+		hint.offset_bottom = -Style.px(14, 22)
+
+
+## Tutto il resto del menu: testo e azione.
+func _more() -> Array:
+	var out := [["Editor mazzi", func(): _open_editor()], ["Tutte le carte", show_gallery],
+		["Gioca il tutorial", start_tutorial], ["Come si gioca", func(): Rules.show_in(self)]]
+	if account.on():
+		out.append(["Il tuo account" if account.inside() else "Entra o registrati", show_account])
+	out.append(["Opzioni", func(): Options.open(self, three, _set_three)])
+	if not OS.has_feature("web"):   # nel browser si chiude la scheda
+		out.append(["Esci", func(): get_tree().quit()])
+	return out
 
 
 ## I pulsanti piu' importanti del menu.
@@ -365,59 +382,31 @@ func _row(col: Control) -> HBoxContainer:
 	return row
 
 
-## Le regole del duello che si possono cambiare dal menu.
-func _rule_options(col: Control) -> void:
-	_option(col, "Passi del segnalino per vincere", "goal", GOALS)
-	_option(col, "Il passo aumenta di 1", "grow", ["Ogni 10 turni", "Ogni 5 turni", "Mai"])
-	_option(col, "Token iniziali", "tokens", TOKENS)
-	_option(col, "Vantaggio di colore", "adv", ["Valore + costo", "Valore raddoppiato"])
-	_option(col, "Mostro senza avversario di fronte", "open", ["Muove il segnalino", "Non succede nulla"])
-
-
-## Menu del telefono: poche cose, grandi. Le regole del duello stanno in una finestra a parte.
+## Menu del telefono: poche cose, grandi.
 func _touch_menu(root: Control) -> void:
 	var col := VBoxContainer.new()
-	col.position = Vector2(60, 190)
+	col.position = Vector2(60, 200)
 	col.custom_minimum_size.x = 1800
-	col.add_theme_constant_override("separation", 26)
+	col.add_theme_constant_override("separation", 40)
 	root.add_child(col)
-	var top := _row(col)
-	for b in [_button(top, "Storia", show_story), _button(top, "Inizia duello", start_duel), _button(top, "Gioca online", show_online)]:
-		_golden(b).custom_minimum_size.y = 190
-	var picks := _row(col)
-	for o in [["Il tuo mazzo", "mine"], ["Mazzo avversario", "foe"], ["Avversario", "brain"]]:
-		var side := VBoxContainer.new()
-		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		side.add_child(Style.label(o[0], 32, Style.GOLD))
-		var b := _choice(o[1], Thinker.LEVELS) if o[1] == "brain" else _deck_choice(o[1])
-		b.custom_minimum_size = Vector2(0, 100)
-		b.add_theme_font_size_override("font_size", 36)
-		side.add_child(b)
-		picks.add_child(side)
+	_modes_to_play(_row(col), 290)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 24)
 	col.add_child(grid)
-	var more := [["Editor mazzi", func(): _open_editor()], ["Tutte le carte", show_gallery], ["Regole del duello", _show_duel_rules]]
-	if account.on():
-		more.append(["Il tuo account" if account.inside() else "Entra o registrati", show_account])
-	more.append_array([["Modalità esperto", show_expert], ["Gioca il tutorial", start_tutorial], ["Come si gioca", func(): Rules.show_in(self)],
-		["Opzioni", func(): Options.open(self, three, _set_three)]])
-	if not OS.has_feature("web"):
-		more.append(["Esci", func(): get_tree().quit()])
-	for m in more:
+	for m in _more():
 		var b := _button(grid, m[0], m[1])
-		b.custom_minimum_size.y = 124
-		b.add_theme_font_size_override("font_size", 33)
+		b.custom_minimum_size.y = 150
+		b.add_theme_font_size_override("font_size", 38)
 
 
-func _show_duel_rules() -> void:
-	var page := Options.new()
-	add_child(page)
-	var col := page.window("Regole del duello")
-	_rule_options(col)
-	page._button(col, Button.new(), page.close).text = "Fatto"
+## Duello Libero: mazzi, avversario, regole e modalita' salvate.
+func show_free() -> void:
+	var f := FreeDuel.new()
+	_swap(f)
+	in_lobby = true   # il tasto Indietro chiama back()
+	f.setup(self)
 
 
 func show_expert() -> void:
@@ -431,7 +420,8 @@ func start_expert() -> void:
 	start_duel(true)
 
 
-func start_duel(free := false) -> void:
+## "expert_": con le regole della Modalita' esperto invece di quelle del Duello Libero.
+func start_duel(expert_ := false) -> void:
 	var decks := DB.all_decks()
 	var names := deck_names()
 	for k in [opts.mine, opts.foe]:
@@ -445,12 +435,12 @@ func start_duel(free := false) -> void:
 	s.decks = [decks[names[opts.mine]], decks[names[opts.foe]]]
 	s.brain = opts.brain
 	s.declared = true
-	s.rules = Expert.rules_of(expert) if free else _rules()
-	if free:
+	s.rules = Expert.rules_of(expert) if expert_ else free.duplicate()
+	if expert_:
 		s.debug = expert.debug
 		s.seed_number = expert.number if expert.number > 0 else -1
-	s.quit_to_menu.connect(show_expert if free else show_menu)
-	s.rematch.connect(start_duel.bind(free))
+	s.quit_to_menu.connect(show_expert if expert_ else show_free)
+	s.rematch.connect(start_duel.bind(expert_))
 	_open_table(s)
 
 
@@ -569,6 +559,7 @@ func _open_table(s: DuelScreen) -> void:
 	_swap(s)
 
 
+## Le regole di una stanza online, tra quelle che il server accetta.
 func _rules() -> Dictionary:
 	return {"goal": GOALS[opts.goal], "escalate": ESCALATE[opts.grow], "tokens": TOKENS[opts.tokens],
 		"advantage": "costo" if opts.adv == 0 else "doppio", "open_slot_hits": opts.open == 0}

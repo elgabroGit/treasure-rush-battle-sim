@@ -47,7 +47,7 @@ Un *pattern* è una soluzione ricorrente a un problema ricorrente. Per ognuno: i
 
 ## 8. Regole come dati
 
-- **Problema:** menu, stanze online e Modalità esperto vogliono regole diverse.
+- **Problema:** Duello Libero, stanze online e Modalità esperto vogliono regole diverse.
 - **Qui:** `DEFAULT_RULES` è un dizionario e chi crea il duello passa solo le differenze.
 
 ## 9. Server autorevole

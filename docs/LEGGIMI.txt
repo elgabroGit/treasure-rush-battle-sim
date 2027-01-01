@@ -129,5 +129,6 @@ CONSIGLI
 - Sempre in basso a destra, "Vista 3D" inclina il tavolo verso di te.
 - "Opzioni", nel menu e durante il duello, regola i volumi e ti fa scegliere quali
   canzoni sentire. Se il gioco va a scatti, da lì puoi spegnere gli effetti grafici.
-- "Modalità esperto", nel menu, ti fa cambiare liberamente Token, passi e
-  altre regole contro il computer.
+- "Duello Libero", nel menu, è la partita contro il computer: scegli mazzi, avversario
+  e regole, oppure tocca una modalità veloce. Le tue regole preferite le puoi salvare.
+- "Modalità esperto", dentro Duello Libero, ha ancora più regole e il debug.

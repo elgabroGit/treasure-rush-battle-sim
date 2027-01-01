@@ -218,7 +218,7 @@ func _run() -> void:
 	press("Aggiorna adesso")
 	ok(await until(func(): return "Mazzi aggiornati: 1" in main.screen.status.text), "mazzi mandati all'account: " + main.screen.status.text)
 	DirAccess.remove_absolute(DB.user_file)   # come su un dispositivo nuovo
-	main.show_menu()
+	main.show_free()
 	await main.deck_sync.run()
 	ok(DB.user_decks().get("Mio") == deck, "mazzi ripresi dall'account")
 	var box: OptionButton = main.deck_boxes[-2][0]

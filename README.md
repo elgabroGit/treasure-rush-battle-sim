@@ -145,7 +145,7 @@ classDiagram
 
 ### Le regole sono dati
 
-`DEFAULT_RULES` è un dizionario: Token, carte in mano, passi per vincere, tipo di vantaggio... Chi crea il duello passa solo le differenze. Menu, stanze online e Modalità esperto cambiano le regole così, senza toccare il motore.
+`DEFAULT_RULES` è un dizionario: Token, carte in mano, passi per vincere, tipo di vantaggio... Chi crea il duello passa solo le differenze. Duello Libero, stanze online e Modalità esperto cambiano le regole così, senza toccare il motore.
 
 ### Un turno
 
@@ -301,6 +301,7 @@ Due livelli più forti stanno in `core/thinker.gd`. Copiano il duello (`d.copy()
 | `card_view.gd` | Una carta: fronte, retro, movimento, trascinamento |
 | `fx.gd` | Scintille, raggi, onde d'urto, esplosioni |
 | `flow.gd` | In che verso combattono gli slot in questo turno |
+| `free_duel.gd` | Duello Libero: mazzi, regole e modalità salvate per giocare contro il computer |
 | `story.gd` | Modalità Storia: scelta della campagna, bustine, scala di 21 sfide, finale, e la Storia Segreta. Le regole stanno in `core/story.gd`, testi e mazzi in `data/story.json` ([dettagli](docs/wiki/Storia.md)) |
 | `table3d.gd` | Vista 3D: tavolo e carte sono disegnati in 2D su due superfici, poi uno shader li mette in prospettiva. I clic fanno il percorso inverso |
 | `audio.gd`, `playlist.gd` | Suoni, dissolvenze, scelta delle canzoni in base al momento |

@@ -87,7 +87,7 @@ func setup(m) -> void:
 	report.text = "\"Controlla carte e motore\" guarda i dati di tutte le carte e fa giocare %d partite casuali tra IA con le regole scelte qui a sinistra.\n\nLo stesso Numero della partita, con gli stessi mazzi e le stesse mosse, ripete la stessa partita." % GAMES
 	right.add_child(report)
 	main._button(right, "Valori normali", reset)
-	main._button(right, "Menu", main.show_menu)
+	main._button(right, "Indietro", main.show_free)
 
 
 func _panel(r: Rect2) -> VBoxContainer:

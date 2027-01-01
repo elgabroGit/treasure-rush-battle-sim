@@ -136,7 +136,8 @@ func _go() -> void:
 		await load("res://tests/window.gd").fit(root, Vector2i(1600, 740))
 		from = main.position
 		ok(from.x > 150 and is_equal_approx(from.x, Style.margin.x) and main.size.is_equal_approx(Vector2(1920, 1080)), "margini: %s %s %s" % [from, Style.margin, main.size])
-	main.opts.merge({"mine": 0, "foe": 1, "goal": 3, "tokens": 3}, true)
+	main.opts.merge({"mine": 0, "foe": 1}, true)
+	main.free.merge({"goal": 5, "tokens": 30}, true)
 	main.start_duel()
 	await process_frame
 	var s = main.screen

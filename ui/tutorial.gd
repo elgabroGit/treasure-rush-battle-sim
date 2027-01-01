@@ -264,7 +264,7 @@ func _last_lesson(d) -> void:
 ## Titolo e pulsante della finestra finale.
 func goodbye(winner: int) -> Array:
 	if winner == 0:
-		return ["Tutorial completato! La Storia ti aspetta, oppure scegli un mazzo dal menu e fai un duello.", "Vai alla Storia"]
+		return ["Tutorial completato! La Storia ti aspetta, oppure scegli un mazzo in \"Duello Libero\".", "Vai alla Storia"]
 	return ["Questa volta è andata male, ma le regole ora le sai. Le ritrovi quando vuoi in \"Come si gioca\".", "Rifai il tutorial"]
 
 

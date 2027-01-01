@@ -50,7 +50,8 @@ func _go() -> void:
 	await shot("menu")
 	main._open_editor()
 	await shot("editor")
-	main.opts.merge({"mine": 1, "foe": 2, "goal": 3}, true)
+	main.opts.merge({"mine": 1, "foe": 2}, true)
+	main.free.goal = 5
 	main.start_duel()
 	await process_frame
 	var s = main.screen
