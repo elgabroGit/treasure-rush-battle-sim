@@ -251,7 +251,16 @@ func _go() -> void:
 	await wait(0.4)
 	await shot("bustina")
 	for i in 5:
+		ok(find("Salta le bustine") != null, "le bustine iniziali si possono saltare")
 		await open_one()
+		if i == 1:   # tenendo premuto, anche sopra una carta, va al doppio
+			await press(cards()[2], true)
+			await wait(1.0)
+			ok(Engine.time_scale == 2.0, "tenendo premuto va al doppio")
+			await shot("veloce")
+			await press(cards()[2], false)
+			ok(Engine.time_scale == 1.0, "lasciando torna normale")
+			ok(main.screen.get_children().filter(func(c): return c is Inspector).is_empty(), "mentre si apre non si ingrandisce nulla")
 		await until("Prossima bustina" if i < 4 else "Scegli le carte")
 		if i == 0:
 			await shot("aperta")
@@ -267,6 +276,25 @@ func _go() -> void:
 			continue
 		await click("Prossima bustina" if i < 4 else "Scegli le carte")
 	ok(main.screen.story.phase == "draft" and cards().size() == 25, "25 carte tra cui scegliere")
+	# Saltare a meta' di un'apertura: stesse carte, e l'animazione interrotta non lascia niente
+	var tale = main.screen.story
+	var all: Array = tale.draft_cards()
+	var had: Dictionary = tale.owned.duplicate()
+	for p in tale.packs.slice(2):
+		for id in p:
+			tale.owned[id] -= 1
+			if tale.owned[id] == 0:
+				tale.owned.erase(id)
+	tale.phase = "packs"
+	tale.opened = 2
+	main.screen.show_phase()
+	await open_one()
+	await wait(0.9)
+	await click("Salta le bustine")
+	ok(tale.phase == "draft" and cards().size() == 25 and tale.draft_cards() == all and tale.owned == had, "saltando si hanno le stesse carte")
+	await wait(3.0)
+	ok(tale.phase == "draft" and cards().size() == 25 and find("Prossima bustina") == null and Engine.time_scale == 1.0, "l'apertura interrotta si ferma")
+	await shot("saltate")
 	ok(find("Conferma").disabled, "prima servono 10 carte")
 	for i in 11:                # l'undicesima non entra
 		await tap(cards()[i * 2])

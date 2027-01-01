@@ -45,6 +45,10 @@ Cinque carte diverse: tre Comuni, una Non Comune e una a sorpresa.
 
 `_reveal()` di `ui/story.gd` cambia lo spettacolo secondo la rarità: un lampo per le Comuni, scintille azzurre per le Non Comuni, buio e colonna d'oro per le Rare, buco nero e supernova per le Segrete. Il colore della luce che esce dalla bustina anticipa la carta più rara. `aura.gdshader` è la luce che resta dietro la carta.
 
+**Tenendo premuto** lo schermo (o il mouse) mentre una bustina si apre, tutto va al doppio: `_process()` mette `Engine.time_scale` a 2, che accelera insieme attese, carte ed effetti, e lo riporta a 1 quando si lascia. Le carte si possono ingrandire alla fine dell'apertura.
+
+**"Salta le bustine"**, solo per le cinque iniziali, le apre tutte insieme (`_skip_packs()`) e porta alla scelta delle 10 carte. Il contenuto è lo stesso, perché era già deciso.
+
 ## La scala
 
 `rules(n)` prepara le regole del duello. Crescono tutte insieme:

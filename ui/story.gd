@@ -23,6 +23,7 @@ var page: Control             # la schermata di adesso
 var fx: Fx
 var draft: Array = []         # posti scelti tra le carte delle bustine
 var passed := false          # carta nera lasciata dov'era
+var opening := false         # una bustina si sta aprendo: tenendo premuto va al doppio
 var composer: StoryDeck       # l'editor del mazzo, se e' aperto
 
 
@@ -44,6 +45,15 @@ func setup(m: Node) -> void:
 	else:
 		main.sync.guest()
 		_begin()
+
+
+## Tenendo premuto lo schermo (o il mouse) la bustina si apre al doppio della velocita': attese, carte ed effetti insieme.
+func _process(_delta: float) -> void:
+	Engine.time_scale = 2.0 if opening and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 1.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 
 
 func _begin() -> void:
@@ -191,6 +201,7 @@ func _new_page(title: String, music := "story_map") -> void:
 	Audio.music(Playlist.or_else(music, "menu"))
 	_night(1.0 if story.dark else 0.0)
 	composer = null
+	opening = false
 	if page != null:   # mai free(): puo' contenere il pulsante appena premuto
 		page.hide()
 		page.queue_free()
@@ -353,6 +364,8 @@ func _show_pack() -> void:
 	name.position = Vector2(0, 470)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pack.body.add_child(name)
+	if first:
+		_button("Salta le bustine", Rect2(1520, 980, 340, 72), _skip_packs).name = "Salta"
 	var float_ := pack.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
 	float_.tween_property(pack, "position:y", 273.0, 1.2)
 	float_.tween_property(pack, "position:y", 297.0, 1.2)
@@ -364,7 +377,18 @@ func _show_pack() -> void:
 		_open_pack(first), CONNECT_ONE_SHOT)
 
 
+## Apre in un colpo solo le bustine iniziali rimaste: le carte si vedono tutte nella pagina della scelta.
+func _skip_packs() -> void:
+	while not story.open_pack().is_empty():
+		pass
+	story.packs_done()
+	show_phase()
+
+
 func _open_pack(first: bool) -> void:
+	opening = true
+	var hint := _text("Tieni premuto per andare più veloce", int(Style.px(28, 34)), Rect2(360, 920, 1200, 50), Color("dfe8ff"))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var had := story.owned.duplicate()
 	var ids := story.open_pack()
 	var here := page
@@ -388,6 +412,7 @@ func _open_pack(first: bool) -> void:
 		var v := _card(ids[i], 340)
 		v.show_back(NIGHT if story.dark else Style.GOLD)
 		v.outline(Color.TRANSPARENT)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE   # si leggono alla fine: adesso tenere premuto accelera
 		v.place(middle, 0.6)
 		v.go(Vector2(222 + i * 369, 550), 1.0, 0.45)
 		v.clicked.connect(func():
@@ -409,7 +434,13 @@ func _open_pack(first: bool) -> void:
 		await _pause(0.3)
 	if not is_instance_valid(here) or here != page:
 		return
+	opening = false
+	hint.hide()
+	for v in views:
+		v.mouse_filter = Control.MOUSE_FILTER_STOP
 	var more := story.opened < story.packs.size()
+	if first and not more:
+		page.find_child("Salta", false, false).hide()
 	_button("Prossima bustina" if more else ("Scegli le carte" if first else "Continua"), Rect2(710, 910, 500, 110), func():
 		if not more:
 			story.packs_done()
@@ -431,6 +462,8 @@ func _reveal(v: CardView, id: String, r: String, table: Control) -> void:
 			v.outline(c, 3)
 			Audio.play("card_flip")
 			await _pause(0.14)
+			if here != page:
+				return
 			fx.impact(at, Color(c, 0.6), 420.0)
 		"Non Comune":
 			fx.gather(at, c, 30, 240.0, 0.3)
@@ -441,6 +474,8 @@ func _reveal(v: CardView, id: String, r: String, table: Control) -> void:
 			v.outline(c, 4)
 			Audio.play("advantage", "card_flip")
 			await _pause(0.15)
+			if here != page:
+				return
 			v.flash(c, 0.5)
 			fx.impact(at, c, 720.0)
 			fx.burst(at, c, 50, 420.0)
@@ -460,6 +495,8 @@ func _reveal(v: CardView, id: String, r: String, table: Control) -> void:
 			v.outline(c, 6)
 			Audio.play("attack_medium", "effect")
 			await _pause(0.18)
+			if here != page:
+				return
 			_aura(at, c, 0.0, table)
 			v.flash(c, 0.8)
 			fx.shake = 14.0
@@ -467,6 +504,8 @@ func _reveal(v: CardView, id: String, r: String, table: Control) -> void:
 			fx.impact(at, c, 1100.0)
 			fx.burst(at, c, 150, 760.0)
 			await _pause(0.8)
+			if here != page:
+				return
 			v.z_index = 0
 		"Segreta":
 			# Buco nero e supernova: la carta si gira nel mezzo dell'esplosione
