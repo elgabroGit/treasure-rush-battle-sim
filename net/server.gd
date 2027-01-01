@@ -52,6 +52,7 @@ class Knock:
 	var room = null
 	var chat := false
 	var name := ""
+	var look := {}
 	var user := 0
 	var deck: Array = []
 	var at := Time.get_ticks_msec()
@@ -64,6 +65,7 @@ class Player:
 	var room = null
 	var name := ""
 	var user := 0             # numero dell'account, 0 senza account
+	var look := {}            # immagine e premi, per gli altri giocatori
 	var deck: Array = []
 	var token := ""
 	var view = null
@@ -154,7 +156,7 @@ class Room:
 			pl.again = false
 			pl.strikes = 0
 			pl.outbox.clear()
-			pl.post({"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "chat": players[1 - i].chat, "snap": pl.view.snapshot()})
+			pl.post({"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "look": players[1 - i].look, "chat": players[1 - i].chat, "snap": pl.view.snapshot()})
 		await duel.run()
 		if not closed:
 			report.call(self, duel.winner, "fine")
@@ -366,7 +368,7 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 			if m.seq > got:
 				old.raw(m)
 		for k in old.room.knocks:
-			old.raw({"t": "knock", "n": k.n, "name": k.name})
+			old.raw({"t": "knock", "n": k.n, "name": k.name, "look": k.look})
 		_tell_foe(old, {"t": "peer", "on": true})
 		return
 	var err := P.deck_error(msg.get("deck"))
@@ -401,13 +403,14 @@ func _enter(c: Conn, msg: Dictionary) -> void:
 	if msg.user > 0 and room.players.any(func(x): return x.user == msg.user):
 		_refuse(c, "Questa stanza è tua: per giocare serve un altro account.")
 		return
-	_seat(c, room, P.clean_name(msg.get("name")), msg.deck, msg.user, msg.get("chat") == true)
+	_seat(c, room, P.clean_name(msg.get("name")), msg.deck, msg.user, msg.get("chat") == true, msg.look)
 
 
-func _seat(c: Conn, room: Room, who: String, deck: Array, user: int, chat: bool) -> void:
+func _seat(c: Conn, room: Room, who: String, deck: Array, user: int, chat: bool, look: Dictionary) -> void:
 	var pl := Player.new()
 	pl.chat = chat
 	pl.user = user
+	pl.look = look
 	pl.conn = c
 	pl.room = room
 	pl.name = who
@@ -445,6 +448,7 @@ func _account(what: String, data: Dictionary) -> Dictionary:
 ## Controlla il biglietto dell'account e scrive nel messaggio chi e'. Nome e numero li decide il server.
 func _known(c: Conn, msg: Dictionary) -> bool:
 	msg.user = 0
+	msg.look = {}
 	if accounts == "":
 		return true
 	if c.checking:
@@ -464,6 +468,7 @@ func _known(c: Conn, msg: Dictionary) -> bool:
 		return false
 	msg.user = int(r.id)
 	msg.name = r.name
+	msg.look = P.clean_look(r)
 	return true
 
 
@@ -502,7 +507,7 @@ func _list() -> Array:
 		var full: bool = r.players.size() == 2
 		if not full and r.players[0].lost_at > 0:
 			continue
-		out.append({"id": r.id, "vis": r.vis, "names": r.players.map(func(x): return x.name), "rules": r.rules,
+		out.append({"id": r.id, "vis": r.vis, "names": r.players.map(func(x): return x.name), "looks": r.players.map(func(x): return x.look), "rules": r.rules,
 			"turn": r.duel.turn if r.duel != null else 0, "playing": r.playing})
 	return out
 
@@ -547,11 +552,12 @@ func _knock(c: Conn, msg: Dictionary) -> void:
 	k.name = P.clean_name(msg.get("name"))
 	k.deck = msg.deck
 	k.user = msg.user
+	k.look = msg.look
 	k.chat = msg.get("chat") == true
 	c.knock = k
 	room.knocks.append(k)
 	c.ws.send(P.encode({"t": "waiting"}))
-	room.players[0].raw({"t": "knock", "n": k.n, "name": k.name})
+	room.players[0].raw({"t": "knock", "n": k.n, "name": k.name, "look": k.look})
 
 
 func _admit(k: Knock, yes: bool) -> void:
@@ -563,7 +569,7 @@ func _admit(k: Knock, yes: bool) -> void:
 	if room.players.size() != 1:
 		return
 	_unknock(k, "")
-	_seat(c, room, k.name, k.deck, k.user, k.chat)
+	_seat(c, room, k.name, k.deck, k.user, k.chat, k.look)
 
 
 ## Toglie una richiesta. Con un testo avvisa anche chi l'aveva mandata.

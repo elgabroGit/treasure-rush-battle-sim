@@ -17,6 +17,8 @@ Uno shader è un piccolo programma che gira sulla scheda grafica e decide il col
 | `cosmic` | Buco nero e supernova, per attacchi da 99 in su | Effetti |
 | `rays` | Raggi del finale | Tavolo |
 | `title` | Titolo in metallo dorato | Menu |
+| `star` | Premi: stella d'oro, o nera che fuma | Bacheca, online, finale |
+| `portrait` | Illustrazione di una carta ritagliata tonda | Immagine del profilo |
 | `intro`, `intro_title` | Vuoto e titolo dell'avvio | Intro |
 | `table3d` | Il tavolo in prospettiva | [Vista 3D](Carte-e-3D.md) |
 

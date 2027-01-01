@@ -33,6 +33,7 @@ Prima di lavorare leggi quello che serve:
 - `web/index.html`: pagina del gioco nel browser. Lì la musica passa da `ui/web_deck.gd` e le canzoni non stanno nel pacchetto.
 - `core/story.gd`, `ui/story.gd`, `data/story.json`: modalità Storia (regole e salvataggio, schermate, testi e mazzi). I test deviano `Story.file`. `core/replay_agent.gd` riprende un duello ripetendo le risposte: per questo nel motore e nell'IA ogni scelta a caso deve usare `d.rng`.
 - `net/story_sync.gd`: la Storia nell'account, un dispositivo alla volta. Il server degli account va pubblicato prima delle build.
+- `ui/awards.gd`, `shaders/star.gdshader`: immagine e premi dei giocatori. Un premio nuovo va aggiunto in `ALL` lì, in `AWARDS` di `account/server.py` e in `AWARDS` di `net/protocol.gd`. Se cambia il numero di sfide della Storia vanno aggiornate le condizioni in `account/server.py`.
 - `net/deck_sync.gd`: i mazzi nell'account, uguali su tutti i dispositivi. Parte da `DB.on_decks` a ogni `DB.save_user_decks`. Le tendine dei mazzi si fanno con `_deck_option` di `ui/main.gd`; gli indici di `opts.mine` e `opts.foe` si leggono con `deck_names()`.
 - `ui/admin.gd` e `net/tuning.gd`: pannello amministratore. `core/story.gd` applica le differenze dai valori originali (`Story.use`, `clean`). Le password non vanno mai scritte nel codice, nei test o nei documenti: solo l'impronta. I test deviano `Tuning.folder`.
 - `ui/expert.gd` (Modalità esperto), `ui/debug_panel.gd` e `core/checker.gd` (controlli automatici).

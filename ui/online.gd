@@ -5,6 +5,7 @@ const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const Lobby := preload("res://net/lobby.gd")
+const Awards := preload("res://ui/awards.gd")
 const P := preload("res://net/protocol.gd")
 
 const VIS := ["Aperta: chi vuole chiede di entrare", "Solo su invito: in lista, serve il codice", "Nascosta: fuori dalla lista, serve il codice"]
@@ -29,6 +30,7 @@ var code_label: Label
 var room_text: Label
 var asks: VBoxContainer
 var ask_rows := {}
+var wait_face: HBoxContainer
 var wait_text: Label
 var refused := {}              # stanze che hanno detto no
 var target := {}               # stanza a cui si sta chiedendo
@@ -185,6 +187,8 @@ func _build_room(col: Control) -> void:
 
 func _build_wait(col: Control) -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	wait_face = _hbox(col, 0)
+	wait_face.alignment = BoxContainer.ALIGNMENT_CENTER
 	wait_text = _center("", 34, Color.WHITE)
 	col.add_child(wait_text)
 	main._button(col, "Annulla", _cancel)
@@ -248,6 +252,12 @@ func _on_room(c: String) -> void:
 
 func _on_waiting() -> void:
 	show_page("wait")
+	for c in wait_face.get_children():
+		c.hide()
+		c.queue_free()
+	var look := P.clean_look(target.get("looks", [{}])[0])
+	if not look.is_empty():
+		wait_face.add_child(Awards.face(look, target.names[0], 180))
 	wait_text.text = "Richiesta mandata a %s.\nSe accetta, la partita comincia da sola." % target.get("names", ["?"])[0]
 
 
@@ -286,6 +296,7 @@ func _refresh_list() -> void:
 		var full: bool = r.names.size() == 2
 		w.name.text = "%s  contro  %s" % r.names if full else r.names[0]
 		w.info.text = _rules_text(r.rules)
+		_show_faces(w, r.names, r.get("looks", []))
 		w.button.visible = not full and r.vis == "open"
 		w.button.disabled = refused.has(r.id)
 		w.button.text = "Rifiutata" if refused.has(r.id) else "Chiedi di giocare"
@@ -317,6 +328,7 @@ func _refresh_asks() -> void:
 		ask_rows[k.n] = w
 		w.name.text = k.name
 		w.info.text = "vuole giocare con te"
+		_show_faces(w, [k.name], [k.look])
 		w.note.hide()
 		w.button.text = "Accetta"
 		w.button.pressed.connect(_answer.bind(k.n, true))
@@ -350,6 +362,21 @@ static func _rules_text(r: Dictionary) -> String:
 
 # ---------------------------------------------------------------- mattoncini
 
+## Immagine e stelle dei giocatori di una riga. Si rifanno solo se sono cambiate.
+func _show_faces(w: Dictionary, names: Array, looks: Array) -> void:
+	var key := str([names, looks])
+	if w.faces.get_meta("key", "") == key:
+		return
+	w.faces.set_meta("key", key)
+	for c in w.faces.get_children():
+		c.hide()
+		c.queue_free()
+	for i in names.size():
+		var look := P.clean_look(looks[i]) if i < looks.size() else {}
+		if not look.is_empty():
+			w.faces.add_child(Awards.face(look, names[i], Style.px(56, 72)))
+
+
 func _row(parent: Control) -> Dictionary:
 	var box := PanelContainer.new()
 	var st := Style.box(Color(0.07, 0.08, 0.2, 0.9), Color(Style.CYAN, 0.35), 2, 10, 0)
@@ -362,6 +389,8 @@ func _row(parent: Control) -> Dictionary:
 	parent.add_child(box)
 	var line := _hbox(box, 14)
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
+	var faces := _hbox(line, 10)
+	faces.mouse_filter = Control.MOUSE_FILTER_PASS
 	var texts := _vbox(line, 0)
 	texts.mouse_filter = Control.MOUSE_FILTER_PASS
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -378,7 +407,7 @@ func _row(parent: Control) -> Dictionary:
 	b.custom_minimum_size = Vector2(Style.px(230, 300), Style.px(48, 84))
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	line.add_child(b)
-	return {"box": box, "line": line, "name": title, "info": info, "note": note, "button": b, "order": 0}
+	return {"box": box, "line": line, "faces": faces, "name": title, "info": info, "note": note, "button": b, "order": 0}
 
 
 func _center(text: String, px: int, c: Color) -> Label:

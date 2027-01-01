@@ -55,6 +55,25 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     g = st('open', device='tel', label='Telefono'); ok('lease' in g and st('save', lease=f['lease'], data={'step': 1}) == {'lost': True, 'label': 'Telefono', 'forced': False}, 'dispositivo sparito: si prende il posto senza avviso')
     ok(go('/api/story_save', token=T, lease=g['lease'], data=[1])[0] == 400 and go('/api/story_save', token=T, lease=g['lease'], data={'x': 'a' * 100001})[0] == 400, 'storia non valida o enorme')
     ok(st('open', T2, device='pc', label='PC')['data'] is None and st('save', T2, lease=g['lease'], data={})['lost'], 'ognuno ha la sua')
+    # Premi e immagine
+    me = lambda tok: go('/api/me', token=tok)[1]['me']
+    ok(me(T)['awards'] == {} and me(T)['avatar'] == '', 'all\'inizio niente premi')
+    L = st('open', device='pc', label='PC', take=True)['lease']
+    st('save', lease=L, data={'phase': 'over', 'best': 20, 'dark_best': 9}); ok(me(T)['awards'] == {}, 'un passo prima della fine non basta')
+    for strange in ('21', True, None, [30]): st('save', lease=L, data={'phase': 'over', 'best': strange})
+    ok(me(T)['awards'] == {}, 'valori strani non danno premi')
+    st('save', lease=L, data={'phase': 'end', 'best': 21}); w = me(T)['awards']; ok(list(w) == ['story'] and w['story'] > 1e9, 'Storia vinta: stella')
+    st('save', lease=L, data={'phase': 'packs', 'best': 21}); ok(me(T)['awards'] == w, 'ricominciando resta, con la sua data')
+    st('save', lease=L, data={'phase': 'segreta:end', 'best': 21, 'dark_best': 10}); ok(set(me(T)['awards']) == {'story', 'dark'}, 'Storia Segreta: stella nera')
+    st('save', lease=L, data={'step': 5}); ok(len(me(T)['awards']) == 2, 'i premi non si perdono')
+    ok(go('/api/avatar', token=T, avatar='23_BLUE')[1]['me']['avatar'] == '23_BLUE', 'immagine scelta')
+    ok(all(go('/api/avatar', token=T, avatar=x)[0] == 400 for x in ('../x', '23_blue', 5, 'x' * 50)) and me(T)['avatar'] == '23_BLUE', 'immagini non valide')
+    p = go('/api/profile', token=T2, username='mario')[1]['profile']; ok(p['avatar'] == '23_BLUE' and set(p['awards']) == {'story', 'dark'}, 'si vedono nel profilo')
+    x = go('/internal/ticket', key='k', ticket=go('/api/ticket', token=T)[1]['ticket'])[1]; ok(x['avatar'] == '23_BLUE' and sorted(x['awards']) == ['dark', 'story'], 'e li riceve il server di gioco')
+    # Un database di prima dei premi
+    with app.db() as c: c.execute('alter table users drop column awards'); c.execute('alter table users drop column avatar'); c.execute("update stories set data='{\"phase\": \"over\", \"best\": 21}'")
+    app.__init__(D + '/a.db', D + '/mail'); ok(list(me(T)['awards']) == ['story'] and me(T)['avatar'] == '' and me(T2)['awards'] in ({}, {'story': me(T2)['awards'].get('story')}), 'chi aveva gia\' vinto riceve la stella')
+    st('save', lease=L, data={'step': 5})
     # Pannello amministratore
     adm = lambda what, **d: go('/api/admin_' + what, ip=d.pop('at', '9.9.9.9'), **d)
     ok(adm('login', password='')[0] == 403 and adm('login', password='x')[0] == 403, 'senza password scelta non entra nessuno')

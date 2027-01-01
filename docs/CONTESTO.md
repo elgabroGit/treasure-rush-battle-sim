@@ -23,6 +23,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Storia nell'account** (dalla 2.3): con l'accesso si salva lì e segue il giocatore su ogni dispositivo; un dispositivo alla volta, con avviso su quello che la apre per ultimo. Senza account resta sul dispositivo (scelta dell'utente). `net/story_sync.gd`.
 - **Mazzi nell'account** (dalla 2.20): con l'accesso sono gli stessi su ogni dispositivo e si aggiornano da soli; eliminarne uno lo elimina ovunque. Se lo stesso mazzo cambia su due dispositivi si tengono entrambi. Se sullo stesso dispositivo entra un altro account, i mazzi del primo si mettono da parte. Nelle tendine vengono prima i mazzi del giocatore, con la linguetta "TUO", poi quelli di base (scelta dell'utente). `net/deck_sync.gd`.
 - **Account** (dalla 1.4, obbligatori solo per l'online): nome utente, email, password; recupero via email, profilo con campi da mostrare o no, storico delle partite, esportazione ed eliminazione dei dati.
+- **Immagine e premi** (dalla 2.21): nel profilo si sceglie l'illustrazione di una carta come immagine, e la Bacheca mostra i premi: Stella del Tesoro (Storia vinta) e Stella Nera, che fuma (Storia Segreta vinta). Si vedono nell'elenco delle partite, nelle richieste, nel duello online e nel profilo degli altri. Li assegna il server degli account leggendo il salvataggio della Storia, e non si perdono; finché non è conquistata, la Stella Nera in bacheca è "???". `ui/awards.gd`.
 - **Telefono** (dalla 1.6): schermo pieno senza bande nere, carte più grandi, menu semplificato, lettura tenendo premuto, registro e menu del duello a scomparsa. Solo in orizzontale.
 - **Velocità dei duelli** (x1, x2, x4): resta salvata da una partita all'altra (dalla 2.2).
 - **Clicca e conferma** (Opzioni, acceso all'inizio, anche su PC): la mossa vale dopo "Conferma", prima si può annullare.
@@ -38,7 +39,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni, con il video del regolamento (https://youtu.be/CLL1CvJ3qtE?t=120, da 2:00 a 5:05).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.20.1), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 2.21), che giocano insieme.
 
 ## Decisioni dell'utente
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).

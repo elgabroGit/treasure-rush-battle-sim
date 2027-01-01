@@ -4,6 +4,7 @@ extends Control
 const DB := preload("res://core/card_db.gd")
 const Style := preload("res://ui/style.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const Awards := preload("res://ui/awards.gd")
 const SHOWN := {"bio": "Descrizione", "place": "Città", "favorite": "Carta preferita", "stats": "Vittorie e sconfitte", "matches": "Ultime partite"}
 
 var main
@@ -71,6 +72,8 @@ func back() -> void:
 		show_page("login")
 	elif page == "other":
 		show_page("matches")
+	elif page == "avatar":
+		show_page("profile")
 	else:
 		main.show_menu()
 
@@ -83,10 +86,10 @@ func show_page(k: String) -> void:
 		c.hide()
 		c.queue_free()
 	title.text = {"register": "Nuovo account", "forgot": "Password dimenticata", "reset": "Password dimenticata", "login": "Entra"}.get(k, "Il tuo account")
-	if k in ["profile", "matches", "safety", "other"]:
-		for t in [["profile", "Profilo"], ["matches", "Partite"], ["safety", "Sicurezza e dati"]]:
+	if k in ["profile", "awards", "matches", "safety", "other"]:
+		for t in [["profile", "Profilo"], ["awards", "Bacheca"], ["matches", "Partite"], ["safety", "Sicurezza e dati"]]:
 			main._button(tabs, t[1], show_page.bind(t[0])).modulate = Style.GOLD if t[0] == k else Color.WHITE
-	main._button(tabs, "Indietro" if k in ["register", "forgot", "reset", "other"] else "Torna al menu", back)
+	main._button(tabs, "Indietro" if k in ["register", "forgot", "reset", "other", "avatar"] else "Torna al menu", back)
 	if has_method("_page_" + k):
 		call("_page_" + k)
 
@@ -135,7 +138,7 @@ func _ask(what: String, data := {}) -> Dictionary:
 	if not is_inside_tree():
 		return {}
 	status.text = r.get("error", r.get("text", ""))
-	if not acc.inside() and page in ["profile", "matches", "safety", "other"]:
+	if not acc.inside() and page in ["profile", "awards", "avatar", "matches", "safety", "other"]:
 		var why := status.text
 		show_page("login")
 		status.text = why
@@ -171,7 +174,7 @@ func _page_register() -> void:
 	_field("password", "Password", "almeno 8 caratteri", 200, true)
 	_field("again", "Ripeti la password", "", 200, true)
 	main._button(body, "Crea l'account", _register)
-	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, i tuoi mazzi, la tua Storia e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
+	_note("Il server conserva nome utente, email, ciò che scrivi nel profilo, immagine e premi, i tuoi mazzi, la tua Storia e le partite online. Gli altri non vedono mai l'email. La password non viene salvata: ne resta solo un'impronta, da cui non si può risalire. Puoi scaricare o eliminare tutto quando vuoi, da \"Sicurezza e dati\".")
 
 
 func _register() -> void:
@@ -219,7 +222,10 @@ static func _score(s: Dictionary) -> String:
 
 func _page_profile() -> void:
 	var me: Dictionary = acc.me
-	_note("%s, iscritto dal %s. %s" % [me.username, _day(me.created), _score(me.stats)], false)
+	var top := _card(me, me.name)
+	top.add_child(Style.label("%s, iscritto dal %s" % [me.username, _day(me.created)], int(Style.px(22, 28))))
+	top.add_child(Style.label(_score(me.stats), int(Style.px(18, 24)), Color(1, 1, 1, 0.7)))
+	main._button(top, "Cambia immagine", show_page.bind("avatar")).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if not me.verified:
 		_note("Conferma la tua email: ti abbiamo mandato un codice a %s. Serve per poter recuperare la password." % me.email)
 		_code_row()
@@ -252,6 +258,88 @@ func _page_profile() -> void:
 			v[k] = f[k].text
 		if not (await _ask("update", v)).is_empty():
 			status.text = "Profilo salvato.")
+
+
+## Immagine e stelle a sinistra, e a destra una colonna da riempire.
+func _card(p: Dictionary, who: String) -> VBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	body.add_child(row)
+	var wide := Style.px(120, 150)
+	row.add_child(Awards.portrait(p.get("avatar", ""), who, wide))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(col)
+	row.add_child(Awards.stars(p.get("awards", {}).keys(), wide))
+	return col
+
+
+## L'immagine del profilo: l'illustrazione di una carta qualsiasi.
+func _page_avatar() -> void:
+	title.text = "Scegli la tua immagine"
+	var flow := HFlowContainer.new()
+	flow.alignment = FlowContainer.ALIGNMENT_CENTER
+	flow.add_theme_constant_override("h_separation", 12)
+	flow.add_theme_constant_override("v_separation", 12)
+	body.add_child(flow)
+	var wide := Style.px(122, 168)
+	for id in [""] + DB.cards().keys().filter(func(x): return DB.cards()[x].colore != "VOID"):
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(wide, wide)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS   # si scorre anche trascinando sulle immagini
+		b.tooltip_text = DB.cards()[id].nome if id != "" else "Nessuna immagine"
+		b.set_meta("avatar", id)
+		for s in ["normal", "pressed"]:
+			b.add_theme_stylebox_override(s, Style.box(Color.TRANSPARENT, Style.GOLD if id == acc.me.get("avatar", "") else Color.TRANSPARENT, 3, 12))
+		var art := Awards.portrait(id, acc.me.name, wide - 14)
+		art.position = Vector2(7, 7)
+		b.add_child(art)
+		b.pressed.connect(func():
+			if not (await _ask("avatar", {"avatar": id})).is_empty():
+				show_page("profile")
+				status.text = "Immagine salvata.")
+		flow.add_child(b)
+
+
+## I premi conquistati, e quelli che mancano.
+func _page_awards() -> void:
+	_note("I premi li vedono anche gli altri giocatori: nel tuo profilo, nell'elenco delle partite e quando giochi online.")
+	_shelf(acc.me.get("awards", {}), true)
+	var r := await _ask("me")   # un premio puo' essere appena arrivato, anche da un altro dispositivo
+	if page == "awards" and not r.is_empty():
+		show_page_quiet()
+
+
+func show_page_quiet() -> void:
+	for c in body.get_children().slice(1):
+		c.hide()
+		c.queue_free()
+	_shelf(acc.me.get("awards", {}), true)
+
+
+func _shelf(won: Dictionary, all: bool) -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 40)
+	body.add_child(row)
+	for k in Awards.ALL:
+		if not all and not won.has(k):
+			continue
+		var has := won.has(k)
+		var a: Dictionary = Awards.ALL[k]
+		var col := VBoxContainer.new()
+		col.custom_minimum_size.x = Style.px(420, 560)
+		row.add_child(col)
+		var star := Awards.star(k if has or not a.has("secret") else "story", Style.px(300, 340), has)
+		star.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(star)
+		for t in [[a.name if has or not a.has("secret") else "???", Style.px(32, 40), Style.GOLD if has else Color(1, 1, 1, 0.6)],
+				[a.text if has else a.how, Style.px(20, 26), Color(1, 1, 1, 0.8)], ["Conquistata il %s" % _day(won[k]) if has else "", Style.px(18, 24), Color(1, 1, 1, 0.55)]]:
+			var l := Style.label(t[0], int(t[1]), t[2])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(l)
 
 
 ## Campo per il codice di conferma dell'email.
@@ -311,7 +399,10 @@ func _open(username: String) -> void:
 	show_page("other")
 	var p: Dictionary = r.profile
 	title.text = p.name
-	_note("Nome utente: %s, iscritto dal %s" % [p.username, _day(p.created)], false)
+	_card(p, p.name).add_child(Style.label("Nome utente: %s, iscritto dal %s" % [p.username, _day(p.created)], int(Style.px(22, 28))))
+	if not p.get("awards", {}).is_empty():
+		_head("Bacheca")
+		_shelf(p.awards, false)
 	for k in ["place", "favorite", "bio"]:
 		if p.get(k, "") != "":
 			_head(SHOWN[k])

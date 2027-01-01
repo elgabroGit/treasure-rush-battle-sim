@@ -8,6 +8,7 @@ const Style := preload("res://ui/style.gd")
 const Audio := preload("res://ui/audio.gd")
 const CardView := preload("res://ui/card_view.gd")
 const Inspector := preload("res://ui/inspector.gd")
+const Awards := preload("res://ui/awards.gd")
 const StoryDeck := preload("res://ui/story_deck.gd")
 const Fx := preload("res://ui/fx.gd")
 const Settings := preload("res://ui/settings.gd")
@@ -707,5 +708,13 @@ func _show_end() -> void:
 		"Hai vinto tutti i %d duelli.\nCi sei riuscito alla caccia n. %d.\n\nNella prossima caccia, guarda bene cosa resta sul tavolo dopo le bustine." % [story.count(), story.tries], 46, Rect2(260, 300, 1400, 300))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var won := "dark" if story.dark else "story"
+	var star := Awards.star(won, 230)
+	star.position = Vector2(845, 96)
+	page.add_child(star)
+	var here: bool = main.account.on() and main.account.inside()
+	var prize := _text("Hai conquistato la %s!%s" % [Awards.ALL[won].name, " È nella bacheca del tuo account." if here else " Con un account resta in bacheca e la vedono gli altri giocatori."],
+		int(Style.px(28, 32)), Rect2(260, 640, 1400, 60), Style.VOID if story.dark else Style.GOLD)
+	prize.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button("Torna al menu", Rect2(460, 760, 480, 110), main.show_menu, true)
 	_button("Ricomincia la storia", Rect2(980, 760, 480, 110), _restart)

@@ -26,7 +26,7 @@ var last_answer := {}
 var chat: Array = []          # messaggi con l'avversario: [mio?, testo]
 var talked: Array = []        # quando sono partiti gli ultimi
 var again := false            # rivincita chiesta e non ancora iniziata
-var knocks: Array = []        # richieste per la propria stanza: {n, name}
+var knocks: Array = []        # richieste per la propria stanza: {n, name, look}
 var lost_for := -1.0          # secondi dalla caduta della linea, -1 se collegati
 var retry := 0.0
 var opening := 0.0
@@ -199,7 +199,7 @@ func _receive(msg: Dictionary) -> void:
 		"waiting":
 			waiting.emit()
 		"knock":
-			knocks.append({"n": msg.n, "name": msg.name})
+			knocks.append({"n": msg.n, "name": msg.name, "look": P.clean_look(msg.get("look"))})
 			knocked.emit()
 		"unknock":
 			knocks = knocks.filter(func(k): return k.n != msg.n)

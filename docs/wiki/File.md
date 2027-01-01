@@ -83,6 +83,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `net/lobby.gd` | Collegamento per l'elenco delle stanze | [Online](Online.md) |
 | `net/server.tscn`, `net/server.gd` | Server di gioco | [Server](Server.md) |
 | `net/account.gd` | Richieste agli account | [Account](Account.md) |
+| `ui/awards.gd` | Immagine e premi dei giocatori | [Account](Account.md#immagine-e-premi) |
 | `net/deck_sync.gd` | I mazzi nell'account, uguali su ogni dispositivo | [Account](Account.md#i-mazzi-su-tutti-i-dispositivi) |
 | `net/story_sync.gd` | La Storia nell'account, un dispositivo alla volta | [Storia](Storia.md) |
 | `net/tuning.gd` | Valori della Storia pubblicati per tutti o solo sul dispositivo | [Amministratore](Amministratore.md) |
@@ -98,7 +99,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 
 ## `shaders/`
 
-Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, `slot`, `track`, `card`, `card_back`, `beam`, `impact`, `shield`, `shockwave`, `cosmic`, `rays`, `title`, `intro`, `intro_title`, `table3d`. Versioni leggere: `nebula_lite`, `table_lite`, `card_lite`, `card_back_lite`.
+Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, `slot`, `track`, `card`, `card_back`, `beam`, `impact`, `shield`, `shockwave`, `cosmic`, `rays`, `title`, `intro`, `intro_title`, `table3d`, `star`, `portrait`. Versioni leggere: `nebula_lite`, `table_lite`, `card_lite`, `card_back_lite`.
 
 ## `tests/`
 

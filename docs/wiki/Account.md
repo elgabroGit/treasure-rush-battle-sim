@@ -17,7 +17,7 @@ Ogni richiesta è un POST con dentro del JSON. L'indirizzo decide la funzione: `
 |---|---|
 | Senza accesso | `register`, `login`, `forgot`, `reset` |
 | Accesso | `me`, `logout`, `password`, `email`, `verify`, `resend` |
-| Profilo | `update`, `profile` |
+| Profilo | `update`, `avatar`, `profile` |
 | Mazzi e partite | `decks`, `save_decks`, `matches` |
 | Storia | `story_open`, `story_save`, `story_ping`, `story_close` |
 | I tuoi dati | `export`, `delete` |
@@ -39,6 +39,8 @@ erDiagram
         text name
         text shown "campi visibili"
         text decks
+        text avatar "numero di una carta"
+        text awards "premi e date"
     }
     sessions {
         text hash "impronta della chiave"
@@ -134,6 +136,14 @@ Il servizio distribuisce anche i valori della Storia scelti dal [pannello ammini
 ## Nel gioco
 
 `net/account.gd` ha una sola funzione importante: `await ask("nome", dati)`. Risponde sempre con un dizionario; se contiene `error`, è già il testo da mostrare. Se il server dice che l'accesso è scaduto, dimentica la chiave.
+
+## Immagine e premi
+
+L'immagine del profilo è l'illustrazione di una carta: nel database c'è solo il suo numero, e il gioco la ritaglia tonda con `shaders/portrait.gdshader`. Così non servono file caricati dai giocatori.
+
+I premi li decide il server, mai il gioco: a ogni salvataggio della Storia `award()` controlla le condizioni di `AWARDS` e scrive la data di quelli nuovi. Un premio vinto non si toglie. Chi aveva già finito la Storia l'ha ricevuto quando la colonna è stata aggiunta.
+
+Il server di gioco riceve immagine e premi insieme al biglietto e li mette nell'elenco delle stanze (`looks`), nelle richieste e nel messaggio `start` (`look`). Le versioni vecchie del gioco li ignorano. Li disegna [ui/awards.gd](../../ui/awards.gd).
 
 ## I mazzi su tutti i dispositivi
 

@@ -10,6 +10,7 @@ signal ended(winner)       # appena la partita finisce, prima di "Vittoria" o "S
 const WHERE := ["a sinistra", "al centro", "a destra"]
 const Duel := preload("res://core/duel.gd")
 const AI := preload("res://core/ai_agent.gd")
+const Awards := preload("res://ui/awards.gd")
 const Thinker := preload("res://core/thinker.gd")
 const Effects := preload("res://core/effects.gd")
 const Replay := preload("res://core/replay_agent.gd")
@@ -55,7 +56,7 @@ var brain := Thinker.NORMAL       # bravura dell'IA (vedi LEVELS in core/thinker
 var declared := false             # il livello dell'IA si legge sul tavolo. Nella Storia no
 var foe_moves: Array = []         # Storia: mosse gia' fatte dall'IA che ragiona, per non ripensarle quando si riprende
 var thinker: Thinker = null
-var badge: Label = null           # livello dell'IA
+var badge: Control = null         # livello dell'IA, o immagine e premi dell'avversario online
 var peeks := 0                    # quante volte il Cheater ha guardato le carte
 var duel: Duel
 
@@ -228,10 +229,10 @@ func _breathe() -> void:
 
 ## Contro l'IA si legge sempre che livello ha. Il Cheater lo ammette.
 func _badge() -> void:
-	badge = Style.label("IA " + Thinker.LEVELS[brain], int(Style.px(20, 28)), Style.PINK if brain >= 2 else Color("9aa4c8"))
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.size = Vector2(220, Style.px(28, 38))
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var level := Style.label("IA " + Thinker.LEVELS[brain], int(Style.px(20, 28)), Style.PINK if brain >= 2 else Color("9aa4c8"))
+	level.size = Vector2(220, Style.px(28, 38))
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge = level
 	stage.add_child(badge)
 	_put_badge()
 	if brain >= 2:
@@ -271,6 +272,13 @@ func _start_online() -> void:
 	net.line.connect(func(t): net_line.text = t)
 	net.got.connect(_net_wake)
 	_log("Avversario: [b]%s[/b]" % foe_name)
+	var look := P.clean_look(info.get("look"))
+	if not look.is_empty():
+		badge = Awards.face(look, foe_name, Style.px(52, 64))
+		badge.alignment = BoxContainer.ALIGNMENT_CENTER
+		badge.size = Vector2(220, Style.px(52, 64))
+		stage.add_child(badge)
+		_put_badge()
 	_refresh()
 	chat = Chat.new()
 	add_child(chat)

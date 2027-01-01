@@ -22,6 +22,11 @@ MAX_TUNING = 100_000
 MAX_STORY = 100_000
 STORY_LIVE_S = 120               # senza notizie da un dispositivo per questo tempo, la sua Storia e' considerata chiusa
 PUBLIC = ['bio', 'place', 'favorite', 'stats', 'matches']   # cosa si puo' mostrare agli altri
+# Premi: nome e condizione sul salvataggio della Storia. Una volta vinti restano, anche se poi la Storia si allunga.
+AWARDS = {'story': lambda s: num(s.get('best')) >= 21 or s.get('phase') == 'end',
+          'dark': lambda s: num(s.get('dark_best')) >= 10 or s.get('phase') == 'segreta:end'}
+# Colonne aggiunte a "users" dopo la prima versione
+LATER = {'avatar': "text not null default ''", 'awards': "text not null default '{}'"}
 SCHEMA = """
 create table if not exists users(id integer primary key, username text unique collate nocase not null,
   email text unique collate nocase not null, pw text not null, name text not null, bio text not null default '',
@@ -47,6 +52,8 @@ class Bad(Exception):
     def __init__(self, text, code=400):
         super().__init__(text); self.code = code
 
+
+def num(v): return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
 
 def digest(s): return hashlib.sha256(s.encode()).hexdigest()
 
@@ -111,7 +118,12 @@ class App:
         self.key = os.environ.get('INTERNAL_KEY', '')
         self.admin_hash, self.admins = os.environ.get('ADMIN_HASH', ''), {}
         self.tickets, self.lock = {}, threading.Lock()
-        with self.db() as c: c.executescript('pragma journal_mode=wal;' + SCHEMA)
+        with self.db() as c:
+            c.executescript('pragma journal_mode=wal;' + SCHEMA)
+            have = {r['name'] for r in c.execute('pragma table_info(users)')}
+            for k in LATER.keys() - have: c.execute(f'alter table users add column {k} {LATER[k]}')
+            if 'awards' not in have:   # chi aveva gia' vinto la Storia riceve subito il suo premio
+                for r in c.execute("select user, data from stories where data<>''").fetchall(): self.award(c, r['user'], json.loads(r['data']))
 
     def db(self):
         c = sqlite3.connect(self.path, timeout=10); c.row_factory = sqlite3.Row
@@ -167,6 +179,12 @@ class App:
         if now - r['seen'] > 3600: c.execute('update sessions set seen=? where hash=?', (now, digest(token)))
         return r
 
+    # ---- premi
+    def award(self, c, uid, story):
+        have = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
+        new = {k: int(time.time()) for k, won in AWARDS.items() if k not in have and won(story)}
+        if new: c.execute('update users set awards=? where id=?', (json.dumps(have | new), uid))
+
     # ---- cosa si vede
     def stats(self, c, uid):
         r = c.execute('select count(*) n, sum(case when (p0=:u and winner=0) or (p1=:u and winner=1) then 1 else 0 end) w, sum(winner=-1) d from matches where p0=:u or p1=:u', {'u': uid}).fetchone()
@@ -183,7 +201,8 @@ class App:
 
     def me(self, c, uid):
         u = c.execute('select * from users where id=?', (uid,)).fetchone()
-        return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created')} | {
+        return {k: u[k] for k in ('username', 'email', 'name', 'bio', 'place', 'favorite', 'created', 'avatar')} | {
+            'awards': json.loads(u['awards']),
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
@@ -280,6 +299,12 @@ class App:
             text(d, 'favorite', 60), json.dumps([k for k in PUBLIC if k in shown]), u['id']))
         return {'me': self.me(c, u['id'])}
 
+    def api_avatar(self, c, d, u):
+        """L'immagine e' l'illustrazione di una carta: qui arriva solo il suo numero, vuoto per toglierla."""
+        v = text(d, 'avatar', 20)
+        if v and not re.fullmatch('[0-9]{2}_[A-Z]{3,8}', v): raise Bad('Immagine non valida.')
+        c.execute('update users set avatar=? where id=?', (v, u['id'])); return {'me': self.me(c, u['id'])}
+
     def confirm(self, d, u):
         self.limit.hit(f"pw{u['id']}", 8, 600)
         if not isinstance(d.get('old'), str) or not check_pw(d['old'][:200], u['pw']): raise Bad('La password attuale è sbagliata.')
@@ -328,6 +353,7 @@ class App:
         if len(raw) > MAX_STORY: raise Bad('Storia non valida.')
         n = c.execute('update stories set data=?, rev=rev+1, writer=device, seen=? where user=? and owner=?', (raw, int(time.time()), u['id'], digest(text(d, 'lease', 60)))).rowcount
         if not n: return self.story_lost(c, u['id'])
+        self.award(c, u['id'], data)
         return {'rev': c.execute('select rev from stories where user=?', (u['id'],)).fetchone()['rev']}
 
     def api_story_ping(self, c, d, u):
@@ -342,7 +368,7 @@ class App:
     def api_profile(self, c, d, u):
         r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
         if not r: raise Bad('Giocatore non trovato.')
-        show = json.loads(r['shown']); out = {'username': r['username'], 'name': r['name'], 'created': r['created']}
+        show = json.loads(r['shown']); out = {'username': r['username'], 'name': r['name'], 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards'])}
         for k in ('bio', 'place', 'favorite'):
             if k in show: out[k] = r[k]
         if 'stats' in show: out['stats'] = self.stats(c, r['id'])
@@ -368,9 +394,9 @@ class App:
     # ---- richieste del server di gioco
     def internal_ticket(self, c, d):
         with self.lock: v = self.tickets.pop(digest(text(d, 'ticket', 100)), None)
-        u = c.execute('select id, username, name from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
+        u = c.execute('select id, username, name, avatar, awards from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
         if not u: raise Bad('Accesso non valido: entra di nuovo nel tuo account.')
-        return dict(u)
+        return dict(u) | {'awards': list(json.loads(u['awards']))}
 
     def internal_match(self, c, d):
         ids = [d['p0'], d['p1']]

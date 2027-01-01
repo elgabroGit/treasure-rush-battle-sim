@@ -1,0 +1,69 @@
+## Immagine e premi di un giocatore: si vedono nel profilo, nell'elenco delle partite e durante un duello online.
+## Un premio nuovo si aggiunge qui, in AWARDS di account/server.py (che decide chi l'ha vinto) e in P.AWARDS.
+extends RefCounted
+
+const DB := preload("res://core/card_db.gd")
+const Style := preload("res://ui/style.gd")
+const CardView := preload("res://ui/card_view.gd")
+## "secret": finche' non e' conquistato, in bacheca non si dice che cos'e'.
+const ALL := {
+	"story": {"name": "Stella del Tesoro", "text": "Hai vinto tutti i duelli della Storia.", "how": "Vinci tutti i duelli della Storia."},
+	"dark": {"name": "Stella Nera", "text": "Hai vinto tutti i duelli della Storia Segreta.", "how": "Qualcosa che non si trova alla luce.", "secret": true},
+}
+
+
+static func star(key: String, wide: float, earned := true) -> ColorRect:
+	var s := Style.shader_rect("star", Rect2(0, 0, wide, wide))
+	s.custom_minimum_size = Vector2(wide, wide)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.material.set_shader_parameter("dark", 1.0 if key == "dark" else 0.0)
+	s.material.set_shader_parameter("earned", 1.0 if earned else 0.0)
+	s.material.set_shader_parameter("seed", randf() * 20.0)
+	return s
+
+
+## Le stelle conquistate, una accanto all'altra.
+static func stars(won: Array, wide: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(-wide * 0.3))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in ALL:
+		if k in won:
+			row.add_child(star(k, wide))
+	return row
+
+
+## L'immagine scelta; senza, l'iniziale del nome.
+static func portrait(id: String, who: String, wide: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.custom_minimum_size = Vector2(wide, wide)
+	t.size = t.custom_minimum_size
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.material = Style.shader("portrait")
+	if DB.cards().has(id):
+		t.texture = load(CardView.art_path(id, wide <= 200.0))
+		t.material.set_shader_parameter("rim", Style.BY_COLOUR[DB.cards()[id].colore])
+		return t
+	t.texture = PlaceholderTexture2D.new()
+	t.material.set_shader_parameter("plain", Color.from_hsv(absi(who.hash()) % 360 / 360.0, 0.55, 0.5))
+	t.material.set_shader_parameter("rim", Color(Style.CYAN, 1.0))
+	var l := Style.label(who.left(1).to_upper(), int(wide * 0.5), Color.WHITE)
+	l.add_theme_font_override("font", Style.BOLD_FONT)
+	l.size = t.size
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.add_child(l)
+	return t
+
+
+## Immagine e stelle di un giocatore visto online. "look" arriva dal server (P.clean_look); vuoto senza account.
+static func face(look: Dictionary, who: String, wide: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(portrait(look.get("avatar", ""), who, wide))
+	row.add_child(stars(look.get("awards", []), wide * 1.25))
+	return row
