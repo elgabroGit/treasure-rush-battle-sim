@@ -56,6 +56,7 @@ Questi numeri salgono soltanto: `climber_count()` somma ciò che è arrivato dal
 - **Bustina:** fluttua nel negozio (`drift` di `ui/card_view.gd`), poi si apre con `ui/unpack.gd`, come nella Storia.
 - **Officina:** la carta brucia e i pezzi volano nel contatore (`Fx.shards`); creando, fanno la strada al contrario.
 - **Suoni dell'Officina:** `grade()` di `ui/ladder_forge.gd` dà un livello da 0 a 3. Conta la carta più rara, oppure i Frammenti ottenuti: se bastano per creare una Rara valgono come una Rara.
+- **Creare una carta:** `_forge()` nello stesso file. Suoni (`FORGE`), luci e particelle crescono con la rarità; per una Segreta c'è anche la scritta a tutto schermo.
 - **Carte occupate:** se un mazzo usa tutte le copie, sulla carta compare "Non sbriciolabile" con il nome del mazzo (`holders()`, `show_note` di `ui/card_view.gd`).
 - **Risultato:** `_show_result()` mostra timbro, raggi, coriandoli e punti che si contano. In duello si vedono immagine, premi e rank di entrambi.
 

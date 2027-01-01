@@ -203,15 +203,51 @@ func _add(id: String) -> void:
 	if busy or climb.is_empty() or plus_btn.disabled:
 		return
 	if await _send("craft", {"card": id}, "Creata: %s" % DB.cards()[id].nome):
-		Audio.play("card_place")
-		views[id].flash(Style.GOLD, 0.6)
-		var c: Color = TINT[kind(id)]   # i Frammenti escono dal contatore e diventano la carta
-		var at := _mid(preview)
-		fx.shards(_mid(state), Vector2(90, 20), at, c, 22, func():
-			preview.flash(c, 0.8)
-			fx.impact(at, c, 620.0)
-			fx.burst(at, c, 80, 600.0)
-			fx.popup("Creata!", at, c, 72, true))
+		views[id].flash(TINT[kind(id)], 0.6)
+		_forge(id)
+
+
+const FORGE := [["card_place", "advantage"], ["effect", "forge_uncommon"], ["pack_charge", "forge_rare"], ["pack_charge", "forge_secret"]]
+
+## I Frammenti escono dal contatore e diventano la carta. Piu' e' rara, piu' lo spettacolo e' grande.
+func _forge(id: String) -> void:
+	var c: Color = TINT[kind(id)]
+	var big: int = TINT.keys().find(kind(id))
+	var at := _mid(preview)
+	Audio.play(FORGE[big][0])
+	if big > 1:
+		fx.dim(0.45 + big * 0.07, 0.2, 1.1 + big * 0.3)
+	# La carta sta sopra al buio, e si accende quando i Frammenti la raggiungono
+	var copy := CardView.new(SIDE_W)
+	copy.show_face(id)
+	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	copy.place(at, 1.0)
+	copy.outline(c, 3 + big)
+	fx.add_child(copy)
+	copy.charge(1.0 + big * 0.04, 0.75)
+	if big > 0:
+		fx.gather(at, c, 30 + big * 35, 240.0 + big * 60.0, 0.7)
+	fx.shards(_mid(state), Vector2(90, 20), at, c, 16 + big * 16, func():
+		Audio.play(FORGE[big][1], "", 0.0)
+		copy.charge(1.0, 0.25)
+		copy.flash(c if big < 3 else Color.WHITE, 0.7 + big * 0.15)
+		fx.impact(at, c, 560.0 + big * 220.0)
+		fx.burst(at, c, 50 + big * 40, 480.0 + big * 130.0)
+		if big > 0:
+			fx.embers(at + Vector2(0, preview.size.y * 0.4), Vector2(preview.size.x * 0.4, 10), c)
+		if big > 1:
+			fx.shockwave(at, 0.01 + big * 0.012)
+			fx.beam(at + Vector2(0, 260), Vector2(at.x, -80), 200.0 + big * 80.0, c, 0.7, 0.4)
+		if big > 2:
+			for k in 3:
+				fx.burst(at, [Style.GOLD, Style.CYAN, Style.PINK][k], 80, 600.0 + k * 200.0)
+			fx.banner("Carta Segreta creata!", c, 1.0)
+		else:
+			fx.popup("Creata!", at, c, 64 + big * 12, true)
+		var t := copy.create_tween()
+		t.tween_interval(0.7 + big * 0.4)
+		t.tween_property(copy, "modulate:a", 0.0, 0.25)
+		t.tween_callback(copy.queue_free))
 
 
 ## Le copie oltre il massimo che si puo' mettere in un mazzo.

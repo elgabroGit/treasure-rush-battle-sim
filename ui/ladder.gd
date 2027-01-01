@@ -911,7 +911,9 @@ func _top() -> void:
 		_line(row, "%d°" % i, Style.px(28, 34), c).custom_minimum_size.x = 70
 		row.add_child(Awards.rank(int(x.points), Style.px(64, 76)))
 		_line(row, P.rank_name(int(x.points)), Style.px(23, 28), Color("dfe8ff")).custom_minimum_size.x = Style.px(150, 180)
-		row.add_child(Awards.face(P.clean_look(x), str(x.name), Style.px(52, 64), false))   # il rank e' gia' a sinistra
+		var face := Awards.face(P.clean_look(x), str(x.name), Style.px(52, 64), false)   # il rank e' gia' a sinistra
+		face.custom_minimum_size.x = Style.px(52, 64) * 2.25   # anche senza premio il posto resta: i nomi stanno in colonna
+		row.add_child(face)
 		var n := _line(row, str(x.name), Style.px(28, 34), c)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		n.clip_text = true

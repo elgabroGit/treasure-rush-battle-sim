@@ -38,6 +38,7 @@ Se la musica e' spenta, a fine partita suonano gli effetti `victory` e `defeat`.
 | `pack_open` / `pack_open_rare` | la bustina scoppia; la seconda se dentro c'è almeno una Rara | strappo, colpo e accordo luminoso | 1-3 s |
 | `crumble_uncommon` / `_rare` / `_secret` | una carta si sbriciola (le Comuni usano `card_draw`) | vetro che si rompe, sempre più grande | 1-2 s |
 | `shards_uncommon` / `_rare` / `_secret` | i Frammenti arrivano nel contatore (le Comuni usano `marker_good`) | note che salgono, sempre più ricche | 1-4 s |
+| `forge_uncommon` / `_rare` / `_secret` | una carta creata nell'Officina prende forma (le Comuni usano `advantage`) | colpi di martello sull'incudine, poi un accordo sempre più ricco | 1-4 s |
 | `flow` | posizionamenti finiti, scia nel verso degli scontri | fruscio con tre note che salgono | 0,8 s |
 | `card_burn` | carta eliminata | fiammata, disintegrazione | 0,8 s |
 | `turn_start` | inizio turno | gong o whoosh profondo | 1 s |

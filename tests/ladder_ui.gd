@@ -220,7 +220,16 @@ func _run() -> void:
 	await shot("05_bloccate")
 	var rare: String = DB.cards().keys().filter(func(id): return f.kind(id) == "Rara")[0]
 	await ok([f.grade([cheap], 5), f.grade([cheap], 50), f.grade([rare], 30), f.grade([cheap], 150), f.grade([cheap], 500)] == [0, 1, 2, 2, 3], "suoni piu' belli per carte rare o tanti Frammenti")
-	for two in f.SOUNDS:
+	for i in 4:   # creare: uno spettacolo per ogni rarita'
+		var made: String = DB.cards().keys().filter(func(id): return f.views.has(id) and f.kind(id) == f.TINT.keys()[i])[0]
+		f._pick(made)
+		await create_timer(0.5).timeout
+		f._forge(made)
+		await create_timer(1.15).timeout
+		await shot("05_crea%d" % i)
+		await create_timer(2.6).timeout
+	await ok(not f.fx.get_children().any(func(n): return n.get_script() == load("res://ui/card_view.gd")), "finito l'effetto la copia sparisce")
+	for two in f.SOUNDS + f.FORGE:
 		for x in two:
 			await ok(not (load("res://ui/audio.gd").me.find("sfx", x) + load("res://ui/audio.gd").me.find("placeholder/sfx", x)).is_empty(), "suono " + x)
 	await press("Indietro")
@@ -242,8 +251,18 @@ func _run() -> void:
 	await ok(await until(func(): return main.climb.decks.has("Prova")) and await until(func(): return main.screen.get("page") == "decks"), "mazzo nuovo salvato")
 	await until(func(): return not main.screen.busy and find("Classifica") != null and not find("Classifica").disabled)
 	await shot("08_mazzi")
+	# I nomi restano in colonna, con o senza un premio accanto
+	var mine := func(): return main.screen.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.is_visible_in_tree() and n.get_meta("profilo", "") == user)[0]
 	await press("Classifica")
 	await until(func(): return not main.screen.busy)
+	var bare: Control = mine.call()
+	var x: float = bare.get_child(4).global_position.x
+	await ok(bare.get_child(3).get_child_count() == 1, "senza premi solo l'immagine")
+	OS.execute("python", ["-c", "import sqlite3,sys;c=sqlite3.connect(sys.argv[1],timeout=10);c.execute('update users set awards=? where username=?',(chr(123)+chr(34)+'packs5'+chr(34)+':1'+chr(125),sys.argv[2]));c.commit()", base, user])
+	await main.account.ask("badge", {"badge": "packs5"})
+	await press("Classifica")
+	await until(func(): return not main.screen.busy)
+	await ok(mine.call().get_child(3).get_child_count() == 2 and is_equal_approx(mine.call().get_child(4).global_position.x, x), "con il premio il nome non si sposta")
 	await shot("09_classifica")
 	await card(main.screen.find_children("*", "HBoxContainer", true, false).filter(func(n): return n.get_meta("profilo", "") == user)[0], "Iscritto dal", "classifica")
 	await press("Gioca")
