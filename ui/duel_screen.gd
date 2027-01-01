@@ -64,6 +64,7 @@ var duel: Duel
 var net: Node = null
 var info := {}             # messaggio "start" del server
 var mirror: P.Mirror
+var my_badge: Control = null      # immagine, premi e rank propri, online
 var foe_name := "Avversario"
 var flip := false          # sul server siamo il giocatore 1: sinistra e destra invertite
 var clock := -1.0          # secondi rimasti per la mossa, -1 fermo
@@ -72,6 +73,8 @@ var net_line := Style.label("", 20, Color("ff9f6b"))
 var clock_label := Style.label("", 26, GOLD)
 
 var sky: ColorRect
+var evil := 0.0                # quanto le Nere in campo incupiscono lo sfondo
+var evil_tween: Tween
 var motes: CPUParticles2D        # pulviscolo dorato quando stai vincendo
 var stage := Control.new()         # tutto cio' che trema
 var cards := Control.new()
@@ -243,6 +246,21 @@ func _badge() -> void:
 ## Sul tavolo, sotto VINCE LUI: dall'altra parte del numero del turno.
 func _put_badge() -> void:
 	badge.position = Vector2(MID - 600.0, lay.track + Style.px(14, 20))
+	if my_badge != null:   # dall'altra parte, sotto "VINCI TU": il passo scende di una riga
+		my_badge.position = Vector2(MID + 380.0, badge.position.y)
+		step_label.position.y = badge.position.y + my_badge.size.y + 2.0
+
+
+func _profile(look: Dictionary, who: String, points: int, bot := false) -> Control:
+	var row := Awards.face(look, who, Style.px(52, 64))
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.size = Vector2(220, Style.px(52, 64))
+	if points >= 0:
+		row.add_child(Awards.rank(points, Style.px(62, 76)))
+	if bot:
+		row.add_child(Awards.bot(int(Style.px(15, 20))))
+	stage.add_child(row)
+	return row
 
 
 const PEEKS := ["sbircia la tua mano.", "guarda sotto le tue carte coperte.", "ha già letto quello che hai in mano.", "fa finta di niente. Ma ha visto tutto."]
@@ -274,14 +292,11 @@ func _start_online() -> void:
 	_log("Avversario: [b]%s[/b]" % foe_name)
 	var look := P.clean_look(info.get("look"))
 	if not look.is_empty():
-		badge = Awards.face(look, foe_name, Style.px(52, 64))
-		badge.alignment = BoxContainer.ALIGNMENT_CENTER
-		badge.size = Vector2(220, Style.px(52, 64))
-		if info.has("ladder"):
-			badge.add_child(Awards.rank(info.ladder.points, Style.px(62, 76)))
-			if info.ladder.bot:
-				badge.add_child(Awards.bot(int(Style.px(15, 20))))
-		stage.add_child(badge)
+		var climb: Dictionary = info.get("ladder", {})
+		badge = _profile(look, foe_name, int(climb.get("points", -1)), climb.get("bot", false))
+		var mine := P.clean_look(info.get("mine"))
+		if not mine.is_empty():
+			my_badge = _profile(mine, str(info.get("me", "")), int(climb.get("mine", -1)))
 		_put_badge()
 	if info.has("ladder"):
 		_log("Scalata: %s è [b]%s[/b]. Token: tu %d, %s %d." % [foe_name, P.rank_name(info.ladder.points), info.ladder.tokens[0], foe_name, info.ladder.tokens[1]])
@@ -367,6 +382,8 @@ func _net_gone() -> void:
 func _static_ui() -> void:
 	sky = Style.bleed(Style.shader_rect("nebula", Style.full()))
 	sky.material.set_shader_parameter("dark", 1.0 if dark else 0.0)
+	if info.has("ladder"):   # il colore del proprio rank
+		Awards.sky(sky.material, int(info.ladder.get("mine", info.ladder.points)))
 	add_child(sky)
 	motes = Fx.motes(GOLD)
 	sky.add_child(motes)
@@ -1464,6 +1481,22 @@ func _set_mood(x: float) -> void:
 	motes.emitting = x > 0.05
 
 
+## Con una Nera scoperta in campo lo sfondo si fa nero e malvagio; nella Scalata appena un po', per lasciare il colore
+## del rank. Quando uno dei due sta per vincere no: li' parla il segnalino.
+func _shadow() -> void:
+	var to := 0.0
+	if duel.field().any(func(c): return c.data.colore == "BLACK" and not c.voidlike()) and not Playlist.tense(duel.marker, int(duel.rules.goal)):
+		to = 0.35 if info.has("ladder") else 1.0
+	if to == evil:
+		return
+	evil = to
+	if evil_tween != null:
+		evil_tween.kill()
+	evil_tween = create_tween()
+	var from: Variant = sky.material.get_shader_parameter("evil")
+	evil_tween.tween_method(func(x: float): sky.material.set_shader_parameter("evil", x), 0.0 if from == null else float(from), to, 1.6)
+
+
 func _marker(e: Dictionary) -> void:
 	_log("[color=#ffc64d]Segnalino +%d per %s[/color]" % [e.steps, "te" if e.p == 0 else foe_name])
 	Audio.play("marker_good" if e.p == 0 else "marker_bad", "marker_good")
@@ -1504,6 +1537,8 @@ func _finish(winner: int, why := "") -> void:
 	if winner == 0:
 		for i in 5:
 			fx.burst(Vector2(560 + i * 200, 360), [GOLD, Style.CYAN, Style.VOID][i % 3], 90, 700.0)
+		if info.has("ladder"):
+			fx.confetti(fx)
 	if why != "":
 		await _modal(why, [{"label": "Menu"}])
 		quit_to_menu.emit()
@@ -1563,6 +1598,7 @@ func _tint(card) -> Color:
 func _refresh() -> void:
 	turn_label.text = "TURNO %d" % duel.turn if duel.turn > 0 else ""
 	flow.aim(_way())
+	_shadow()
 	var seen := {}
 	for p in 2:
 		for i in 3:

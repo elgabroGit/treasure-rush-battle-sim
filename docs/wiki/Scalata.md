@@ -30,6 +30,14 @@ La linguetta "Guida" mostra i cinque stemmi completi e spiega tutto; si apre anc
 
 Nella Bacheca del profilo ci sono gli stemmi raggiunti (`_ranks()` in `ui/account.gd`), che non si perdono scendendo. Il rank più alto viene da `best`; le date (`reached`) non sono salvate: il server le ricava ripercorrendo i duelli giocati.
 
+### Lo spettacolo
+
+- **Lo sfondo ha il colore del proprio rank**, in tutte le pagine e in duello: `sky()` di `ui/awards.gd` passa due colori a `nebula.gdshader`. A Maestro scorre tutto l'arcobaleno. Il segnalino lo schiarisce e lo scurisce ancora, ma meno che negli altri modi.
+- **Scritte:** `Style.fancy` (`shaders/letters.gdshader`), metallo del colore scelto con un riflesso. Le Segrete cambiano colore.
+- **Bustina:** fluttua nel negozio (`drift` di `ui/card_view.gd`), poi trema e si carica. Il colore della luce anticipa la carta migliore.
+- **Officina:** la carta brucia e i pezzi volano nel contatore (`Fx.shards`); creando, fanno la strada al contrario.
+- **Risultato:** `_show_result()` mostra timbro, raggi, coriandoli e punti che si contano. In duello si vedono immagine, premi e rank di entrambi.
+
 ## Token
 
 - Si parte con 10. Una vittoria ne dà 4, una sconfitta ne toglie 2, ma i primi 10 non si perdono e non si spendono mai.

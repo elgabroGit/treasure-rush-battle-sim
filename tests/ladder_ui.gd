@@ -156,6 +156,11 @@ func _run() -> void:
 	await until(func(): return main.screen.get("page") == "shop")
 	await shot("03_negozio")
 	main.screen.find_child("Apri", true, false).pressed.emit()
+	await until(func(): return main.screen.shade != null)
+	await create_timer(0.35).timeout
+	await shot("04_bustina_carica")
+	await create_timer(0.1).timeout
+	await shot("04_bustina_scoppio")
 	await ok(await until(func(): return find("Continua") != null), "bustina aperta")
 	await ok(main.climb.tokens == 54 and main.climb.pool.values().reduce(func(a, b): return a + b) == 35, "pagata 6 Token, 5 carte in piu'")
 	await shot("04_bustina")
@@ -171,7 +176,10 @@ func _run() -> void:
 	f.plus_btn.pressed.emit()
 	await ok(await until(func(): return main.climb.pool.get(cheap, 0) == 1) and main.climb.shards == 275, "carta creata con 25 Frammenti")
 	await until(func(): return not f.busy)
+	await create_timer(1.2).timeout
 	f.minus_btn.pressed.emit()
+	await until(func(): return f.fx.get_child_count() > 6, 3.0)
+	await shot("05_sbriciola")
 	await ok(await until(func(): return not main.climb.pool.has(cheap)) and main.climb.shards == 280, "carta sbriciolata")
 	await until(func(): return not f.busy)
 	var used: String = main.climb.decks[main.climb.chosen][0]
@@ -226,6 +234,11 @@ func _run() -> void:
 	d.speed = 8.0
 	await create_timer(1.0).timeout
 	await shot("15_duello")
+	await ok(d.my_badge != null and d.badge != null and d.my_badge.get_global_rect().position.x > d.badge.get_global_rect().end.x and int(d.info.ladder.mine) == main.climb.points, "nel duello ci sono tutti e due i profili")
+	d.step_label.text = "PASSO x2"
+	for i in 5:
+		Awards.sky(d.sky.material, i * 300)
+		await shot("15_sfondo%d" % i)
 	var shown := {"end": false}
 	var t0 := Time.get_ticks_msec()
 	while main.screen == d and Time.get_ticks_msec() - t0 < 40000:   # passa sempre: il bot vince
@@ -242,6 +255,23 @@ func _run() -> void:
 	await create_timer(1.2).timeout
 	await shot("16_risultato")
 	await press("Continua")
+	# Una vittoria che fa salire di rank, e una a Maestro: solo lo spettacolo
+	var l = main.screen
+	var real: Dictionary = main.climb.duplicate(true)
+	l.climb.log[0].merge({"result": 1, "points": 24, "tokens": 4}, true)
+	l.climb.points = 910
+	l._show_result()
+	await create_timer(0.35).timeout
+	await shot("16_vittoria")
+	await until(func(): return l.shade.find_children("*", "Label", true, false).any(func(x): return x.text == "Sali a Platino I!"), 4.0)
+	await create_timer(0.3).timeout
+	await shot("16_sale")
+	await press("Continua")
+	l.climb.points = 1390
+	l.show_page("home")
+	await shot("16_maestro")
+	l._take(real)
+	l.show_page("home")
 	await fits("pagina iniziale dopo un duello")
 	await shot("17_casa")
 	# Abbandono durante i ban

@@ -67,7 +67,7 @@ class People:
     # ---- pannello amministratore
     def api_admin_people(self, c, d, ip):
         self.admin(d)
-        users = [dict(r) | {'verified': bool(r['verified'])} for r in c.execute("""select u.id, u.username, u.name, u.email, u.verified, u.created,
+        users = [dict(r) | {'verified': bool(r['verified'])} for r in c.execute("""select u.id, u.username, u.name, u.email, u.bio, u.place, u.favorite, u.decks, (select decks from ladder where user=u.id) climb, u.verified, u.created,
             max(u.created, coalesce((select max(seen) from sessions where user=u.id),0), coalesce((select max(at) from solo where user=u.id),0),
                 coalesce((select max(at) from matches where p0=u.id or p1=u.id),0)) seen,
             (select count(*) from matches where p0=u.id or p1=u.id) online,
@@ -75,7 +75,9 @@ class People:
             (select count(*) from solo where user=u.id) + (select count(*) from ladder_log where user=u.id and bot=1) solo,
             (select points from ladder where user=u.id) points from users u order by seen desc""")]
         bad = self.words(c)
-        for u in users: u['rude'] = self.rude(c, u['username'], u['name'], words=bad)
+        for u in users:
+            u['rude_in'] = self.rude_fields(c, u, bad); u['rude'] = bool(u['rude_in'])
+            for k in ('bio', 'place', 'favorite', 'decks', 'climb'): del u[k]   # il pannello dice dove guardare, non mostra i testi
         guests = [dict(r) for r in c.execute("""select g.ip, g.first created, g.last seen, count(s.id) solo, coalesce(sum(s.winner=0),0) won
             from guests g left join solo s on s.ip=g.ip group by g.ip order by g.last desc limit 1000""")]
         return {'users': users, 'guests': guests, 'games': c.execute(f'select count(*) n from ({GAMES})').fetchone()['n']}

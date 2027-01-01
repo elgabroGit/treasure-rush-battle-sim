@@ -104,7 +104,16 @@ Per creare un account, con o senza Google, bisogna dichiarare di avere almeno 14
 
 ## Parole vietate
 
-File: [account/words.py](../../account/words.py). Nei nomi e nel profilo una parola vietata viene rifiutata; nella chat diventa asterischi.
+File: [account/words.py](../../account/words.py). Vale per tutto ciò che un giocatore può scrivere:
+
+| Dove | Cosa succede |
+|---|---|
+| Nome utente, nome, descrizione, città, carta preferita, mazzi della Scalata | Il server rifiuta e dice quale campo correggere |
+| Mazzi normali | Si sincronizzano da soli, quindi il nome viene coperto con asterischi (`veil_names`) e il gioco lo riprende al controllo dopo |
+| Chat | Asterischi |
+| Testi scritti prima che la parola fosse vietata | Agli altri arrivano coperti (`veil`): profilo, classifica, storico, duelli |
+
+I mazzi di chi gioca senza account restano sul dispositivo e non li vede nessun altro: lì non c'è controllo.
 
 | Voce | Cosa blocca |
 |---|---|

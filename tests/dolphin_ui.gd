@@ -84,6 +84,25 @@ func _snatcher(s) -> void:
 		s.duel.sides[y[0]].slots[y[1]] = k
 	UI.confirm = true
 	s._refresh()
+	var dark := func() -> float: return float(s.sky.material.get_shader_parameter("evil"))
+	await create_timer(1.8).timeout
+	ok(dark.call() == 1.0, "una Nera in campo incupisce lo sfondo")
+	await shot("nera")
+	for m in [4, -4]:
+		s.duel.marker = m
+		s._refresh()
+		await create_timer(1.8).timeout
+		ok(dark.call() == 0.0, "non quando si sta per vincere o perdere: %d" % m)
+	s.duel.marker = 0
+	s.info = {"ladder": {}}
+	s._refresh()
+	await create_timer(1.8).timeout
+	ok(absf(dark.call() - 0.35) < 0.01, "nella Scalata appena un po'")
+	s.sky.material.set_shader_parameter("rank", 1.0)
+	s.sky.material.set_shader_parameter("rainbow", 1.0)
+	await shot("nera_maestro")
+	s.sky.material.set_shader_parameter("rank", 0.0)
+	s.info = {}
 	s.duel.Effects._snatch(s.duel, 0, s.duel.sides[0].slots[0])
 	await create_timer(0.5).timeout
 	await click(s._at(s._slot_pos(1, 2)))

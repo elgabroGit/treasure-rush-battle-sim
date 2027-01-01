@@ -2,6 +2,7 @@
 Tutti i conti si fanno qui: il gioco mostra e chiede, ma non decide mai quanti Token o quali carte hai.
 account/server.py aggiunge queste richieste alle sue. Accanto servono cards.json e ladder.json, copie di quelli in data/."""
 import json, pathlib, random, time
+import words
 
 HERE = pathlib.Path(__file__).parent
 def load(name):
@@ -150,6 +151,7 @@ class Ladder:
         for name, deck in decks.items():
             if not name.strip() or len(name) > 40 or not name.isprintable() or not isinstance(deck, list) or len(deck) > MAX_DECK or not all(isinstance(k, str) for k in deck): raise self.Bad('Mazzo non valido.')
             if any(deck.count(k) > r['pool'].get(k, 0) for k in set(deck)): raise self.Bad('Nel mazzo c\'è una carta che non hai.')
+        if self.rude(c, *(k for k in decks if k not in r['decks'])): raise self.Bad('Il nome del mazzo contiene una parola non ammessa: scegline un altro.')
         r['decks'] = decks; r['chosen'] = d['chosen'] if d.get('chosen') in decks else next(iter(decks))
         self.climber_save(c, r); return self.ladder_state(c, u['id'])
 
@@ -209,7 +211,8 @@ class Ladder:
 
     def api_ladder_top(self, c, d, u):
         rows = c.execute('select u.username, u.name, u.avatar, u.awards, l.points, l.tokens, l.won, l.lost, l.drawn from ladder l join users u on u.id=l.user order by l.points desc, l.won desc, l.started limit 100').fetchall()
-        return {'top': [dict(x) | {'awards': list(json.loads(x['awards']))} for x in rows]}
+        rx = self.rx(c)
+        return {'top': [dict(x) | {'name': words.veil(x['name'], rx), 'awards': list(json.loads(x['awards']))} for x in rows]}
 
     def ladder_badge(self, c, uid):
         """Cio' che si vede nei profili. None se non ha mai giocato la Scalata."""

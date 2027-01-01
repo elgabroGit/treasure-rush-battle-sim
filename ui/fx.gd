@@ -212,6 +212,75 @@ func gather(at: Vector2, c: Color, amount: int, radius: float, time: float) -> v
 	tw.tween_callback(p.queue_free)
 
 
+## Frammenti che saltano fuori da "from" e volano fino a "to". "hit" viene chiamata quando arriva il primo.
+func shards(from: Vector2, spread: Vector2, to: Vector2, c: Color, amount: int, hit := Callable()) -> void:
+	if not Settings.on("particelle"):
+		amount = mini(amount, 5)
+	for i in amount:
+		var s := Polygon2D.new()
+		var r := randf_range(7.0, 17.0)
+		s.polygon = PackedVector2Array([Vector2(0, -r * 1.5), Vector2(r * 0.8, 0), Vector2(0, r * 1.5), Vector2(-r * 0.8, 0)])
+		var light := c.lerp(Color.WHITE, randf_range(0.1, 0.7))
+		s.vertex_colors = PackedColorArray([light.lightened(0.5), light, c.darkened(0.25), light])
+		s.position = from + Vector2(randf_range(-spread.x, spread.x), randf_range(-spread.y, spread.y))
+		s.rotation = randf() * TAU
+		add_child(s)
+		var out := s.position + (s.position - from).normalized() * randf_range(50.0, 170.0) + Vector2(0, randf_range(-70, 30))
+		var wait := randf() * 0.25
+		var tw := s.create_tween()
+		tw.tween_property(s, "position", out, 0.35 + wait).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(s, "rotation", s.rotation + randf_range(-5.0, 5.0), 0.9)
+		tw.tween_property(s, "position", to, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(s, "scale", Vector2.ONE * 0.45, 0.42)
+		if i == 0 and hit.is_valid():
+			tw.tween_callback(hit)
+		tw.tween_callback(s.queue_free)
+
+
+## Coriandoli che cadono dall'alto, sopra "where".
+func confetti(where: Control, amount := 130) -> void:
+	if not Settings.on("particelle"):
+		return
+	var p := CPUParticles2D.new()
+	var paper := Image.create_empty(9, 16, false, Image.FORMAT_RGBA8)
+	paper.fill(Color.WHITE)
+	p.texture = ImageTexture.create_from_image(paper)
+	p.amount = amount
+	p.lifetime = 4.0
+	p.one_shot = true
+	p.explosiveness = 0.45
+	p.position = Vector2(960, -40)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(Style.full().size.x / 2.0, 30)
+	p.direction = Vector2.DOWN
+	p.spread = 30.0
+	p.gravity = Vector2(0, 170)
+	p.initial_velocity_min = 60.0
+	p.initial_velocity_max = 320.0
+	p.angle_max = 360.0
+	p.angular_velocity_min = -260.0
+	p.angular_velocity_max = 260.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.3
+	var g := Gradient.new()
+	g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	g.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75])
+	g.colors = PackedColorArray([Style.GOLD, Style.CYAN, Style.PINK, Color("fff6dc")])
+	p.color_initial_ramp = g
+	where.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
+## Raggi che girano dietro a qualcosa. Restano finche' non si tolgono.
+func rays(at: Vector2, c: Color, power: float, time: float) -> ColorRect:
+	var r: ColorRect = Style.bleed(Style.shader_rect("rays", Style.full()))
+	r.material.set_shader_parameter("tint", c)
+	r.material.set_shader_parameter("center", _uv(at))
+	r.create_tween().tween_method(func(x: float): r.material.set_shader_parameter("power", x), 0.0, power, time)
+	return r
+
+
 ## Oscura il tavolo per un momento.
 func dim(alpha: float, time_in: float, hold: float) -> void:
 	var r := ColorRect.new()
@@ -239,9 +308,10 @@ func cosmic(at: Vector2, time: float) -> void:
 	tw.tween_callback(r.queue_free)
 
 
-func popup(text: String, at: Vector2, c: Color, font_size := 30) -> void:
-	var l := Style.label(text, font_size, c)
-	l.add_theme_font_override("font", Style.BOLD_FONT)
+func popup(text: String, at: Vector2, c: Color, font_size := 30, fancy := false) -> void:
+	var l := Style.fancy(text, font_size, c) if fancy else Style.label(text, font_size, c)
+	if not fancy:
+		l.add_theme_font_override("font", Style.BOLD_FONT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.size = Vector2(400, 50)
 	l.pivot_offset = l.size / 2.0

@@ -281,7 +281,7 @@ func _run() -> void:
 	await pe._load()
 	pe.show_only = 0
 	pe._fill()
-	ok(pe.people.get_child(-1).text.begins_with("NOME DA CONTROLLARE"), "chi ha gia' un nome vietato viene segnalato")
+	ok(pe.people.get_child(-1).text.begins_with("DA CONTROLLARE (nome utente, nome)"), "chi ha gia' un nome vietato viene segnalato")
 	await pe._word("remove", "mario*")
 	await pe._load()
 	pe._fill()

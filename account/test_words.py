@@ -26,6 +26,22 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(go('/api/admin_words')[0] == 403 and go('/api/admin_delete', user=1, username='Mario')[0] == 403 and go('/internal/words')[0] == 404, 'solo amministratore e server di gioco')
     ok('luigi' in W(add=' LUIGI ')[1]['words'] and [u['rude'] for u in sorted(go('/api/admin_people', admin=A)[1]['users'], key=lambda u: u['id'])] == [False, True], 'parola aggiunta: chi la usa gia\' viene segnalato')
     ok('culo' not in W(remove='culo')[1]['words'] and up(name='Re', place='Culo')[0] == 200 and 'culo' in W(add='culo')[1]['words'], 'parola di base tolta e rimessa')
+    # Tutto cio' che un giocatore scrive
+    who = lambda: next(u for u in go('/api/admin_people', admin=A)[1]['users'] if u['username'] == 'Mario')
+    up(name='Re'); ok(not who()['rude'] and 'bio' not in who() and 'decks' not in who(), 'niente da controllare, e i testi non si mandano')
+    go('/api/save_decks', token=T, decks={'Cazzuto': ['01_RED'], '*******': ['02_RED'], 'Draghi': []}); k = go('/api/decks', token=T)[1]['decks']
+    ok(k == {'******* 2': ['01_RED'], '*******': ['02_RED'], 'Draghi': []}, f'nomi dei mazzi coperti, senza perderne {list(k)}')
+    go('/api/ladder_start', token=T, starter='BLUE'); L = go('/api/ladder', token=T)[1]['decks']; first = next(iter(L))
+    ld = lambda d: go('/api/ladder_decks', token=T, decks=d, chosen=next(iter(d)))
+    ok(ld({'Mazzo di merda': []})[0] == 400 and ld(L | {'Buono': []})[0] == 200, 'mazzi della Scalata')
+    go('/api/update', token=T, name='Zufolo', bio='Uno zufolo.', place='Zufolo', favorite='x', shown=['bio', 'place']); ld({'Zufolo': L[first], 'Altro': []}); W(add='zufolo')
+    ok(who()['rude_in'] == ['nome', 'descrizione', 'città', 'mazzi della Scalata'], f"parola vietata dopo: {who()['rude_in']}")
+    seen = go('/api/profile', token=T, username='Mario')[1]['profile']; top = go('/api/ladder_top', token=T)[1]['top'][0]['name']
+    tick = go('/internal/ticket', key='k', ticket=go('/api/ticket', token=T)[1]['ticket'])[1]['name']
+    ok((seen['name'], seen['bio'], seen['place'], top, tick) == ('******', 'Uno ******.', '******', '******', '******'), 'gli altri la vedono coperta: profilo, classifica, duelli')
+    ok(ld({'Zufolo': L[first], 'Altro': []})[0] == 200, 'un mazzo che c\'era gia\' non blocca gli altri')
+    ok(go('/api/admin_veil', user=1)[0] == 403 and go('/api/admin_veil', admin=A, user=99)[0] == 400 and go('/api/admin_veil', admin=A, user=1.0)[0] == 200 and not who()['rude'], 'coperti per sempre dal pannello')
+    r = go('/api/ladder', token=T)[1]; ok(r['chosen'] == '******' and list(r['decks']) == ['******', 'Altro'], 'il mazzo scelto resta quello'); W(remove='zufolo')
     ok('luigi' not in W(remove='luigi')[1]['words'], 'parola aggiunta tolta')
     ok(all(W(add=x)[0] == 400 for x in ('', 'ab', '**', 'a.*b', '(x', 5, None, 'x' * 40, 'a*b')), 'voci non valide')
     ok(re.compile(go('/internal/words', key='k')[1]['chat']).search('cazzo'), 'espressione per la chat')

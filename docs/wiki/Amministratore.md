@@ -38,7 +38,7 @@ Regola la [Scalata](Scalata.md): punti, Token, bustine, negozio, Officina, la **
 Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Serve la password della VPS.
 
 - **Elimina account**, in rosso, toglie per sempre un giocatore con mazzi, Storia e Scalata. Chiede conferma e non si annulla. Le sue partite restano nello storico degli avversari, senza nome; quelle tra due account eliminati non si mostrano.
-- "NOME DA CONTROLLARE" segna chi ha nel nome una parola vietata. Chi c'era già prima del divieto non viene toccato: decidi tu.
+- "DA CONTROLLARE" segna chi ha scritto una parola vietata e dice dove: nomi, descrizione, città, carta preferita, mazzi. Agli altri giocatori quei testi arrivano già con gli asterischi. **Copri le parole** li cambia per sempre; il nome utente no, perché serve per entrare.
 
 - Di chi non ha un account si conosce solo l'**indirizzo IP**. Non è una persona: in una casa lo condividono in tanti, e il telefono lo cambia spesso.
 - È un dato personale: si cancella da solo dopo 90 giorni (`KEEP` in `account/people.py`) ed è dichiarato in `web/privacy.html`. Di chi ha un account l'IP non si salva.

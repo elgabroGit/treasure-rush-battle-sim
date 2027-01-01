@@ -13,6 +13,7 @@ const Inspector := preload("res://ui/inspector.gd")
 const Fx := preload("res://ui/fx.gd")
 const Forge := preload("res://ui/ladder_forge.gd")
 const BY_RARITY := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
+const METAL := [Color("e08a48"), Color("b9cdea"), Color("ffc23c"), Color("58e2e4"), Color("b072ff")]   # le scritte dei rank
 const TABS := [["home", "Gioca"], ["decks", "Mazzi"], ["shop", "Bustine e negozio"], ["forge", "Officina"], ["top", "Classifica"], ["guide", "Guida"]]
 const BASE := 10               # Token che restano sempre
 const MOST_DECKS := 12
@@ -21,6 +22,7 @@ const RULES := "5 passi per vincere, +1 passo ogni 10 turni. Prima di ogni duell
 var main
 var climb: Dictionary          # main.climb
 var page := ""
+var sky: ColorRect
 var body := Control.new()
 var purse := HBoxContainer.new()
 var status := Label.new()
@@ -59,7 +61,8 @@ static func deck_problem(s: Dictionary, name_: String) -> String:
 func setup(m, first := "home") -> void:
 	main = m
 	climb = main.climb
-	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
+	sky = Style.bleed(Style.shader_rect("nebula", Style.full()))
+	add_child(sky)
 	var title := Style.label("Scalata", int(Style.px(64, 64)), Color.WHITE, true)
 	title.position = Vector2(50, Style.px(8, 6))
 	add_child(title)
@@ -188,6 +191,7 @@ func show_page(k: String) -> void:
 		tabs[t].disabled = false
 		tabs[t].add_theme_color_override("font_color", Style.GOLD if t == k else Color(1, 1, 1, 0.8))
 	_purse()
+	Awards.sky(sky.material, climb.points)
 	status.text = ""
 	{"home": _home, "decks": _decks, "shop": _shop, "top": _top, "guide": _guide}[k].call()
 
@@ -206,7 +210,7 @@ func _purse() -> void:
 	for t in [["%d Token" % climb.tokens, "(%d da spendere)" % spend if spend > 0 else "(i primi 10 non si spendono)"], ["%d Frammenti" % climb.shards, ""]]:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		row.add_child(Style.label(t[0], int(Style.px(30, 36)), Style.GOLD))
+		row.add_child(Style.fancy(t[0], int(Style.px(32, 38)), Style.GOLD if "Token" in t[0] else Style.CYAN, false))
 		if t[1] != "":
 			var l := Style.label(t[1], int(Style.px(22, 28)), Color(1, 1, 1, 0.65))
 			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -227,7 +231,7 @@ func _box(r: Rect2, text := "", scrolls := false) -> VBoxContainer:
 	out.add_theme_constant_override("separation", int(Style.px(12, 14)))
 	p.add_child(out)
 	if text != "":
-		out.add_child(Style.label(text, int(Style.px(28, 34)), Style.GOLD))
+		out.add_child(Style.fancy(text, int(Style.px(40, 44))))
 	if scrolls:
 		var s := ScrollContainer.new()
 		s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -262,7 +266,7 @@ func _choose_start(starters: Dictionary) -> void:
 	status.text = ""
 	page = "start"
 	_clear()
-	var l := Style.label("Scegli il mazzo con cui cominciare", int(Style.px(44, 48)), Color.WHITE, true)
+	var l := Style.fancy("Scegli il mazzo con cui cominciare", int(Style.px(48, 50)))
 	l.size = Vector2(1920, 70)
 	l.position = Vector2(0, Style.px(110, 110))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -394,7 +398,7 @@ func _home() -> void:
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	var wide := Style.px(390, 380)
 	left.add_child(Awards.rank(climb.points, wide))
-	var name_ := Style.label(P.rank_name(climb.points), int(Style.px(64, 68)), Color.WHITE, true)
+	var name_ := Style.fancy(P.rank_name(climb.points), int(Style.px(70, 72)), METAL[P.rank_index(climb.points) / 3])
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(name_)
 	var n := P.rank_index(climb.points)
@@ -460,34 +464,78 @@ func _show_result() -> void:
 	var g: Dictionary = climb.log[0]
 	var was: int = climb.points - int(g.points)
 	var up := P.rank_index(climb.points) - P.rank_index(was)
-	_open_shade(0.86)
-	var mark := Awards.rank(was if up != 0 else climb.points, 420)
-	mark.position = Vector2(750, 170)
-	shade.add_child(mark)
 	var res := int(g.result)
-	for t in [[{1: "Vittoria", 0: "Patta", -1: "Sconfitta"}[res] if up == 0 else ("Sali di rank!" if up > 0 else "Scendi di rank"), 84, 590.0, Style.GOLD if res > 0 else Color.WHITE, true],
-			[P.rank_name(climb.points), 50, 700.0, Color.WHITE, false],
-			["%+d punti    %+d Token" % [int(g.points), int(g.tokens)], 40, 780.0, Color("dfe8ff"), false]]:
-		var l := Style.label(t[0], t[1], t[3], t[4])
-		l.size = Vector2(1920, 100)
-		l.position = Vector2(0, t[2])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		shade.add_child(l)
-	_shade_button("Continua", _close_shade)
-	if up == 0:
-		return
+	var mid := Vector2(960, 330)
+	var metal: Color = METAL[P.rank_index(climb.points) / 3]
+	_open_shade(0.9)
 	var here := shade
-	await get_tree().create_timer(0.7).timeout
-	if here != shade or not is_instance_valid(mark):
+	if res > 0:
+		shade.add_child(fx.rays(mid, metal, 0.75, 0.9))
+	var mark := Awards.rank(was if up != 0 else climb.points, 420)
+	mark.position = mid - Vector2(210, 210)
+	mark.pivot_offset = Vector2(210, 210)
+	shade.add_child(mark)
+	mark.create_tween().tween_property(mark, "scale", Vector2.ONE, 0.5).from(Vector2.ONE * (2.2 if res > 0 else 0.8)).set_trans(Tween.TRANS_BACK if res <= 0 else Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT if res <= 0 else Tween.EASE_IN)
+	_pop(Style.fancy({1: "Vittoria!", 0: "Patta", -1: "Sconfitta"}[res], 110, {1: Style.GOLD, 0: Style.VOID, -1: Color("ff5a5a")}[res]), Vector2(960, 620), 0.3)
+	var rank_ := _pop(Style.fancy(P.rank_name(was), 58, METAL[P.rank_index(was) / 3]), Vector2(960, 715), 0.45)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = P.RANK_STEP
+	bar.step = 0.1
+	bar.position = Vector2(660, 765)
+	bar.size = Vector2(600, 20)
+	bar.add_theme_stylebox_override("background", Style.box(Color(0.06, 0.06, 0.16), Color(Style.CYAN, 0.4), 1, 9))
+	bar.add_theme_stylebox_override("fill", Style.box(Style.GOLD, Color("ffe9b0"), 1, 9, 10))
+	bar.value = _step_part(was)
+	shade.add_child(bar)
+	var points := _pop(Style.fancy("%+d punti" % int(g.points), 50, Color("7df09a") if int(g.points) >= 0 else Color("ff8a7a"), false), Vector2(770, 840), 0.6)
+	var coins := _pop(Style.fancy("%+d Token" % int(g.tokens), 50, Style.GOLD if int(g.tokens) >= 0 else Color("ff8a7a"), false), Vector2(1150, 840), 0.75)
+	points.text = "%+d punti" % 0 if int(g.points) != 0 else points.text
+	coins.text = "%+d Token" % 0 if climb.points != was else coins.text
+	_shade_button("Continua", _close_shade)
+	await get_tree().create_timer(0.5).timeout
+	if here != shade:
+		return
+	if res > 0:   # lo stemma arriva come un timbro
+		Audio.play("marker_good")
+		fx.shockwave(mid, 0.035)
+		fx.impact(mid, metal, 900.0)
+		fx.burst(mid, metal, 120, 850.0)
+		fx.confetti(here)
+	await get_tree().create_timer(0.5).timeout
+	if here != shade:
+		return
+	# I punti si contano mentre la barra si muove
+	var run := bar.create_tween()
+	run.tween_method(func(x: float):
+		bar.value = _step_part(x)
+		points.text = "%+d punti" % roundi(x - was)
+		coins.text = "%+d Token" % roundi(float(g.tokens) * (x - was) / maxf(1.0, absf(climb.points - was)) * signf(climb.points - was)) if climb.points != was else coins.text,
+		float(was), float(climb.points), 0.9).set_trans(Tween.TRANS_SINE)
+	await run.finished
+	if here != shade:
+		return
+	points.text = "%+d punti" % int(g.points)
+	coins.text = "%+d Token" % int(g.tokens)
+	if up == 0:
 		return
 	mark.material.set_shader_parameter("division", P.rank_index(climb.points) / 3)
 	mark.material.set_shader_parameter("grade", P.rank_index(climb.points) % 3 + 1)
-	mark.pivot_offset = mark.size / 2.0
 	mark.create_tween().tween_property(mark, "scale", Vector2.ONE, 0.6).from(Vector2.ONE * 1.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rank_.hide()
+	_pop(Style.fancy(("Sali a %s!" if up > 0 else "Scendi a %s") % P.rank_name(climb.points), 64, metal), Vector2(960, 715))
 	if up > 0:
 		Audio.play("marker_good")
-		fx.burst(Vector2(960, 380), Style.GOLD, 120, 800.0)
-		fx.impact(Vector2(960, 380), Style.GOLD, 900.0)
+		fx.shockwave(mid, 0.05)
+		for i in 5:
+			fx.burst(Vector2(560 + i * 200, 330), [metal, Style.GOLD, Style.CYAN][i % 3], 90, 800.0)
+		fx.impact(mid, Style.GOLD, 1100.0)
+
+
+## Quanto e' piena la barra del gradino.
+func _step_part(points: float) -> float:
+	var n := P.rank_index(int(points))
+	return P.RANK_STEP if n == P.DIVISIONS.size() * 3 - 1 else points - n * P.RANK_STEP
 
 
 # ---------------------------------------------------------------- ricerca
@@ -591,6 +639,13 @@ static func kind(id: String) -> String:
 	return Forge.kind(id)
 
 
+## Scritta con il colore della rarita'; le Segrete cambiano colore.
+func _rarity(r: String, text: String, px: float, big := false) -> Label:
+	var l := Style.fancy(text, int(px), BY_RARITY[r], big)
+	l.material.set_shader_parameter("rainbow", 0.8 if r == "Segreta" else 0.0)
+	return l
+
+
 func _shop() -> void:
 	var n: Dictionary = climb.numbers
 	var spend: int = climb.tokens - BASE
@@ -604,11 +659,24 @@ func _shop() -> void:
 	pack.show_back(Style.GOLD)
 	pack.outline(Style.GOLD, 4)
 	hold.add_child(pack)
+	pack.drift(14.0)
+	hold.custom_minimum_size.y += 16
 	pack.clicked.connect(_open_pack)
 	var total := 0
 	for r in BY_RARITY:
 		total += n["odds " + r]
-	_line(left, "5 carte a caso.\n" + "\n".join(BY_RARITY.keys().map(func(r): return "%s %s%%" % [r, String.num(n["odds " + r] * 100.0 / maxi(1, total), 1)])), Style.px(21, 26), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_line(left, "5 carte a caso", Style.px(22, 27), Color("dfe8ff")).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var odds := GridContainer.new()
+	odds.columns = 2
+	odds.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	odds.add_theme_constant_override("h_separation", 30)
+	odds.add_theme_constant_override("v_separation", 0)
+	left.add_child(odds)
+	for r in BY_RARITY:
+		odds.add_child(_rarity(r, r, Style.px(22, 27)))
+		var l := _rarity(r, String.num(n["odds " + r] * 100.0 / maxi(1, total), 1).replace(".", ",") + "%", Style.px(22, 27))
+		l.size_flags_horizontal = Control.SIZE_SHRINK_END
+		odds.add_child(l)
 	var go: Button = main._golden(main._button(left, "Apri: %d Token" % n.pack, _open_pack))
 	go.name = "Apri"
 	go.add_theme_font_size_override("font_size", 36)
@@ -633,10 +701,13 @@ func _shop() -> void:
 		var v := _card(id, Style.px(186, 240))
 		v.outline(BY_RARITY[kind(id)], 3)
 		v.slides(scroll)
+		v.drift(10.0)
 		col.add_child(v)
 		var have: int = climb.pool.get(id, 0)
 		var most: int = climb.limits.get(id, DB.max_copies(id))
-		var l := _line(col, "%s · ne hai %d" % [kind(id), have], Style.px(18, 23), BY_RARITY[kind(id)])
+		col.add_theme_constant_override("separation", 12)   # la carta fluttua di 10
+		var l := _rarity(kind(id), "%s · ne hai %d" % [kind(id), have], Style.px(19, 24))
+		col.add_child(l)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var price: int = n["price " + kind(id)]
 		var b: Button = main._button(col, "%d Token" % price if have < most else "Al completo", func(): await _buy(id, price))
@@ -666,9 +737,28 @@ func _open_pack() -> void:
 	for id in r.got:
 		top = maxi(top, BY_RARITY.keys().find(kind(id)))
 	var light: Color = BY_RARITY.values()[top]
+	var mid := Vector2(960, 480)
+	# La bustina trema e si carica. La luce tradisce la carta migliore.
+	var rays := fx.rays(mid, light, 0.5 + top * 0.12, 0.9)
+	shade.add_child(rays)
+	var pack := CardView.new(330)
+	pack.show_back(Style.GOLD)
+	pack.outline(light, 5)
+	pack.place(mid, 1.0)
+	shade.add_child(pack)
+	pack.charge(1.16, 0.95)
+	fx.gather(mid, light, 90, 420.0, 0.9)
 	Audio.play("card_draw")
-	fx.impact(Vector2(960, 480), light, 800.0 + top * 200.0)
-	fx.burst(Vector2(960, 480), light, 60 + top * 40, 700.0)
+	pack.create_tween().tween_method(func(t: float): pack.position = mid - pack.size / 2.0 + Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 13.0 * t * t, 0.0, 1.0, 0.95)
+	await get_tree().create_timer(0.95).timeout
+	if here != shade:
+		return
+	pack.burn(light, 0.45)
+	Audio.play("marker_good")
+	fx.shockwave(mid, 0.03 + top * 0.01)
+	fx.impact(mid, light, 900.0 + top * 250.0)
+	fx.burst(mid, light, 110 + top * 50, 900.0)
+	rays.create_tween().tween_method(func(x: float): rays.material.set_shader_parameter("power", x), 0.5 + top * 0.12, 0.22 + top * 0.06, 0.8)
 	var views: Array = []
 	for i in 5:
 		var v := CardView.new(330)
@@ -688,20 +778,29 @@ func _open_pack() -> void:
 			return
 		var id: String = r.got[i]
 		var c: Color = BY_RARITY[kind(id)]
+		var great := kind(id) in ["Rara", "Segreta"]
+		if great:   # un attimo di attesa prima delle carte migliori
+			views[i].outline(c, 5)
+			views[i].charge(1.12, 0.4)
+			fx.gather(Vector2(226 + i * 367, 480), c, 50, 260.0, 0.4)
+			await get_tree().create_timer(0.42).timeout
+			if here != shade:
+				return
 		views[i].flip_to(id, 0.35)
 		Audio.play("card_place")
 		await get_tree().create_timer(0.3).timeout
 		if here != shade:
 			return
 		views[i].outline(c, 4)
-		if kind(id) in ["Rara", "Segreta"]:
+		if great:
+			views[i].flash(c, 0.7)
+			fx.shockwave(Vector2(226 + i * 367, 480), 0.02)
 			fx.burst(Vector2(226 + i * 367, 480), c, 90, 600.0)
 			fx.impact(Vector2(226 + i * 367, 480), c, 600.0)
-		var l := Style.label(kind(id) + ("" if had.get(id, 0) > 0 else "  ·  NUOVA"), 28, c)
-		l.size = Vector2(360, 40)
-		l.position = Vector2(46 + i * 367, 750)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		shade.add_child(l)
+		views[i].drift(8.0)
+		_pop(_rarity(kind(id), kind(id), 46, true), Vector2(226 + i * 367, 785))
+		if had.get(id, 0) == 0:
+			_pop(Style.fancy("Nuova!", 34, Color("7df09a")), Vector2(226 + i * 367, 838))
 		had[id] = had.get(id, 0) + 1
 	_shade_button("Continua", func():
 		_close_shade()
@@ -725,7 +824,10 @@ func _guide() -> void:
 		one.add_theme_constant_override("separation", 0)
 		row.add_child(one)
 		one.add_child(Awards.division(d, 3, Style.px(270, 290)))
-		for t in [[P.DIVISIONS[d], Style.px(34, 40), Color.WHITE], ["da %d a %d punti" % [from, from + 3 * P.RANK_STEP - 1] if d < P.DIVISIONS.size() - 1 else "da %d punti in su" % from, Style.px(21, 26), Color("dfe8ff")],
+		var big := Style.fancy(P.DIVISIONS[d], int(Style.px(44, 48)), METAL[d])
+		big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(big)
+		for t in [["da %d a %d punti" % [from, from + 3 * P.RANK_STEP - 1] if d < P.DIVISIONS.size() - 1 else "da %d punti in su" % from, Style.px(21, 26), Color("dfe8ff")],
 				["Sei qui: %s" % P.rank_name(climb.points) if d == here else "", Style.px(22, 27), Style.GOLD]]:
 			_line(one, t[0], t[1], t[2]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_line(col, "Ogni divisione ha tre gradini, I, II e III: sono le gemme sotto lo stemma. Se ne accende una ogni %d punti, e dopo la terza si passa alla divisione successiva." % P.RANK_STEP, Style.px(24, 30), Color("dfe8ff"), true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -752,8 +854,21 @@ func _guide() -> void:
 	]
 	for i in texts.size():
 		var side: Control = sides[0 if i < 4 else 1]
-		_line(side, texts[i][0], Style.px(28, 34), Style.GOLD)
+		side.add_child(Style.fancy(texts[i][0], int(Style.px(34, 40))))
 		_line(side, texts[i][1], Style.px(23, 29), Color("dfe8ff"), true)
+
+
+## Una scritta che compare di scatto, centrata in "at", sopra la finestra aperta.
+func _pop(l: Label, at: Vector2, wait := 0.0) -> Label:
+	shade.add_child(l)
+	l.size = l.get_combined_minimum_size()
+	l.position = at - l.size / 2.0
+	l.pivot_offset = l.size / 2.0
+	l.scale = Vector2.ZERO
+	var tw := l.create_tween()
+	tw.tween_interval(maxf(0.01, wait))
+	tw.tween_property(l, "scale", Vector2.ONE, 0.4).from(Vector2.ONE * 1.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return l
 
 
 # ---------------------------------------------------------------- classifica

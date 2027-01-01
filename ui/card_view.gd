@@ -41,6 +41,8 @@ var small := false           # immagine a meta' misura, per gli elenchi lunghi
 var draggable := false
 var holdable := false         # si apre in grande tenendola premuta anche col mouse
 var dragging := false
+var floats := 0.0              # di quanto sale e scende da sola: vedi drift()
+var phase := 0.0
 var press_at := Vector2.INF   # dove e' iniziato il tocco, INF se non e' premuta
 var press_id := 0
 
@@ -224,6 +226,16 @@ func show_state(duel, card) -> void:
 	show_tag(t)
 
 
+## Fluttua piano, come sospesa. Scende e basta: negli elenchi il bordo in alto la taglierebbe.
+func drift(amount: float) -> void:
+	floats = amount
+	phase = randf() * TAU
+	set_process(amount > 0.0)
+	if amount == 0.0:
+		body.position = Vector2.ZERO
+		body.rotation = 0.0
+
+
 ## Passando dalla mano al campo la carta smette di sollevarsi sotto il mouse.
 func settle() -> void:
 	if lift != 0.0:
@@ -284,7 +296,11 @@ func _process(delta: float) -> void:
 	if over:
 		mat.set_shader_parameter("tilt", t)
 	body.rotation = lerp_angle(body.rotation, (t.x - 0.5) * 0.07 if over and lift != 0.0 else 0.0, minf(1.0, delta * 10.0)) if lift != 0.0 else body.rotation
-	if h == 0.0 and absf(body.rotation) < 0.002:
+	if floats > 0.0:
+		phase += delta
+		body.position.y = floats * (0.5 + 0.5 * sin(phase * 1.7))
+		body.rotation = sin(phase * 1.1) * floats * 0.0018
+	elif h == 0.0 and absf(body.rotation) < 0.002:
 		set_process(false)
 
 

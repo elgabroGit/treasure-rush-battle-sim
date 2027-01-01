@@ -172,3 +172,17 @@ static func label(text: String, font_size: int, color := Color.WHITE, title := f
 		l.add_theme_font_override("font", TITLE_FONT)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## Scritta di metallo colorato con un riflesso (shaders/letters.gdshader). "big": il carattere dei titoli.
+static func fancy(text: String, font_size: int, tint := GOLD, big := true) -> Label:
+	var l := label(text, font_size, Color.WHITE, big)
+	if not big:
+		l.add_theme_font_override("font", BOLD_FONT)
+	l.material = shader("letters")
+	l.material.set_shader_parameter("tint", tint)
+	l.material.set_shader_parameter("seed", randf())
+	var fit := func(): l.material.set_shader_parameter("box", l.size)
+	l.resized.connect(fit)
+	fit.call()
+	return l

@@ -116,7 +116,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 
 ## `shaders/`
 
-Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, `slot`, `track`, `card`, `card_back`, `beam`, `impact`, `shield`, `shockwave`, `cosmic`, `rays`, `title`, `intro`, `intro_title`, `table3d`, `star`, `portrait`. Versioni leggere: `nebula_lite`, `table_lite`, `card_lite`, `card_back_lite`.
+Uno per effetto, descritti nella pagina [Shader](Shader.md): `nebula`, `table`, `slot`, `track`, `card`, `card_back`, `beam`, `impact`, `shield`, `shockwave`, `cosmic`, `rays`, `title`, `intro`, `intro_title`, `table3d`, `star`, `portrait`, `letters`. Versioni leggere: `nebula_lite`, `table_lite`, `card_lite`, `card_back_lite`.
 
 ## `tests/`
 

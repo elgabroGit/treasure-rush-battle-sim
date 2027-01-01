@@ -30,7 +30,10 @@ var leaving := false
 func setup(m) -> void:
 	main = m
 	net = m.net
-	add_child(Style.bleed(Style.shader_rect("nebula", Style.full())))
+	var sky: ColorRect = Style.bleed(Style.shader_rect("nebula", Style.full()))
+	if not main.climb.is_empty():
+		Awards.sky(sky.material, main.climb.points)
+	add_child(sky)
 	add_child(layer)
 	net.preparing.connect(_on_phase)
 	net.refused.connect(_on_refused)

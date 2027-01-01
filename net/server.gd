@@ -216,7 +216,7 @@ class Room:
 			pl.again = false
 			pl.strikes = 0
 			pl.outbox.clear()
-			var hello := {"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "look": players[1 - i].look, "chat": players[1 - i].chat, "snap": pl.view.snapshot()}
+			var hello := {"t": "start", "rules": duel.rules, "flip": i == 1, "foe": players[1 - i].name, "look": players[1 - i].look, "me": pl.name, "mine": pl.look, "chat": players[1 - i].chat, "snap": pl.view.snapshot()}
 			if ladder:
 				hello.ladder = rival(pl)
 			pl.post(hello)
@@ -229,7 +229,7 @@ class Room:
 	## Cio' che un giocatore della Scalata sa dell'altro.
 	func rival(pl) -> Dictionary:
 		var foe = players[1 - players.find(pl)]
-		return {"name": foe.name, "look": foe.look, "points": foe.climb.points, "bot": foe is Bot, "bans": bans,
+		return {"name": foe.name, "look": foe.look, "points": foe.climb.points, "mine": pl.climb.points, "bot": foe is Bot, "bans": bans,
 			"tokens": P.fair_tokens(pl.climb.tokens, foe.climb.tokens)}
 
 	func freeze() -> void:

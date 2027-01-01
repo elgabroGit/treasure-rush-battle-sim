@@ -21,6 +21,8 @@ var log_: VBoxContainer
 var head: Label
 var more_btn: Button
 var delete_btn: Button
+var veil_btn: Button           # copre le parole vietate che ha scritto
+var rude_in: Array = []        # dove le ha scritte, chi si sta guardando
 var words: Array = []          # parole vietate nei nomi e nella chat
 var chosen := ""                # nome utente di chi si sta guardando
 
@@ -58,6 +60,8 @@ func setup(p) -> void:
 	line.add_child(head)
 	delete_btn = Style.glow(p._button(line, "Elimina account", _delete), Style.DANGER)
 	delete_btn.hide()
+	veil_btn = p._button(line, "Copri le parole", _veil)
+	veil_btn.hide()
 	p._button(line, "Mostra tutte", func(): _choose({}, "Tutte le partite"))
 	log_ = _scroll(right)
 	_load()
@@ -179,11 +183,12 @@ func _fill() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.add_theme_font_size_override("font_size", int(Style.px(18, 25)))
 		if u.get("rude") == true:
-			b.text = "NOME DA CONTROLLARE: " + text
+			b.text = "DA CONTROLLARE (%s)\n%s" % [", ".join(u.get("rude_in", ["nome"])), text]
 			b.add_theme_color_override("font_color", Color("ff9b8a"))
 		b.pressed.connect(func():
 			Audio.play("ui_click")
 			chosen = name_
+			rude_in = u.get("rude_in", []) if show_only == 0 else []
 			_choose({"user": u.id} if show_only == 0 else {"guest": u.ip}, name_))
 		people.add_child(b)
 	if not any:
@@ -193,10 +198,20 @@ func _fill() -> void:
 func _choose(w: Dictionary, title: String) -> void:
 	who = w
 	delete_btn.visible = w.has("user")
+	veil_btn.visible = w.has("user") and rude_in.any(func(x): return x != "nome utente")   # quello serve per entrare
 	head.text = title
 	games = []
 	_clear(log_)
 	_more()
+
+
+func _veil() -> void:
+	if not await Inspector.confirm(panel, "Copro con gli asterischi le parole vietate di %s?\nDove: %s." % [chosen, ", ".join(rude_in)], "Copri", "Annulla"):
+		return
+	var r := await _ask("admin_veil", {"user": who.user})
+	if not r.has("error"):
+		_choose({}, "Tutte le partite")
+		_load()
 
 
 func _more() -> void:

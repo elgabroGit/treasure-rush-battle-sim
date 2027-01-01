@@ -54,6 +54,22 @@ static func division(d: int, lit: int, wide: float, earned := true) -> ColorRect
 	return s
 
 
+## Colora lo sfondo (shaders/nebula.gdshader) con il rank. Maestro: arcobaleno.
+const SKY := [[Color("b8683a"), Color("7a3a24")], [Color("aebbd6"), Color("6f86b0")], [Color("f2b62c"), Color("b06a14")], [Color("2fd0c4"), Color("2f86c4")], [Color.WHITE, Color.WHITE]]
+
+static func sky(m: ShaderMaterial, points: int) -> void:
+	var d := P.rank_index(points) / 3
+	m.set_shader_parameter("rank", 1.0)
+	m.set_shader_parameter("rank_a", SKY[d][0])
+	m.set_shader_parameter("rank_b", SKY[d][1])
+	m.set_shader_parameter("rainbow", 1.0 if d == P.DIVISIONS.size() - 1 else 0.0)
+
+
+## Lo stesso per l'editor e l'Officina. Sui telefoni lo sfondo lo disegna un nodo a parte, messo da ui/main.gd.
+static func sky_behind(screen: Control, points: int) -> void:
+	sky(screen.material if screen.material != null else screen.get_child(0, true).material, points)
+
+
 ## Il piccolo segno di un avversario finto.
 static func bot(px: int) -> Label:
 	var l := Style.label("BOT", px, Color("cfe6ff"))

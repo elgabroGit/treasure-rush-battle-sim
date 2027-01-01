@@ -4,7 +4,7 @@ Di base c'e' la lista qui sotto; l'amministratore aggiunge e toglie dal pannello
   *parola*   anche dentro altre parole   due parole  anche attaccate
 Le grafie simili si riconoscono da sole: accenti, numeri al posto delle lettere, lettere ripetute, punti in mezzo.
 Il conto si fa solo qui: net/server.gd riceve l'espressione gia' pronta con /internal/words."""
-import re, time
+import functools, json, re, time
 
 BASE = """*cazz* *merd* *minchi* *stronz* *fancul* *coglion* *puttan* culo culi figa fighe fica fiche troia troie troion* troiett* zoccola zoccole
 bocchin* pompin* mignott* bagasci* ricchion* frocio froci frocia frocetto negro negri negra ritardat* mongoloid* handicappat* rottinculo
@@ -35,6 +35,25 @@ def one(word):
 
 def pattern(words): return '(?i)(?:' + '|'.join(one(w) for w in sorted(words)) + ')' if words else ''
 
+@functools.lru_cache(4)
+def compiled(words): return re.compile(pattern(words)) if words else None
+def split(t): return re.sub('([a-zà-ÿ])([A-Z])', r'\1 \2', t)   # BellaFiga: anche le parole attaccate con la maiuscola
+
+def veil(t, rx):
+    """Le parole vietate diventano asterischi."""
+    if not rx or not t: return t
+    t = rx.sub(lambda m: '*' * len(m[0]), t)
+    return '*' * len(t) if rx.search(split(t)) else t
+
+def veil_names(d, rx):
+    """Lo stesso per i nomi dei mazzi, che devono restare diversi tra loro."""
+    out = {}
+    for k, v in d.items():
+        new = name = veil(k, rx); n = 2
+        while name in out or (name != k and name in d): name = f'{new[:36]} {n}'; n += 1
+        out[name] = v
+    return out
+
 
 class Words:
     """Si unisce ad App di account/server.py."""
@@ -43,11 +62,30 @@ class Words:
         return sorted({w for w in BASE if mine.get(w, 1)} | {w for w, used in mine.items() if used})
 
     def rude(self, c, *texts, words=None):
-        rx = pattern(self.words(c) if words is None else words)
-        if not rx: return False
-        rx = re.compile(rx)
-        # BellaFiga: anche le parole attaccate con la maiuscola
-        return any(rx.search(t) or rx.search(re.sub('([a-zà-ÿ])([A-Z])', r'\1 \2', t)) for t in texts)
+        rx = self.rx(c) if words is None else compiled(tuple(words))
+        return bool(rx) and any(rx.search(t) or rx.search(split(t)) for t in texts)
+
+    def rx(self, c): return compiled(tuple(self.words(c)))
+
+    def rude_fields(self, c, u, words=None):
+        """Dove un giocatore ha scritto parole vietate. "u": nome utente, nome, profilo e mazzi."""
+        names = lambda k: list(json.loads(u.get(k) or '{}'))
+        return [what for what, texts in (('nome utente', [u['username']]), ('nome', [u['name']]), ('descrizione', [u['bio']]), ('città', [u['place']]),
+            ('carta preferita', [u['favorite']]), ('mazzi', names('decks')), ('mazzi della Scalata', names('climb'))) if self.rude(c, *texts, words=words)]
+
+    def api_admin_veil(self, c, d, ip):
+        """Copre con gli asterischi cio' che un giocatore ha scritto. Il nome utente no: gli serve per entrare."""
+        self.admin(d); rx = self.rx(c)
+        if not isinstance(d.get('user'), (int, float)): raise self.Bad('Richiesta non valida.')
+        u = c.execute('select * from users where id=?', (int(d['user']),)).fetchone()
+        if not u: raise self.Bad('Giocatore non trovato.')
+        c.execute('update users set name=?, bio=?, place=?, favorite=?, decks=? where id=?', (*(veil(u[k], rx) for k in ('name', 'bio', 'place', 'favorite')),
+            json.dumps(veil_names(json.loads(u['decks']), rx), ensure_ascii=False), u['id']))
+        r = c.execute('select decks, chosen from ladder where user=?', (u['id'],)).fetchone()
+        if r:
+            old = json.loads(r['decks']); new = veil_names(old, rx)
+            c.execute('update ladder set decks=?, chosen=? where user=?', (json.dumps(new, ensure_ascii=False), list(new)[list(old).index(r['chosen'])], u['id']))
+        return {'text': 'Parole coperte.'}
 
     def decent(self, c, what, *texts):
         if self.rude(c, *texts): raise self.Bad(f'{what} contiene una parola non ammessa: scegline un\'altra.' if what == 'Il nome' else f'{what} contiene una parola non ammessa.')

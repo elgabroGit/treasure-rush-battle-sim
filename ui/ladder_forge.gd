@@ -2,9 +2,13 @@
 ## E' la bacheca delle carte, con due pulsanti in piu'. I conti li fa il server: qui si chiede e si mostra la risposta.
 extends "res://ui/gallery.gd"
 
+const Fx := preload("res://ui/fx.gd")
+const TINT := {"Comune": Color("c9d3ee"), "Non Comune": Style.CYAN, "Rara": Style.GOLD, "Segreta": Style.PINK}
+
 var climb := {}                # stato della Scalata: vedi clean() di ui/ladder.gd
 var ask := Callable()          # fa una richiesta al server degli account e restituisce lo stato nuovo, vuoto se e' andata male
 var busy := false
+var fx := Fx.new()
 
 
 func _ready() -> void:
@@ -19,6 +23,8 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", int(Style.px(19, 25)))
 	var extra := _button(bar, "Sbriciola i doppioni", func(): await _extras_away())
 	extra.custom_minimum_size.x = Style.px(230, 320)
+	fx.z_index = 200
+	add_child(fx)
 	_pick(picked)
 
 
@@ -85,7 +91,13 @@ func _count() -> void:
 
 func _refresh() -> void:
 	state.text = "%d Frammenti" % climb.shards
-	state.add_theme_color_override("font_color", Style.GOLD)
+	if state.material == null:
+		state.add_theme_font_override("font", Style.BOLD_FONT)
+		state.add_theme_font_size_override("font_size", int(Style.px(30, 36)))
+		state.add_theme_color_override("font_color", Color.WHITE)
+		state.material = Style.shader("letters")
+		state.material.set_shader_parameter("tint", Style.CYAN)
+		state.material.set_shader_parameter("box", Vector2(400, Style.px(44, 54)))
 	for id in views:
 		var have: int = climb.pool.get(id, 0)
 		views[id].show_tag("x%d" % have if have > 0 else "")
@@ -113,7 +125,38 @@ func _crush(id: String) -> void:
 		return
 	if kind(id) in ["Rara", "Segreta"] and not await Inspector.confirm(self, "Sbriciolo %s?\nÈ una carta %s." % [DB.cards()[id].nome, kind(id)], "Sbriciola", "Annulla"):
 		return
-	await _send("shard", {"cards": {id: 1}}, "Sbriciolata: +%d Frammenti" % climb.numbers["shard " + kind(id)])
+	var gain: int = climb.numbers["shard " + kind(id)]
+	if await _send("shard", {"cards": {id: 1}}, "Sbriciolata: +%d Frammenti" % gain):
+		_crumble(id, gain)
+
+
+func _mid(n: Control) -> Vector2:
+	return fx.get_global_transform().affine_inverse() * n.get_global_rect().get_center()
+
+
+## La carta grande brucia e i suoi pezzi volano nel contatore.
+func _crumble(id: String, gain: int) -> void:
+	var c: Color = TINT[kind(id)]
+	var at := _mid(preview)
+	var copy := CardView.new(SIDE_W)
+	copy.show_face(id)
+	copy.place(at, 1.0)
+	fx.add_child(copy)
+	copy.burn(c, 0.75)
+	Audio.play("card_draw")
+	fx.impact(at, c, 620.0)
+	fx.embers(at, preview.size * 0.4, c)
+	_collect(at, preview.size * 0.38, c, 12 + 8 * TINT.keys().find(kind(id)), gain)
+
+
+func _collect(at: Vector2, spread: Vector2, c: Color, amount: int, gain: int) -> void:
+	var to := _mid(state)
+	fx.shards(at, spread, to, c, amount, func():
+		Audio.play("marker_good")
+		fx.burst(to, Style.CYAN, 40, 320.0)
+		fx.popup("+%d" % gain, to + Vector2(0, 62), Style.CYAN, 40)
+		state.pivot_offset = state.size / 2.0
+		state.create_tween().tween_property(state, "scale", Vector2.ONE, 0.45).from(Vector2.ONE * 1.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 
 
 func _add(id: String) -> void:
@@ -122,6 +165,13 @@ func _add(id: String) -> void:
 	if await _send("craft", {"card": id}, "Creata: %s" % DB.cards()[id].nome):
 		Audio.play("card_place")
 		views[id].flash(Style.GOLD, 0.6)
+		var c: Color = TINT[kind(id)]   # i Frammenti escono dal contatore e diventano la carta
+		var at := _mid(preview)
+		fx.shards(_mid(state), Vector2(90, 20), at, c, 22, func():
+			preview.flash(c, 0.8)
+			fx.impact(at, c, 620.0)
+			fx.burst(at, c, 80, 600.0)
+			fx.popup("Creata!", at, c, 72, true))
 
 
 ## Le copie oltre il massimo che si puo' mettere in un mazzo.
@@ -139,7 +189,9 @@ func _extras_away() -> void:
 		_say("Non hai copie in più del massimo.")
 		return
 	if await Inspector.confirm(self, "Hai %d %s in più del massimo giocabile.\nSbriciolandole ottieni %d Frammenti." % [many, "copia" if many == 1 else "copie", gain], "Sbriciola", "Annulla"):
-		await _send("shard", {"cards": out}, "Sbriciolate %d carte: +%d Frammenti" % [many, gain])
+		if await _send("shard", {"cards": out}, "Sbriciolate %d carte: +%d Frammenti" % [many, gain]):
+			Audio.play("card_draw")
+			_collect(Vector2(1120, 620), Vector2(500, 260), Style.GOLD, mini(20 + many * 4, 70), gain)
 
 
 func _send(what: String, data: Dictionary, good: String) -> bool:

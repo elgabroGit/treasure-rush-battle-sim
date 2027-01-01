@@ -4,7 +4,8 @@ Uno shader è un piccolo programma che gira sulla scheda grafica e decide il col
 
 | File | Cosa disegna | Usato da |
 |---|---|---|
-| `nebula` | Sfondo: nebulosa e stelle. `mood` lo porta verso nero e rosso che pulsa se perdi, oro e luce se vinci | Menu, tavolo, schermate |
+| `letters` | Scritte di metallo colorato con un riflesso; `rainbow` per le carte Segrete | Scalata |
+| `nebula` | Sfondo: nebulosa e stelle. `rank` lo colora nella Scalata, `rainbow` a Maestro; `evil` lo fa nero con vene rosse se c'è una Nera in campo. `mood` lo porta verso nero e rosso che pulsa se perdi, oro e luce se vinci | Menu, tavolo, schermate |
 | `table` | Griglia esagonale con un impulso che parte dal centro | Tavolo |
 | `slot` | Cornice runica; `active` se puoi giocarci, `blocked` se è bloccato | Tavolo |
 | `track` | Tracciato del segnalino: due energie che si contendono la sfera | Tavolo |

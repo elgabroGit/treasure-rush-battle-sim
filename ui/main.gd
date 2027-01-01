@@ -640,6 +640,7 @@ func open_forge() -> void:
 	f.ask = _climb_ask
 	f.closed.connect(func(_n): show_ladder())
 	_swap(f)
+	Ladder.Awards.sky_behind(f, climb.points)
 
 
 ## Apre l'editor su un mazzo della Scalata, o su uno nuovo se il nome e' vuoto.
@@ -670,6 +671,7 @@ func edit_ladder(name_: String) -> void:
 		else:
 			show_ladder("decks"))
 	_swap(e)
+	Ladder.Awards.sky_behind(e, climb.points)
 
 
 ## Trovato l'avversario: prima si banna e si ritocca il mazzo.

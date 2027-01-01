@@ -3,9 +3,10 @@ shader_type canvas_item;
 uniform vec4 tint : source_color = vec4(1.0, 0.75, 0.3, 1.0);
 uniform float power = 0.0;
 uniform float aspect = 1.7778;
+uniform vec2 center = vec2(0.5, 0.33);
 
 void fragment() {
-	vec2 p = (UV - vec2(0.5, 0.33)) * vec2(aspect, 1.0);
+	vec2 p = (UV - center) * vec2(aspect, 1.0);
 	float a = atan(p.y, p.x); float r = length(p);
 	float k = 0.5 + 0.5 * sin(a * 10.0 + TIME * 0.5);
 	k *= 0.6 + 0.4 * sin(a * 7.0 - TIME * 0.7);

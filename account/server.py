@@ -204,11 +204,11 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         return {'played': r['n'], 'won': w, 'drawn': d, 'lost': r['n'] - w - d}
 
     def matches(self, c, uid, most):
-        out = []
+        out, rx = [], self.rx(c)
         for m in c.execute('select m.*, a.username u0, b.username u1, a.name n0, b.name n1 from matches m left join users a on a.id=m.p0 left join users b on b.id=m.p1 where m.p0=:u or m.p1=:u order by m.at desc, m.id desc limit :n', {'u': uid, 'n': most}):
             i = 0 if m['p0'] == uid else 1
             out.append({'at': m['at'], 'result': 'patta' if m['winner'] < 0 else ('vinta' if m['winner'] == i else 'persa'), 'foe': m[f'u{1-i}'] or '',
-                'foe_name': m[f'n{1-i}'] or 'Giocatore eliminato', 'turns': m['turns'], 'secs': m['secs'], 'reason': m['reason'], 'rules': json.loads(m['rules'])})
+                'foe_name': words.veil(m[f'n{1-i}'], rx) or 'Giocatore eliminato', 'turns': m['turns'], 'secs': m['secs'], 'reason': m['reason'], 'rules': json.loads(m['rules'])})
         return out
 
     def me(self, c, uid):
@@ -219,7 +219,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words', 'admin_veil'}
 
     # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
     def api_tuning(self, c, d, ip):
@@ -315,7 +315,8 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def api_update(self, c, d, u):
         name = text(d, 'name', 16) or u['username']; shown = d.get('shown', [])
         if not isinstance(shown, list): raise Bad('Richiesta non valida.')
-        self.decent(c, 'Il nome', name); self.decent(c, 'Il profilo', *(text(d, *k) for k in (('bio', 400, True), ('place', 60), ('favorite', 60))))
+        self.decent(c, 'Il nome', name)
+        for what, k in (('La descrizione', ('bio', 400, True)), ('La città', ('place', 60)), ('La carta preferita', ('favorite', 60))): self.decent(c, what, text(d, *k))
         c.execute('update users set name=?, bio=?, place=?, favorite=?, shown=? where id=?', (name, text(d, 'bio', 400, True), text(d, 'place', 60),
             text(d, 'favorite', 60), json.dumps([k for k in PUBLIC if k in shown]), u['id']))
         return {'me': self.me(c, u['id'])}
@@ -351,6 +352,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         decks = d.get('decks')
         if not isinstance(decks, dict) or len(decks) > 200 or not all(isinstance(k, str) and len(k) <= 60 and isinstance(v, list) and len(v) <= 200
                 and all(isinstance(x, str) and len(x) <= 20 for x in v) for k, v in decks.items()): raise Bad('Mazzi non validi.')
+        decks = words.veil_names(decks, self.rx(c))   # il gioco riprende i nomi coperti al prossimo controllo
         c.execute('update users set decks=? where id=?', (json.dumps(decks, ensure_ascii=False), u['id'])); return {'text': f'Mazzi salvati: {len(decks)}.'}
 
     # ---- Storia: un salvataggio per giocatore, e un solo dispositivo alla volta puo' scriverlo.
@@ -392,9 +394,9 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
     def api_profile(self, c, d, u):
         r = c.execute('select * from users where username=?', (text(d, 'username', 16),)).fetchone()
         if not r: raise Bad('Giocatore non trovato.')
-        show = json.loads(r['shown']); out = {'username': r['username'], 'name': r['name'], 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id'])}
+        show, rx = json.loads(r['shown']), self.rx(c); out = {'username': r['username'], 'name': words.veil(r['name'], rx), 'created': r['created'], 'avatar': r['avatar'], 'awards': json.loads(r['awards']), 'ladder': self.ladder_badge(c, r['id'])}
         for k in ('bio', 'place', 'favorite'):
-            if k in show: out[k] = r[k]
+            if k in show: out[k] = words.veil(r[k], rx)
         if 'stats' in show: out['stats'] = self.stats(c, r['id'])
         if 'matches' in show: out['matches'] = [{k: m[k] for k in ('at', 'result', 'foe_name', 'turns')} for m in self.matches(c, r['id'], 10)]
         return {'profile': out}
@@ -420,7 +422,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
         with self.lock: v = self.tickets.pop(digest(text(d, 'ticket', 100)), None)
         u = c.execute('select id, username, name, avatar, awards from users where id=?', (v[0],)).fetchone() if v and v[1] > time.time() else None
         if not u: raise Bad('Accesso non valido: entra di nuovo nel tuo account.')
-        return dict(u) | {'awards': list(json.loads(u['awards']))}
+        return dict(u) | {'name': words.veil(u['name'], self.rx(c)), 'awards': list(json.loads(u['awards']))}
 
     def internal_match(self, c, d):
         ids = [d['p0'], d['p1']]

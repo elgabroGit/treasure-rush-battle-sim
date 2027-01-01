@@ -88,9 +88,14 @@ static func next(group: String, last: String) -> String:
 ## now e' il momento che si sta sentendo: resta quello finche' non scatta l'altro, anche se il segnalino torna indietro.
 const TENSION := 0.35
 
-static func duel_group(marker: int, goal: int, now := "battle", base := "battle") -> String:
+## Uno dei due sta per vincere.
+static func tense(marker: int, goal: int) -> bool:
 	var left := goal - absi(marker)
-	if marker != 0 and (left == 1 or left < 2 * goal * TENSION):
+	return marker != 0 and (left == 1 or left < 2 * goal * TENSION)
+
+
+static func duel_group(marker: int, goal: int, now := "battle", base := "battle") -> String:
+	if tense(marker, goal):
 		now = "winning" if marker > 0 else "losing"
 	# Con le sue canzoni tutte spente resterebbe silenzio fino a fine partita: meglio la battaglia.
 	return base if active(now).is_empty() else now
