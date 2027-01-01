@@ -102,6 +102,25 @@ func _run() -> void:
 	await go()
 	ok((await acc.ask("decks")).decks.has("Fuori rete"), "e partono quando torna")
 
+	# Mazzi chiamati male prima di avere un account: entrando i nomi vengono coperti, qui e nell'account
+	var was: Dictionary = DB.user_decks()
+	acc._keep("")
+	await process_frame
+	on("ospite")
+	put({"Mazzo del cazzo": A, "Draghi": B})
+	ok(DB.user_decks().has("Mazzo del cazzo"), "senza account il nome resta")
+	await acc.ask("register", {"username": "Osp" + tag, "email": "o%s@prova.it" % tag, "password": "segretissima"})
+	await go()
+	var clean := {"Mazzo del *****": A, "Draghi": B}
+	ok((await acc.ask("decks")).decks == clean, "nell'account arriva gia' coperto")
+	ok(await go() == clean, "al controllo dopo e' coperto anche qui, con le stesse carte: %s" % [DB.user_decks()])
+	acc._keep("")
+	await process_frame
+	acc._keep(key)
+	on("telefono")
+	put(was)
+	await go()
+
 	# Sullo stesso dispositivo entra un'altra persona
 	acc._keep("")
 	await process_frame
