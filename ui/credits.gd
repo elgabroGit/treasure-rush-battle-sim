@@ -3,7 +3,7 @@
 extends "res://ui/options.gd"
 
 const TEXT := [
-	["elgabro", "Il progetto, nato da una caccia al tesoro dal vivo. Le regole, le meccaniche, le idee delle carte e dei loro effetti, l'impaginazione delle carte, i testi della Storia. Ogni decisione sul gioco."],
+	["elgabro", "Il progetto, nato da una caccia al tesoro dal vivo. Le regole, le meccaniche, le idee delle carte e dei loro effetti, i loro nomi e testi, l'impaginazione delle carte, i testi della Storia. Ogni decisione sul gioco."],
 	["GPT, di OpenAI (IA generativa)", "Le illustrazioni delle carte."],
 	["Suno (IA generativa)", "Le canzoni."],
 	["Claude, di Anthropic (IA generativa)", "Il codice del gioco e dei server, gli effetti grafici, gli effetti sonori e la documentazione, seguendo le idee e le prove di elgabro."],

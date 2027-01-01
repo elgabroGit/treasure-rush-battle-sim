@@ -517,7 +517,7 @@ Una parte del progetto è stata creata con l'intelligenza artificiale generativa
 |---|---|
 | Progetto, nato da una caccia al tesoro dal vivo | elgabro |
 | Regole, meccaniche, idee delle carte e degli effetti | elgabro |
-| Impaginazione delle carte, testi della Storia | elgabro |
+| Nomi, testi e impaginazione delle carte, testi della Storia | elgabro |
 | Illustrazioni delle carte | GPT (OpenAI) |
 | Canzoni | Suno |
 | Codice, shader, effetti sonori, documentazione | Claude (Anthropic), seguendo le idee e le prove di elgabro |

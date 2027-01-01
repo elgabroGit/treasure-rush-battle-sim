@@ -146,6 +146,6 @@ CONSIGLI
 
 CHI HA FATTO COSA (anche nel menu del gioco, in basso a destra)
 - elgabro: il progetto, le regole, le meccaniche, le idee delle carte e degli effetti,
-  l'impaginazione delle carte e i testi della Storia.
+  i nomi, i testi e l'impaginazione delle carte, i testi della Storia.
 - Con l'intelligenza artificiale: illustrazioni (GPT), canzoni (Suno), codice ed effetti
   sonori (Claude).

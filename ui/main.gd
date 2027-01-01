@@ -257,7 +257,7 @@ func _build_links(root: Control) -> void:
 	row.add_theme_constant_override("separation", int(Style.px(28, 50)))
 	for m in [["Termini di servizio", func(): AccountScreen.launch.call(Account.SITE + "termini.html")],
 			["I tuoi dati", func(): AccountScreen.launch.call(Account.SITE + "privacy.html")],
-			["Crediti e uso dell'IA", func(): Options.show_credits(self)]]:
+			["Crediti", func(): Options.show_credits(self)]]:
 		var l := LinkButton.new()
 		l.text = m[0]
 		l.underline = LinkButton.UNDERLINE_MODE_ALWAYS

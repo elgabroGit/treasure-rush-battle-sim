@@ -57,7 +57,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.2.2), che giocano insieme.
 
 ## Decisioni dell'utente
-- **Crediti** (dalla 3.2.2): si dice apertamente chi ha fatto cosa (scelta dell'utente). Di elgabro: progetto, regole, meccaniche, idee di carte ed effetti, impaginazione delle carte, testi della Storia. Illustrazioni con GPT, canzoni con Suno, codice con Claude. Sta in `ui/credits.gd`, `web/crediti.html`, README, LEGGIMI e `LICENZA-MATERIALI.md`: se cambia qualcosa si aggiornano insieme.
+- **Crediti** (dalla 3.2.2): si dice apertamente chi ha fatto cosa (scelta dell'utente). Di elgabro: progetto, regole, meccaniche, idee di carte ed effetti, nomi, testi e impaginazione delle carte, testi della Storia. Illustrazioni con GPT, canzoni con Suno, codice con Claude. Sta in `ui/credits.gd`, `web/crediti.html`, README, LEGGIMI e `LICENZA-MATERIALI.md`: se cambia qualcosa si aggiornano insieme.
 - Codice con licenza MIT (`LICENSE`); illustrazioni, canzoni, nomi e testi delle carte esclusi (`LICENZA-MATERIALI.md`).
 - Il progetto è un proof of concept: illustrazioni e canzoni attuali sono provvisorie e verranno sostituite più avanti.
 - Il passo del segnalino aumenta di 1 ogni 10 turni.
