@@ -7,15 +7,18 @@ COME SI AVVIA
 
 Se Windows mostra "PC protetto da Windows" è perché il gioco non ha una
 firma digitale a pagamento. Premi "Ulteriori informazioni" e poi
-"Esegui comunque", ma solo se l'hai ricevuto direttamente da chi l'ha fatto.
+"Esegui comunque", ma solo se l'hai scaricato dalla pagina ufficiale:
+https://github.com/elgabroGit/treasure-rush-battle-sim/releases/latest
+Se preferisci non installare nulla, si gioca anche nel browser:
+https://treasurerushgame.elgabroweb.it
 
 Serve Windows 10 o 11 a 64 bit. Si gioca contro il computer
-o contro un amico via internet.
+o contro altri giocatori via internet.
 
 SU ANDROID
-Scarica TreasureRush.apk, aprilo dal telefono e consenti l'installazione
+Scarica TreasureRush.apk dalla stessa pagina, aprilo dal telefono e consenti l'installazione
 quando te lo chiede. Android avvisa perché non arriva dal Play Store: procedi
-solo se arriva da chi l'ha fatto.
+solo se l'hai scaricato da lì.
 Da telefono, PC e browser ci si può sfidare online.
 
 
@@ -49,7 +52,6 @@ Se dice che hai una versione diversa, aggiorna il gioco dal menu.
 COME SI GIOCA
 Prima volta? Premi "Gioca il tutorial" nel menu: cinque minuti di partita guidata.
 Le regole complete sono nel gioco: "Come si gioca", nel menu e nelle Opzioni.
-In video, da 2:00 a 5:05: https://youtu.be/CLL1CvJ3qtE?t=120
 
 In breve: spingi la sfera dorata fino al lato "VINCI TU".
 

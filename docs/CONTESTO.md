@@ -98,7 +98,9 @@ Proposte non ancora decise:
 - Effetto cosmico anche quando Olam'Akhel batte una carta.
 - Passaggi "Annulla blocco" di Windows nel LEGGIMI.
 
-Prima di pubblicare davvero il gioco: controllare che il piano Suno con cui sono state create le canzoni permetta l'uso commerciale. Per evitare l'avviso di Windows la strada consigliata era il Microsoft Store; per giocare tra amici non serve firmare.
+Prima di pubblicare davvero il gioco: controllare che il piano Suno con cui sono state create le canzoni permetta l'uso commerciale. Firma e avvisi (controllato il 1 gennaio 2027; l'utente non vuole spendere):
+- Windows: l'unica strada gratuita è il Microsoft Store con un pacchetto MSIX, che Microsoft firma da sola (registrazione gratuita). Lo zip su GitHub continuerebbe a mostrare l'avviso. SignPath è gratis solo per progetti tutti open source, e qui illustrazioni e canzoni non lo sono. Nello Store l'aggiornamento automatico del gioco andrebbe spento.
+- Android: nel 2027 Google estende a tutti i paesi la verifica degli sviluppatori, anche per gli APK scaricati fuori dal Play Store. L'account gratuito vale per pochi dispositivi, quello completo costa 25 dollari una volta sola. Senza, chi installa deve attivare una procedura con 24 ore di attesa. Il browser non è toccato.
 
 Osservazione dalle simulazioni: tra mazzi di un solo colore, chi ha il vantaggio vince l'88-100% delle partite.
 

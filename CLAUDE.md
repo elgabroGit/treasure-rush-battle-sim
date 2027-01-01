@@ -9,7 +9,7 @@ Prima di lavorare leggi quello che serve:
 - `docs/wiki/`: ogni parte e ogni file nel dettaglio, pubblicata anche sulla wiki di GitHub. Da aggiornare insieme al codice; `Catalogo.md` si rifà con `python tools/make_wiki_cards.py`
 - `docs/REGOLE.md`: regole applicate e interpretazioni delle singole carte
 - `deploy/DEPLOY.md`: test, server, build Windows e Android. **Da leggere prima di pubblicare**
-- `docs/AUDIO.md`: elenco dei suoni. `docs/LEGGIMI.txt`: istruzioni per gli amici, dentro lo zip
+- `docs/AUDIO.md`: elenco dei suoni. `docs/LEGGIMI.txt`: istruzioni per tutti i giocatori, dentro lo zip
 
 @docs/CONTESTO.md
 
