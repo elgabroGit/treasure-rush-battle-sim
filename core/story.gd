@@ -105,8 +105,9 @@ func dark_won() -> bool:
 
 # ---------------------------------------------------------------- campagne
 
+## Averla gia' cominciata non basta: puo' averla aperta l'interruttore del pannello, poi spento.
 func can_play(name: String) -> bool:
-	return name != "segreta" or dark_won() or dark_open or campaign == name or parked.has(name)
+	return name != "segreta" or dark_won() or dark_open
 
 
 ## Passa a un'altra campagna: la partita di adesso aspetta dov'e'.

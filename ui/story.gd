@@ -35,7 +35,7 @@ func _init() -> void:
 
 func setup(m: Node) -> void:
 	main = m
-	Story.dark_open = open_to_all()
+	Story.dark_open = open_to_all() and not m.account.acting()   # impersonando si vede cio' che vede lui
 	if main.sync.on():
 		if main.sync.active():
 			_begin()
@@ -49,7 +49,10 @@ func setup(m: Node) -> void:
 
 
 func _begin() -> void:
+	Story.dark_open = Story.dark_open and open_to_all()   # una Storia azzerata spegne l'interruttore: net/story_sync.gd
 	story.restore()
+	if not story.can_play(story.campaign):
+		story.select("forte")
 	if direct:
 		show_phase()
 	else:
@@ -202,6 +205,8 @@ func _campaign(key: String, r: Rect2) -> void:
 	line.call(Story.CAMPAIGNS[key], 50, 496, 80, Color.WHITE, true)
 	line.call(_progress(story.peek(key)), int(Style.px(32, 38)), 590, 60, tint)
 	line.call("Record: %d %s su %d" % [best, "ombre" if below else "sfide", total], int(Style.px(26, 32)), 664, 50, Color(1, 1, 1, 0.75))
+	if below and not story.dark_won():
+		line.call("Aperta dall'interruttore del pannello", int(Style.px(20, 26)), 712, 40, Style.DANGER)
 
 
 ## A che punto e' una campagna, in due parole.

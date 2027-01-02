@@ -8,6 +8,7 @@ extends Node
 signal lost(label)             # la Storia e' stata aperta altrove: qui bisogna fermarsi
 
 const Story := preload("res://core/story.gd")
+const Settings := preload("res://ui/settings.gd")
 const WAIT_S := 8.0            # oltre, si propone di giocare senza connessione
 const BEAT_S := 40.0           # ogni quanto si dice "sono ancora qui" (il server aspetta 2 minuti)
 
@@ -85,6 +86,8 @@ func open(take := false) -> Dictionary:
 			push(here)
 			return {}
 		return {"conflict": [there, here], "rev": int(r.rev)}
+	if int(r.rev) != int(_recall("rev", 0)) and there.phase == "intro" and int(there.get("tries", 1)) == 0 and int(there.get("best", 0)) == 0:
+		Settings.save("storia", "segreta", false)   # azzerata dal pannello: anche la prova della Segreta ricomincia da chiusa
 	keep(there, int(r.rev))
 	return {}
 

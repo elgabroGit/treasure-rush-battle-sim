@@ -10,6 +10,7 @@ const Style := preload("res://ui/style.gd")
 const Stepper := preload("res://ui/stepper.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const Awards := preload("res://ui/awards.gd")
+const Settings := preload("res://ui/settings.gd")
 const NAMES := {"points": "Punti", "best": "Record di punti", "tokens": "Token", "shards": "Frammenti", "won": "Vinte", "lost": "Perse", "drawn": "Patte",
 	"gained": "Carte ottenute in tutto", "earned": "Token ottenuti in tutto", "packs": "Bustine aperte", "crushed": "Carte sbriciolate", "quick": "Vittorie lampo"}
 const SHOW := ["Tutte le carte", "Possedute", "Modificate"]
@@ -277,6 +278,7 @@ func reset() -> void:
 func reset_story() -> void:
 	if not await Inspector.confirm(self, "Azzero la Storia di %s?\nSpariscono carte, mazzo, sfide vinte, record e campagne, anche la Storia Segreta, con le due stelle e il premio finale. La Scalata resta com'è. Si può annullare." % state.username, "Azzera", "Annulla"):
 		return
+	Settings.save("storia", "segreta", false)   # altrimenti qui la Storia Segreta resterebbe aperta senza averla vinta
 	if _take(await people._ask("admin_climber_story", {"user": user}), "Storia azzerata. Con \"Annulla l'ultima modifica\" torna com'era."):
 		people.changed(user, int(state.points) if state.started else null)
 

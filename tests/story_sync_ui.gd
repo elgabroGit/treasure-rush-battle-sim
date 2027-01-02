@@ -202,9 +202,25 @@ func _run() -> void:
 	await other.ask("story_save", {"lease": there.lease, "data": JSON.parse_string(blank)})
 	await other.ask("story_close", {"lease": there.lease})
 	ok(Story.saved(), "qui c'e' ancora la copia vecchia")
+	load("res://ui/settings.gd").save("storia", "segreta", true)   # l'interruttore di prova del pannello
 	main.show_story(true)
 	ok(await until(func(): return main.sync.active()) and main.screen.story.phase == "intro" and main.screen.story.tries == 0 and main.screen.story.best == 0 and main.screen.story.owned.is_empty(), "Storia azzerata: si riparte da zero (%s, caccia %d, record %d)" % [main.screen.story.phase, main.screen.story.tries, main.screen.story.best])
+	main.screen.show_campaigns()
+	await process_frame
+	ok(main.screen.page.find_child("Campagna_segreta", true, false).disabled and await shows("???"), "e la Discesa torna nascosta, anche con l'interruttore del pannello acceso")
 	await shot("azzerata")
+	# Accesa di nuovo, cominciata e poi spenta: non resta aperta
+	main.show_menu()
+	await create_timer(0.5).timeout
+	load("res://ui/settings.gd").save("storia", "segreta", true)
+	main.show_story()
+	ok(await until(func(): return main.screen.page.find_child("Campagna_segreta", true, false) != null) and await shows("interruttore del pannello") and main.screen.story.select("segreta"), "riaccesa, si prova")
+	await at_rest()
+	main.show_menu()
+	await create_timer(0.5).timeout
+	load("res://ui/settings.gd").save("storia", "segreta", false)
+	main.show_story()
+	ok(await until(func(): return main.screen.page.find_child("Campagna_segreta", true, false) != null) and main.screen.page.find_child("Campagna_segreta", true, false).disabled and main.screen.story.campaign == "forte", "spenta, si richiude anche se era cominciata")
 	await at_rest()
 	main.show_menu()
 	await create_timer(0.5).timeout

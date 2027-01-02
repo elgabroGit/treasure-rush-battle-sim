@@ -65,7 +65,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni. Dalla 2.29 senza il rimando al video (scelta dell'utente).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.4.0), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.4.1), che giocano insieme.
 
 ## Decisioni dell'utente
 - **Crediti** (dalla 3.2.2): si dice apertamente chi ha fatto cosa (scelta dell'utente). Di elgabro: progetto, regole, meccaniche, idee di carte ed effetti, nomi, testi e impaginazione delle carte, testi della Storia. Illustrazioni con GPT, canzoni con Suno, codice con Claude. Sta in `ui/credits.gd`, `web/crediti.html`, README, LEGGIMI e `LICENZA-MATERIALI.md`: se cambia qualcosa si aggiornano insieme.
