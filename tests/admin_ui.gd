@@ -330,6 +330,25 @@ func _run() -> void:
 	await press("Annulla pubblicazione")
 	await press("Torna indietro")
 	ok(await shows("Tornate le regole") and a.state.ladder.rules.cards.is_empty(), "pubblicazione annullata")
+	await press("Ricette più forti per ogni rank")
+	var rec = a.get_child(-1)
+	ok(await shows("Ancora nessun duello registrato a Bronzo") and rec.copy.disabled, "ricette: ancora nessuna")
+	var decks: Array = DB.builtin_decks().values()
+	var none := {"players": [], "bots": []}
+	var one := {"deck": decks[0], "won": 9.0, "lost": 1.0, "drawn": 0.0, "human": 3.0, "human_won": 2.0, "variants": 2.0, "names": ["Mario", "Luigi"]}
+	rec.take([none, none, {"players": [one, one.merged({"deck": decks[1], "won": 1.0, "lost": 0.0, "human": 0.0, "variants": 1.0, "names": ["Peach"]}, true)], "bots": [one.merged({"names": []}, true)]}, none, none])
+	ok(rec.rank == 2 and await shows("Oro n. 1") and rec.cards.get_child_count() > 8 and "90%" in rec.list.get_child(-2).text and "pochi duelli" in rec.list.get_child(-1).text, "ricette del rank più alto che ne ha")
+	await create_timer(0.3).timeout
+	await shot("ricette")
+	inside("ricette")
+	rec.list.get_child(-1).pressed.emit()
+	var had := DB.user_decks().size()
+	await press("Salva nei miei mazzi")
+	ok(DB.user_decks().size() == had + 1 and DB.user_decks().get("Oro n. 2") == decks[1], "ricetta salvata tra i propri mazzi")
+	var left_ := DB.user_decks()   # altrimenti passa all'account registrato piu' avanti
+	left_.erase("Oro n. 2")
+	DB.save_user_decks(left_)
+	await press("Chiudi")
 	await press("Carte")
 	ok(not a.story_btns[0].disabled, "le altre linguette restano della Storia")
 	# Giocatori: registrati, ospiti e storico

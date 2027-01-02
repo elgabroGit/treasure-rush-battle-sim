@@ -68,6 +68,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `ladder_prep.gd` | Scalata: Card Ban Phase | [Scalata](Scalata.md) |
 | `admin_ladder.gd` | Scalata: regole nel pannello amministratore | [Scalata](Scalata.md) |
 | `admin_climber.gd` | Scheda di un giocatore nel pannello amministratore: rank, Token, carte, premi | [Amministratore](Amministratore.md) |
+| `admin_recipes.gd` | Ricette più forti di ogni rank della Scalata, da copiare o salvare | [Amministratore](Amministratore.md) |
 | `admin_people.gd` | Giocatori e partite nel pannello amministratore | [Amministratore](Amministratore.md) |
 | `expert.gd` | Modalità esperto | [Schermate](Schermate.md) |
 | `debug_panel.gd` | Pannello di debug | [Schermate](Schermate.md) |

@@ -105,7 +105,13 @@ Nome inventato (mai quello di un giocatore vero), un segno "BOT", punti e Token 
 | Platino | Spietata |
 | Maestro | Cheater |
 
-Il mazzo viene dai gruppi di `ladder.json`, sempre più forti; una volta su tre è quello scelto da un giocatore vero della stessa divisione.
+Il mazzo viene dai gruppi di `ladder.json`, sempre più forti, oppure è quello scelto da un giocatore vero dello stesso rank, che abbia vinto almeno un duello. Quante volte lo decide l'amministratore (`bot_decks` in `NUMBERS`, da "Mai" a "Sempre", di base 50%). Il nome del giocatore non si dice. Se nel rank non c'è nessun altro, si torna ai mazzi di `ladder.json`.
+
+### Le ricette più forti
+
+Alla fine di ogni duello il server di gioco manda anche il mazzo di ognuno (`deck`, e `foe_deck` per il bot): quello scelto, prima dei ban e dei prestiti di quel duello. `ladder_played()` conta vinte e perse in `ladder_decks`, divise per rank, e a parte quelle contro persone.
+
+`ladder_recipes()` mette insieme i mazzi che differiscono al massimo di 3 carte (`NEAR_DECK`) e li ordina con il **limite di Wilson**: non la percentuale di vittorie, ma il minimo di cui ci si può fidare. Così 9 su 10 sta davanti a 1 su 1. Le vede solo l'amministratore, in [ui/admin_recipes.gd](../../ui/admin_recipes.gd).
 
 Nel server un bot è `Bot`, un `Player` che invece di chiedere al gioco chiede all'[IA](Agenti-e-IA.md). Il motore non nota la differenza: le domande sono le stesse quattro. L'IA che ragiona si ferma ogni 9 millesimi di secondo (`breath`), così le altre partite vanno avanti.
 

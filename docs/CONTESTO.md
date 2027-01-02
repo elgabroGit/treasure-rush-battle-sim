@@ -1,6 +1,6 @@
 # Contesto del progetto
 
-Aggiornato al 1 gennaio 2027. Quando cambia qualcosa di importante, aggiorna questo file.
+Aggiornato al 2 gennaio 2027. Quando cambia qualcosa di importante, aggiorna questo file.
 
 ## Da dove nasce
 Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal vivo a Forte Cavalli. Questo progetto riproduce **solo i duelli** ed è ormai la fonte principale: la vecchia app companion non serve più. Il `README.md` spiega l'architettura, anche come spunto per altri giochi di carte: va aggiornato quando cambia.
@@ -49,6 +49,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Tempo di un turno** (Scalata dalla 3.2.0, stanze online dalla 3.2.1, con due valori separati): 5 minuti in tutto per un turno, poi si perde a tavolino, con un avviso a metà e a un quarto (scelte dell'utente). Resta il limite di 90 secondi per ogni scelta. Dalla 3.2.5 il tempo si legge sul tavolo, sotto il ritratto di chi sta scegliendo, anche quello dell'avversario (scelta dell'utente); i bot non hanno limite e sotto di loro non compare. Dopo i ban 2 minuti per il mazzo, prima era 1. Si regolano dal pannello.
 - **Caratteri** (dalla 3.2.0): i testi sono importati come MSDF, perché in una finestra diversa da 1920x1080 le lettere perdevano l'ultima riga di pixel. Il carattere dei titoli no: con quel metodo si sgrana. Si cambia nei file `.import` di `assets/fonts/`.
 - **Bot della Scalata da spegnere** (dalla 3.2.11, scelta dell'utente): voce "BOT se manca un avversario" nella linguetta "Scalata" del pannello, di base accesi. Da spenti si aspettano solo persone, e il gioco lo dice prima e durante la ricerca; vale anche per chi sta già cercando.
+- **Mazzi dei giocatori ai bot, e ricette** (dalla 3.3.0, scelta dell'utente): metà delle volte un bot usa il mazzo di un giocatore dello stesso rank, senza dirne il nome; la quota si cambia dal pannello. Nella linguetta "Scalata" c'è anche "Ricette più forti per ogni rank": i mazzi che vincono di più, da copiare o salvare. Si contano i duelli dalla 3.3.0 in poi. `ui/admin_recipes.gd`.
 - **Officina** (dalla 3.2.0): i Frammenti entrano in un portale quando si sbriciola e ne escono quando si crea (scelta dell'utente).
 - **Conteggio delle partite** (dalla 3.2.4, scelta dell'utente): nel profilo, proprio e visto dagli altri, due righe separate. "Scalata" conta tutti i duelli classificati, BOT compresi; "Stanze online" solo le partite libere tra persone. Il Duello Libero contro il computer non si conta.
 - **Linguetta "SUB"** (dalla 3.2.5, scelta dell'utente): rossa, sulle carte entrate in un mazzo della Scalata al posto di quelle bannate, nella Card Ban Phase e per la ban list permanente.
@@ -63,7 +64,7 @@ Treasure Rush è un gioco di carte fisico, usato in una caccia al tesoro dal viv
 - **Come si gioca**: regole nel menu e nelle Opzioni. Dalla 2.29 senza il rimando al video (scelta dell'utente).
 - **Documentazione**: `README.md` è la panoramica, `docs/wiki/` il dettaglio di ogni file (copiato nella wiki di GitHub con `deploy/pubblica-wiki.sh`), pensato anche per chi vuole fare altri giochi di carte.
 - **Editor di carte** (30 dicembre 2026): programma separato, solo per il PC dell'utente, in `../treasure-rush-card-editor` (vedi il suo `LEGGIMI.md`); archivio in `Documenti/Treasure Rush Editor`. Esporta `export/NN_COLORE.webp` e `.json`. Il formato è quello di `expansions/LEGGIMI.md`: l'utente copia i file in `expansions/nome-espansione/`. Quando la carta entra nel gioco, nell'editor lo stato della carta va messo su "Nel gioco".
-- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.2.12), che giocano insieme.
+- Windows (`build/TreasureRush-Windows.zip`) e Android (`build/android/TreasureRush.apk`, versione 3.3.0), che giocano insieme.
 
 ## Decisioni dell'utente
 - **Crediti** (dalla 3.2.2): si dice apertamente chi ha fatto cosa (scelta dell'utente). Di elgabro: progetto, regole, meccaniche, idee di carte ed effetti, nomi, testi e impaginazione delle carte, testi della Storia. Illustrazioni con GPT, canzoni con Suno, codice con Claude. Sta in `ui/credits.gd`, `web/crediti.html`, README, LEGGIMI e `LICENZA-MATERIALI.md`: se cambia qualcosa si aggiornano insieme.

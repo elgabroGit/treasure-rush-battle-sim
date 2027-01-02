@@ -34,6 +34,8 @@ I nomi in oro sono i valori diversi dall'originale. Provare una sfida non tocca 
 
 Regola la [Scalata](Scalata.md): bot accesi o spenti, punti, Token, bustine, negozio, Officina, tempo per un turno, tempo per bannare e per ritoccare il mazzo, la **ban list permanente** (elenco in alto e casella su ogni carta), le copie permesse delle altre e la lista della **Card Ban Phase**. Questi valori stanno solo sul server, quindi serve sempre la password della VPS e non c'è "Usa solo qui". Ha una storia delle pubblicazioni sua, separata da quella della Storia.
 
+**Ricette più forti per ogni rank** (dalla 3.3.0, [ui/admin_recipes.gd](../../ui/admin_recipes.gd)): i mazzi che vincono di più da Bronzo a Maestro, con vittorie, sconfitte, chi li usa e come vanno contro le persone. Una tendina passa ai mazzi giocati dai BOT. Ogni ricetta si può copiare come codice o salvare tra i propri mazzi. Si contano i duelli dalla 3.3.0 in poi.
+
 ## La linguetta "Premi"
 
 Nome, spiegazione e, per i premi della Scalata, quanto serve per averli. Nei testi `{n}` diventa quel numero. Sono valori come quelli della Storia (`prizes` in `net/tuning.gd`), ma il numero lo controlla il server: vale solo dopo "Pubblica per tutti". Chi ha già il premio non lo perde.

@@ -936,7 +936,9 @@ func _climbed(room: Room, winner: int, reason: String) -> void:
 		var pl: Player = room.players[i]
 		var foe: Player = room.players[1 - i]
 		if not pl is Bot:
-			data.players.append({"user": pl.user, "result": 0 if winner < 0 else (1 if winner == i else -1), "foe": foe.name, "foe_points": foe.climb.points, "bot": foe is Bot})
+			data.players.append({"user": pl.user, "result": 0 if winner < 0 else (1 if winner == i else -1), "foe": foe.name, "foe_points": foe.climb.points, "bot": foe is Bot, "deck": pl.climb.deck})
+			if foe is Bot:
+				data.players[-1].foe_deck = foe.climb.deck
 	for i in 5:
 		if not (await _account("ladder_end", data)).has("down"):
 			return

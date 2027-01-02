@@ -149,6 +149,20 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(lad('start', starter='RED')[0] == 200 and lad()[1]['points'] == 0, 'il giocatore ricomincia da capo')
     s, r = cl('undo'); now = lad()[1]; ok(s == 200 and all(now[k] == was[k] for k in ('points', 'tokens', 'pool', 'decks', 'won')) and me['awards'].items() <= go('/api/me', token=M)[1]['me']['awards'].items() and go('/api/me', token=M)[1]['me']['badge'] == 'story' and games() == n, 'annullato: torna tutto')
     cl('reset'); ok(cl('undo')[0] == 200 and lad()[1]['pool'] == was['pool'], 'annullato senza aver ricominciato')
+    # ricette
+    rc = lambda i=0, w='players': go('/api/admin_ladder_recipes', admin=A)[1]['ranks'][i][w]; X = (['01_BLUE', '02_BLUE', '03_BLUE'] * 9)[:25]; Y = X[:-2] + ['05_RED'] * 2; Z = ['01_RED', '02_RED', '03_RED'] * 9
+    with app.db() as c: c.execute('delete from ladder_decks')
+    put(1, points=0); put(2, points=0); gm = lambda g, res, deck, u=1, bot=True, **x: inn('end', game=g, players=[{'user': u, 'result': res, 'foe': 'x', 'foe_points': 0, 'bot': bot, 'deck': deck} | x])
+    ok(go('/api/admin_ladder_recipes', admin=M)[0] == 403 and rc() == [], 'ricette: solo l\'amministratore, e all\'inizio vuote')
+    gm('r1', 1, X, foe_deck=Z); gm('r1', 1, X, foe_deck=Z); put(1, points=0); gm('r2', 1, X[::-1], bot=False); put(1, points=0); gm('r3', -1, Y); put(1, points=0); gm('r4', 1, X); put(2, points=0); gm('r5', 1, Z, u=2); put(1, points=0)
+    a = rc(); ok(len(a) == 2 and (a[0]['won'], a[0]['lost'], a[0]['human'], a[0]['human_won'], a[0]['variants']) == (3, 1, 1, 1, 2) and sorted(a[0]['deck']) == sorted(X) and a[0]['names'] == ['Mario'], f'mazzi quasi uguali insieme, risultati doppi no {[(x["won"], x["lost"], x["variants"]) for x in a]}')
+    for i in range(6): gm(f's{i}', 1, X); put(1, points=0)
+    a = rc(); ok(a[0]['won'] == 9 and a[1]['won'] == 1 and rc(0, 'bots')[0]['lost'] == 1 and rc(0, 'bots')[0]['deck'] == sorted(Z), '9 su 10 sta davanti a 1 su 1, e i bot si contano a parte')
+    put(1, points=700); gm('t1', 1, X); ok(rc(2)[0]['won'] == 1 and rc(0)[0]['won'] == 9, 'ogni rank ha le sue'); gm('t2', 1, ['99_X']); gm('t3', 1, 'x'); gm('t4', 1, None); ok(len(rc(2)) == 1, 'un mazzo strano o assente non si conta'); put(1, points=0)
+    put(2, points=0, won=1, pool='{"01_RED":3,"02_RED":3,"03_RED":3,"04_RED":3,"05_RED":3,"06_RED":3,"07_RED":3,"08_RED":3,"09_RED":1}', decks=json.dumps({'A': [f'0{i}_RED' for i in range(1, 9) for _ in range(3)] + ['09_RED']}), chosen='A'); theirs = json.loads(app.db().execute('select decks from ladder where user=2').fetchone()[0])['A']
+    now = go('/api/admin_ladder', admin=A)[1]['rules']; share = lambda v: (go('/api/admin_ladder_save', admin=A, rules={'numbers': now['numbers'] | {'bot_decks': v}, 'cards': now['cards']}), [inn('bot', user=1)[1]['deck'] == theirs for _ in range(60)], go('/api/admin_ladder_undo', admin=A))[1]
+    ok(all(share(10)) and not any(share(0)) and 12 < sum(share(5)) < 48, 'bot con il mazzo di un giocatore dello stesso rank: sempre, mai, a volte')
+    put(2, points=700); ok(not any(share(10)), 'mai quello di un altro rank'); cl('reset'); ok(all('Mario' not in x['names'] for x in rc()), 'azzerando un giocatore spariscono le sue ricette'); cl('undo'); ok(rc()[0]['won'] == 9 and len(go('/api/export', token=M)[1]['dump']['scalata']['mazzi_giocati']) == 3, 'e annullando tornano')
     # azzerare la Storia
     st = lambda w, **x: go('/api/story_' + w, token=M, **x)[1]; mine = lambda: go('/api/me', token=M)[1]['me']
     L1 = st('open', device='pc', label='PC', take=True)['lease']; won = {'phase': 'end', 'best': 21, 'step': 21}; rev = st('save', lease=L1, data=won)['rev']

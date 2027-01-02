@@ -288,7 +288,7 @@ class App(ladder.Ladder, people.People, gauth.Google, words.Words):
             'verified': bool(u['verified']), 'shown': json.loads(u['shown']), 'stats': self.stats(c, uid), 'ladder': self.ladder_badge(c, uid), 'decks': len(json.loads(u['decks']))}
 
     # ---- richieste del gioco: api_<nome>(connessione, dati, utente) ; quelle in OPEN non chiedono l'accesso
-    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'admin_climber', 'admin_climber_save', 'admin_climber_start', 'admin_climber_undo', 'admin_climber_reset', 'admin_climber_story', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words', 'admin_veil', 'admin_profile', 'admin_act'}
+    OPEN = {'register', 'login', 'forgot', 'reset', 'tuning', 'admin_login', 'admin_save', 'admin_undo', 'admin_ladder', 'admin_ladder_save', 'admin_ladder_undo', 'admin_climber', 'admin_climber_save', 'admin_climber_start', 'admin_climber_undo', 'admin_climber_reset', 'admin_climber_story', 'admin_ladder_recipes', 'ways', 'google_poll', 'google_register', 'played', 'admin_people', 'admin_games', 'admin_delete', 'admin_words', 'admin_veil', 'admin_profile', 'admin_act'}
 
     # ---- valori della Storia: li leggono tutti, li cambia solo l'amministratore. Restano tutte le versioni.
     def api_tuning(self, c, d, ip):
