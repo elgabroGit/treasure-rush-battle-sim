@@ -45,6 +45,7 @@ PRIZE = {'cards100': ('gained', 100), 'cards200': ('gained', 200), 'cards300': (
 LAST = 'winner'                  # chi ha tutto il resto della Bacheca: premi, medaglie e uno stemma per ogni divisione
 SETS = {'set2': 2, 'set3': 3, 'set4': 4}   # almeno una copia di ogni carta non bannata, fino a questa rarita'
 SAVES = 20                       # modifiche annullabili per ogni giocatore
+NO_STORY = {'version': 1, 'phase': 'intro', 'campaign': 'forte', 'parked': {}, 'owned': {}, 'found': [], 'deck': [], 'packs': [], 'fresh': [], 'opened': 0, 'step': 0, 'duel': {}, 'tries': 0, 'best': 0, 'dark_key': False}   # una Storia mai cominciata, valida per core/story.gd
 # Per ogni carta: si trova nelle bustine, puo' stare nel negozio, si puo' bannare prima di un duello, copie permesse (0 = bannata)
 BANNED = {'01_WHITE'}            # bannate se l'amministratore non dice altro: Olam'Akhel
 def most_copies(k): return 1 if CARDS[k]['colore'] in ('WHITE', 'BLACK') else 3
@@ -237,6 +238,25 @@ class Ladder:
         for t in ('ladder', 'ladder_log', 'ladder_notes'): c.execute(f'delete from {t} where user=?', (uid,))
         c.execute("update users set awards='{}', news='[]', badge='' where id=?", (uid,)); return self.climber_view(c, uid)
 
+    def api_admin_climber_story(self, c, d, ip):
+        """Storia da capo, campagne e record compresi, senza le sue stelle. Non si cancella la riga: un dispositivo rimanderebbe la sua copia.
+        Una Storia vuota con un numero piu' nuovo vale invece per tutti, e chi sta giocando perde il posto."""
+        uid = self.climber_id(d)
+        if not c.in_transaction: c.execute('begin immediate')
+        u = c.execute('select awards, badge from users where id=?', (uid,)).fetchone()
+        if not u: raise self.Bad('Giocatore non trovato.')
+        s = c.execute('select data from stories where user=?', (uid,)).fetchone(); blank = json.dumps(NO_STORY); had = json.loads(u['awards'])
+        lose = {k: v for k, v in had.items() if k in self.PRIZES}
+        if not lose and (not s or s['data'] in ('', blank)): raise self.Bad('Non c\'è niente da azzerare.')
+        self.climber_keep(c, uid, {'tale': s['data'] if s else '', 'awards': lose, 'badge': u['badge']})
+        self.tale(c, uid, blank)
+        c.execute('update users set awards=?, badge=? where id=?', (json.dumps({k: v for k, v in had.items() if k not in lose}), '' if u['badge'] in lose else u['badge'], uid))
+        return self.climber_view(c, uid)
+
+    def tale(self, c, uid, data):
+        c.execute('insert or ignore into stories(user) values(?)', (uid,))
+        c.execute("update stories set data=?, rev=rev+1, writer='', owner='', forced=1 where user=?", (data, uid))
+
     def api_admin_climber_undo(self, c, d, ip):
         """Il giocatore torna com'era prima dell'ultima modifica, duelli giocati dopo compresi."""
         uid = self.climber_id(d)
@@ -244,6 +264,10 @@ class Ladder:
         x = c.execute('select id, data from ladder_saves where user=? order by id desc limit 1', (uid,)).fetchone()
         if not x: raise self.Bad('Non c\'è niente da annullare per questo giocatore.')
         old = json.loads(x['data'])
+        if 'tale' in old:   # era l'azzeramento della Storia
+            self.tale(c, uid, old['tale'] or json.dumps(NO_STORY)); had = json.loads(c.execute('select awards from users where id=?', (uid,)).fetchone()['awards'])
+            c.execute('update users set awards=?, badge=? where id=?', (json.dumps(had | old['awards']), old['badge'], uid))
+            c.execute('delete from ladder_saves where id=?', (x['id'],)); return self.climber_view(c, uid)
         if 'log' in old:   # era un azzeramento: tornano anche i duelli e il premio scelto
             c.execute('delete from ladder_log where user=?', (uid,)); c.execute('update users set badge=? where id=?', (old['badge'], uid))
             for g in old['log']: c.execute('insert into ladder_log(user,game,at,foe,foe_points,bot,result,points,tokens) values(:user,:game,:at,:foe,:foe_points,:bot,:result,:points,:tokens)', g | {'user': uid})

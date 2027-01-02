@@ -196,6 +196,19 @@ func _run() -> void:
 	main.show_menu()
 	await create_timer(0.5).timeout
 
+	# Azzerata dal pannello amministratore: sul server c'e' una Storia vuota, e qui sparisce la copia vecchia
+	there = await other.ask("story_open", {"device": "altro", "label": "un browser"})
+	var blank := FileAccess.get_file_as_string("res://account/ladder.py").get_slice("NO_STORY = ", 1).get_slice("   #", 0).replace("'", "\"").replace("False", "false")
+	await other.ask("story_save", {"lease": there.lease, "data": JSON.parse_string(blank)})
+	await other.ask("story_close", {"lease": there.lease})
+	ok(Story.saved(), "qui c'e' ancora la copia vecchia")
+	main.show_story(true)
+	ok(await until(func(): return main.sync.active()) and main.screen.story.phase == "intro" and main.screen.story.tries == 0 and main.screen.story.best == 0 and main.screen.story.owned.is_empty(), "Storia azzerata: si riparte da zero (%s, caccia %d, record %d)" % [main.screen.story.phase, main.screen.story.tries, main.screen.story.best])
+	await shot("azzerata")
+	await at_rest()
+	main.show_menu()
+	await create_timer(0.5).timeout
+
 	# Uscito dall'account, la Storia dell'account non si vede
 	await acc.leave()
 	main.show_story(true)

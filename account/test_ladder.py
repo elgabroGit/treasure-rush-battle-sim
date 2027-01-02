@@ -149,6 +149,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     ok(lad('start', starter='RED')[0] == 200 and lad()[1]['points'] == 0, 'il giocatore ricomincia da capo')
     s, r = cl('undo'); now = lad()[1]; ok(s == 200 and all(now[k] == was[k] for k in ('points', 'tokens', 'pool', 'decks', 'won')) and me['awards'].items() <= go('/api/me', token=M)[1]['me']['awards'].items() and go('/api/me', token=M)[1]['me']['badge'] == 'story' and games() == n, 'annullato: torna tutto')
     cl('reset'); ok(cl('undo')[0] == 200 and lad()[1]['pool'] == was['pool'], 'annullato senza aver ricominciato')
+    # azzerare la Storia
+    st = lambda w, **x: go('/api/story_' + w, token=M, **x)[1]; mine = lambda: go('/api/me', token=M)[1]['me']
+    L1 = st('open', device='pc', label='PC', take=True)['lease']; won = {'phase': 'end', 'best': 21, 'step': 21}; rev = st('save', lease=L1, data=won)['rev']
+    with app.db() as c: c.execute("update users set badge='story' where id=1")
+    was, old = lad()[1], mine(); ok('story' in old['awards'] and cl('story', admin=M)[0] == 403 and cl('story', user=99)[0] == 400, 'azzera Storia: solo l\'amministratore, e solo chi esiste')
+    s, r = cl('story'); new = mine(); ok(s == 200 and r['started'] and 'story' not in new['awards'] and new['badge'] == '' and lad()[1]['points'] == was['points'] and lad()[1]['pool'] == was['pool'], 'Storia azzerata: via la stella, la Scalata resta')
+    ok(st('save', lease=L1, data=won) == {'lost': True, 'label': '', 'forced': True} and 'story' not in mine()['awards'], 'chi stava giocando non rimette la vecchia Storia')
+    z = st('open', device='pc', label='PC'); ok(z['data'] == ladder.NO_STORY and z['rev'] > rev and not z['mine'], 'il dispositivo riceve una Storia vuota e piu\' nuova'); st('close', lease=z['lease'])
+    ok(cl('story')[0] == 400, 'Storia gia\' vuota: niente da azzerare'); cl('undo'); z = st('open', device='pc', label='PC')
+    ok(z['data'] == won and mine()['awards'] == old['awards'] and mine()['badge'] == 'story', 'annullato: torna la Storia con la sua stella'); st('close', lease=z['lease'])
     go('/api/delete', token=M, old='password1'); ok(len(lad('top', tok=L)[1]['top']) == 1, 'eliminando l\'account si esce dalla classifica')
     ok(go('/internal/ladder_end', game='x', players=[])[0] == 404 and go('/api/climber', token=L)[0] == 404, 'i risultati li manda solo il server di gioco')
 print('scalata:', 'tutto OK' if not bad else f'{bad} ERRORI')

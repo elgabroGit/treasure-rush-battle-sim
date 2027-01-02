@@ -119,7 +119,8 @@ func _draw_all() -> void:
 		col.add_child(panel._wrapped("Questo giocatore non ha ancora iniziato la Scalata. Puoi farla cominciare tu, con uno dei mazzi di partenza."))
 		for s in [["BLUE", "Mazzo Blu"], ["RED", "Mazzo Rosso"], ["GREEN", "Mazzo Verde"]]:
 			panel._button(col, s[1], func(): _take(await people._ask("admin_climber_start", {"user": user, "starter": s[0]}), "Scalata iniziata."))
-		_bar([["Annulla l'ultima modifica", undo], ["Chiudi", shut]])
+		_bar([["Annulla l'ultima modifica", undo], ["Azzera Storia", reset_story], ["Chiudi", shut]])
+		Style.glow(get_child(-1).get_child(1), Style.DANGER)
 		get_child(-1).get_child(0).disabled = int(state.undo) == 0
 		return
 	var left: VBoxContainer = panel._box(self, Rect2(60, 120, 760, Style.px(800, 780)), true)
@@ -180,8 +181,9 @@ func _draw_all() -> void:
 	rows.add_theme_constant_override("separation", int(Style.px(5, 10)))
 	scroll.add_child(rows)
 	_fill()
-	_bar([["Salva", save], ["Annulla l'ultima modifica", undo], ["Azzera Scalata e premi", reset], ["Chiudi", shut]])
-	Style.glow(get_child(-1).get_child(2), Style.DANGER)
+	_bar([["Salva", save], ["Annulla l'ultima modifica", undo], ["Azzera Scalata e premi", reset], ["Azzera Storia", reset_story], ["Chiudi", shut]])
+	for i in [2, 3]:
+		Style.glow(get_child(-1).get_child(i), Style.DANGER)
 	get_child(-1).get_child(1).disabled = int(state.undo) == 0
 
 
@@ -269,6 +271,14 @@ func reset() -> void:
 		return
 	if _take(await people._ask("admin_climber_reset", {"user": user}), "Azzerato. Con \"Annulla l'ultima modifica\" torna com'era."):
 		people.changed(user, null)
+
+
+## La Storia da capo, su tutti i suoi dispositivi. La Scalata non si tocca.
+func reset_story() -> void:
+	if not await Inspector.confirm(self, "Azzero la Storia di %s?\nSpariscono carte, mazzo, sfide vinte, record e campagne, anche la Storia Segreta, con le due stelle e il premio finale. La Scalata resta com'è. Si può annullare." % state.username, "Azzera", "Annulla"):
+		return
+	if _take(await people._ask("admin_climber_story", {"user": user}), "Storia azzerata. Con \"Annulla l'ultima modifica\" torna com'era."):
+		people.changed(user, int(state.points) if state.started else null)
 
 
 func undo() -> void:

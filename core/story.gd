@@ -700,7 +700,7 @@ func restore() -> bool:
 	_load_run(d)
 	dark_tries = int(d.get("dark_tries", 0))
 	dark_best = int(d.get("dark_best", 0))
-	tries = maxi(1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava
+	tries = maxi(0 if phase == "intro" else 1, int(d.get("tries", 1)))   # la versione 2.0 non li salvava; una Storia azzerata riparte da 0
 	best = maxi(0 if dark else step, int(d.get("best", 0)))
 	dark_key = d.get("dark_key", best >= main_count()) == true   # prima della 2.14 non c'era: chi ha gia' vinto la trova
 	return true
