@@ -26,6 +26,7 @@ const Net := preload("res://net/client.gd")
 const Account := preload("res://net/account.gd")
 const StorySync := preload("res://net/story_sync.gd")
 const DeckSync := preload("res://net/deck_sync.gd")
+const Pulse := preload("res://net/pulse.gd")
 const AccountScreen := preload("res://ui/account.gd")
 const PlayerCard := preload("res://ui/player_card.gd")
 const Prize := preload("res://ui/prize.gd")
@@ -54,6 +55,7 @@ var deck_list: Array = []            # i mazzi a cui si riferiscono opts.mine e 
 var deck_boxes: Array = []           # le tendine dei mazzi sullo schermo
 var nick := ""
 var in_lobby := false
+var doing := ""             # che partita contro il computer e' aperta, vedi where()
 var in_expert := false
 var opts := {"mine": 0, "foe": 0, "brain": 1, "goal": 1, "grow": 0, "tokens": 0, "adv": 0, "open": 0, "vis": 0, "pace": 0}
 var admin := {}             # pannello amministratore: accesso e modifiche, solo finche' il gioco e' aperto
@@ -112,6 +114,7 @@ func _ready() -> void:
 	deck_sync.changed.connect(_decks_changed)
 	add_child(deck_sync)
 	Tuning.start(account)
+	add_child(Pulse.new(account, where))
 	sync.lost.connect(_story_lost)
 	var cfg := ConfigFile.new()
 	if cfg.load(profile) == OK:
@@ -330,6 +333,7 @@ func _swap(to: Control) -> void:
 			c.close()   # una partita che comincia ha la precedenza
 	in_lobby = false
 	in_expert = false
+	doing = ""
 	if screen is Admin:
 		Tuning.apply()   # le modifiche in prova valgono solo dentro il pannello
 	if not (to is StoryScreen or (to is DuelScreen and to.story)):
@@ -718,6 +722,23 @@ func _open_table(s: DuelScreen, mode := "", foe := "") -> void:
 	s.three = three
 	s.view_changed.connect(_set_three)
 	_swap(s)
+	doing = mode
+
+
+## In che parte del gioco si e', per il pannello amministratore (net/pulse.gd).
+func where() -> String:
+	if doing != "":
+		return doing
+	if screen is DuelScreen:   # online: il server di gioco lo sa meglio
+		return "Pannello" if screen.net == null else "Stanze online"
+	if screen is StoryScreen:
+		return "Storia"
+	if screen is Ladder or screen is LadderPrep or screen is LadderDeck or screen is Ladder.Forge:
+		return "Scalata"
+	for x in [[Online, "Stanze online"], [FreeDuel, "Duello Libero"], [Expert, "Esperto"], [Admin, "Pannello"], [DeckEditor, "Mazzi e carte"]]:
+		if is_instance_of(screen, x[0]):
+			return x[1]
+	return "Menu"
 
 
 ## Le regole di una stanza online, tra quelle che il server accetta.

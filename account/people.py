@@ -7,6 +7,8 @@ import json, sqlite3, time
 KEEP = 90 * 86400
 MODES = ('Duello Libero', 'Storia', 'Storia Segreta', 'Tutorial', 'Esperto')
 PAGE = 60
+ALIVE_S = 90                     # senza notizie per questo tempo, il gioco e' considerato chiuso
+PLACES = ('Menu', 'Duello Libero', 'Storia', 'Storia Segreta', 'Tutorial', 'Esperto', 'Scalata', 'Stanze online', 'Mazzi e carte', 'Pannello')
 
 SCHEMA = """
 create table if not exists guests(ip text primary key, first integer not null, last integer not null);
@@ -63,6 +65,43 @@ class People:
 
     def solo_dump(self, c, uid):
         return [dict(r) for r in c.execute('select at, mode, foe, winner, turns, secs from solo where user=? order by id', (uid,))]
+
+    # ---- chi c'e' adesso: tutto in memoria, niente nel database
+    def api_alive(self, c, d, ip):
+        """Il gioco aperto lo ripete ogni 30 secondi (net/pulse.gd). "id" cambia a ogni avvio."""
+        self.limit.hit('alive' + ip, 3000, 3600); i = d.get('id')
+        if not isinstance(i, str) or not 8 <= len(i) <= 40: raise self.Bad('Richiesta non valida.')
+        u = self.who(c, d); now = time.time()
+        if u and u['acting']: return {}
+        with self.lock:
+            self.beats = {k: v for k, v in self.beats.items() if v[0] > now - ALIVE_S}
+            if i in self.beats or len(self.beats) < 5000: self.beats[i] = (now, u['id'] if u else None, d['where'] if d.get('where') in PLACES else 'Menu')
+        return {}
+
+    def internal_live(self, c, d):
+        """Dal server di gioco: chi cerca, chi e' a un tavolo, quanti guardano l'elenco. Vale anche per le versioni vecchie del gioco."""
+        self.tables = d | {'at': time.time()}; return {}
+
+    def api_admin_live(self, c, d, ip):
+        self.admin(d); now = time.time(); t = self.tables; known = t['at'] > now - ALIVE_S
+        with self.lock: beats = [v for v in self.beats.values() if v[0] > now - ALIVE_S]
+        where, guests = {}, {}
+        for _, uid, place in sorted(beats, key=lambda v: v[0]):   # con due dispositivi vale l'ultimo
+            if uid: where[uid] = place
+            else: guests[place] = guests.get(place, 0) + 1
+        out = {'known': known, 'seeking': 0, 'ranked': 0, 'ranked_duels': 0, 'ranked_bots': 0, 'rooms': 0, 'room_duels': 0, 'waiting': 0, 'lobby': 0}
+        if known:
+            out['seeking'], out['lobby'] = len(t['seek']), int(t['lobby'])
+            for uid in t['seek']: where[int(uid)] = 'Scalata: cerca un avversario'
+            for x in t['tables']:
+                ids = [int(k) for k in x['users']]
+                if x['ladder']: out['ranked'] += len(ids); out['ranked_duels'] += 1; out['ranked_bots'] += bool(x['bot']); place = 'Scalata: contro un BOT' if x['bot'] else 'Scalata: in duello'
+                elif x['playing']: out['rooms'] += len(ids); out['room_duels'] += 1; place = 'Stanza online: in duello'
+                else: out['waiting'] += 1; place = 'Stanza online: aspetta'
+                for k in ids: where[k] = place
+        names = {r['id']: r['username'] for r in c.execute(f"select id, username from users where id in ({','.join('?' * len(where))})", list(where))}
+        users = sorted(({'id': k, 'username': names[k], 'where': v} for k, v in where.items() if k in names), key=lambda x: x['username'].lower())
+        return out | {'users': users, 'guests': guests, 'online': len(users) + sum(guests.values())}
 
     # ---- pannello amministratore
     def api_admin_people(self, c, d, ip):

@@ -16,6 +16,12 @@ func bots(on: bool) -> void:
 	await ok(not r.has("error"), "bot %s" % ("accesi" if on else "spenti"))
 
 
+## Il riquadro "Online adesso" del pannello.
+func online() -> Dictionary:
+	var token: String = (await main.account.ask("admin_login", {"password": "password-del-server"})).admin
+	return await main.account.ask("admin_live", {"admin": token})
+
+
 func _run() -> void:
 	await process_frame
 	load("res://ui/main.gd").profile = "user://online_test_bot_%s.cfg" % tag
@@ -45,12 +51,17 @@ func _run() -> void:
 	await ok(main.screen is Ladder and said("In attesa di un giocatore umano... 7 s") or said("In attesa di un giocatore umano... 8 s") or said("In attesa di un giocatore umano... 9 s"), "nessun bot, e i secondi non ripartono: " + main.screen.seek_note.text)
 	await fits("ricerca senza bot")
 	await shot("20_senza_bot")
+	var live := await online()
+	await ok(live.known and live.seeking == 1 and live.ranked == 0 and live.users.size() == 1 and live.users[0].where == "Scalata: cerca un avversario", "il pannello vede chi cerca: %s" % live)
 	# Arriva una persona
 	var two := Net.new()
 	two.url = Net.server_url()
 	root.add_child(two)
 	two.enter({"t": "ladder", "ticket": ticket})
 	await ok(await until(func(): return main.screen is Prep) and main.net.prep.rival.name == "Due" + tag and not main.net.prep.rival.bot, "arriva una persona")
+	await create_timer(5.5).timeout
+	live = await online()
+	await ok(live.seeking == 0 and live.ranked == 2 and live.ranked_duels == 1 and live.ranked_bots == 0 and live.users.size() == 2 and live.users[0].where == "Scalata: in duello", "e chi gioca: %s" % live)
 	two.leave()
 	main.net.leave()
 	await create_timer(0.5).timeout

@@ -36,6 +36,18 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as D:
     with app.db() as c: c.execute('update guests set last=last-? where ip=?', (people.KEEP + 9, '5.5.5.5')); c.execute('update solo set at=at-? where ip=? or user=1', (people.KEEP + 9, '5.5.5.5'))
     c.close(); go('/api/tuning', ip='9.9.9.9')
     ok('5.5.5.5' not in str(P()) and G(guest='5.5.5.5')['games'] == [] and len(G(user=1)['games']) == 3, 'dopo 90 giorni gli IP spariscono, le partite degli utenti no')
+    # Chi c'e' adesso
+    L = lambda: go('/api/admin_live', admin=A)[1]; al = lambda i, w='Menu', **d: go('/api/alive', id=i * 8, where=w, **d)[0]
+    ok([go('/api/admin_live', **x)[0] for x in ({}, {'admin': T})] == [403] * 2 and L()['online'] == 0 and not L()['known'], 'online adesso: solo l\'amministratore, all\'inizio nessuno')
+    al('a', 'Storia'); al('a', 'Storia'); al('b', 'Storia'); al('c', 'x'); al('d', 'Duello Libero', token=T); al('e', 'Menu', token=T); l = L()
+    ok(l['guests'] == {'Storia': 2, 'Menu': 1} and l['users'] == [{'id': 1, 'username': 'Mario', 'where': 'Menu'}] and l['online'] == 4, f'ospiti e utenti, due dispositivi contano uno {l}')
+    al('a', 'Scalata', token=T2); ok(L()['guests'] == {'Storia': 1, 'Menu': 1} and len(L()['users']) == 2, 'un ospite che entra non si conta due volte')
+    lv = lambda **d: go('/internal/live', key='k', **({'seek': [], 'tables': [], 'lobby': 0} | d))[0]; ok(go('/internal/live', key='x')[0] == 404 or go('/internal/live', key='x')[0] == 403, 'Scalata e stanze le dice solo il server di gioco')
+    lv(seek=[1], lobby=3, tables=[{'ladder': True, 'playing': True, 'bot': True, 'users': [2]}, {'ladder': False, 'playing': True, 'bot': False, 'users': [77, 78]}, {'ladder': False, 'playing': False, 'bot': False, 'users': []}]); l = L()
+    ok((l['seeking'], l['ranked'], l['ranked_bots'], l['rooms'], l['waiting'], l['lobby']) == (1, 1, 1, 2, 1, 3) and [u['where'] for u in l['users']] == ['Scalata: contro un BOT', 'Scalata: cerca un avversario'], f'Scalata e stanze {l}')
+    a2 = go('/api/admin_act', admin=A, user=2)[1]['as_token']; n = len(app.beats); al('z', token=a2); ok(len(app.beats) == n, 'chi impersona non conta come quel giocatore')
+    ok(go('/api/alive', id='x')[0] == 400 and go('/api/alive', id=5)[0] == 400 and go('/api/alive', id='q' * 8, where=[1])[0] == 200, 'richieste strane')
+    app.beats = {k: (v[0] - 100, *v[1:]) for k, v in app.beats.items()}; app.tables['at'] -= 100; ok(L()['online'] == 0 and not L()['known'] and L()['ranked'] == 0, 'chi chiude il gioco sparisce')
     ok(len(go('/api/export', token=T)[1]['dump']['contro_il_computer']) == 1, 'nei dati esportati')
     go('/internal/match', key='k', p0=77, p1=78, winner=1, turns=1, secs=1, reason='abbandono', rules={}); ok(all(x['a'] or x['b'] or x['ip'] for x in G()['games']), 'le partite tra account eliminati non si vedono')
     # profilo completo e impersonare

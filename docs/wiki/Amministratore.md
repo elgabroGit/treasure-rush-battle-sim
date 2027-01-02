@@ -50,6 +50,12 @@ Per Duello Libero (con le stanze online), Scalata e Storia: quando partono le mu
 
 Chi si è registrato, chi gioca senza account e lo storico di tutte le partite: online, Scalata contro i bot, Duello Libero, Storia, tutorial. Un clic su una persona mostra solo le sue. Serve la password della VPS.
 
+**Online adesso** (dalla 3.4.0), il riquadro verde in alto: quanti hanno il gioco aperto, con e senza account, quanti sono in duello o in ricerca nella Scalata e quanti nelle stanze. Con un clic si vede chi sono e dove, e quanti ospiti ci sono in ogni modalità. Si aggiorna ogni 10 secondi.
+
+- Il gioco aperto manda `alive` ogni 30 secondi ([net/pulse.gd](../../net/pulse.gd)). Dopo 90 secondi senza notizie (`ALIVE_S`) è considerato chiuso. Un ospite è un numero a caso, nuovo a ogni avvio.
+- Scalata e stanze le racconta il server di gioco (`_tell_live()` in `net/server.gd`, `internal_live`), quindi si vedono anche le versioni vecchie.
+- Tutto resta in memoria in [account/people.py](../../account/people.py): niente nel database. In una scheda del browser nascosta il gioco è fermo, quindi dopo un po' non risulta online.
+
 - **Vedi profilo** apre il profilo come lo vede il suo proprietario: anche le parti che nasconde agli altri (segnate "nascosto agli altri"), email, Token, Frammenti e nomi dei mazzi (`admin_profile`).
 - **Impersona** fa entrare nel gioco al posto del giocatore (`admin_act`). In basso a destra resta la scritta "Torna amministratore", che riporta al pannello.
   - Quello che si fa vale davvero: partite, acquisti, mazzi e Storia sono suoi.

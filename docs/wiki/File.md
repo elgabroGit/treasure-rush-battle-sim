@@ -100,6 +100,7 @@ A cosa serve ogni file. Quelli non elencati sono immagini, suoni o file creati d
 | `core/prizes.gd` | Nomi, testi e soglie dei premi | [Account](Account.md#i-premi) |
 | `ui/prize.gd` | Finestra "Premio ottenuto!" | [Account](Account.md#i-premi) |
 | `net/deck_sync.gd` | I mazzi nell'account, uguali su ogni dispositivo | [Account](Account.md#i-mazzi-su-tutti-i-dispositivi) |
+| `net/pulse.gd` | Dice al server che il gioco è aperto, per "Online adesso" | [Amministratore](Amministratore.md#la-linguetta-giocatori) |
 | `net/story_sync.gd` | La Storia nell'account, un dispositivo alla volta | [Storia](Storia.md) |
 | `net/tuning.gd` | Valori della Storia pubblicati per tutti o solo sul dispositivo | [Amministratore](Amministratore.md) |
 | `account/server.py` | Servizio degli account | [Account](Account.md) |

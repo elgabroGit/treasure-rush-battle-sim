@@ -368,6 +368,16 @@ func _run() -> void:
 	await shot("giocatori")
 	inside("giocatori")
 	ok(pe.people.get_child(-1).text.begins_with("Mario_") and pe.people.get_child(-1).text.contains("computer e bot 1"), "il registrato, con le sue partite")
+	main.get_children().filter(func(x): return x.get_script() == load("res://net/pulse.gd"))[0].beat()
+	await create_timer(0.4).timeout
+	pe._look()
+	ok(await until(func(): return "1   (0 con account, 1 ospiti)" in pe.live_btn.text and "non risponde" in pe.live_btn.text), "online adesso: un ospite, e qui non c'e' un server di gioco: %s" % pe.live_btn.text)
+	pe.live_btn.pressed.emit()
+	ok(pe.pick.selected == 3 and await shows("Ospiti senza account") and await shows("Pannello"), "e dove si trova")
+	await create_timer(0.3).timeout
+	await shot("online")
+	inside("online")
+	pe._show(0)
 	pe.people.get_child(-1).pressed.emit()
 	ok(await until(func(): return pe.games.size() == 1), "le partite di uno solo")
 	ok(pe.games.size() == 1 and pe.games[0].b == "Il Corsaro", "quella giusta")

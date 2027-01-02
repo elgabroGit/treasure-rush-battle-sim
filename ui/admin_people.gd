@@ -9,7 +9,9 @@ const P := preload("res://net/protocol.gd")
 const Inspector := preload("res://ui/inspector.gd")
 const PlayerCard := preload("res://ui/player_card.gd")
 const Climber := preload("res://ui/admin_climber.gd")
-const SHOW := ["Registrati", "Ospiti (IP)", "Parole vietate"]
+const SHOW := ["Registrati", "Ospiti (IP)", "Parole vietate", "Online adesso"]
+const LIVE := 3                # la voce "Online adesso"
+const EVERY_S := 10.0          # ogni quanto si aggiorna
 
 var panel                      # ui/admin.gd
 var data := {}                 # users, guests, games: cio' che manda il server
@@ -18,6 +20,9 @@ var search := ""
 var who := {}                  # di chi si guardano le partite: {} tutti, {user: id} oppure {guest: ip}
 var games: Array = []
 var asked := 0                 # solo l'ultima richiesta conta, se si clicca in fretta
+var live := {}                 # chi c'e' adesso: cio' che manda admin_live
+var live_btn: Button
+var pick: OptionButton
 var people: VBoxContainer
 var log_: VBoxContainer
 var head: Label
@@ -36,6 +41,10 @@ func setup(p) -> void:
 	panel = p
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var left: VBoxContainer = p._box(self, Rect2(60, 120, 800, Style.px(800, 780)))
+	live_btn = Style.glow(p._button(left, "Online adesso: ...", func(): _show(LIVE)), Style.ADD)
+	live_btn.clip_text = true
+	live_btn.custom_minimum_size.y = Style.px(74, 104)
+	live_btn.add_theme_font_size_override("font_size", int(Style.px(20, 26)))
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
 	left.add_child(top)
@@ -47,7 +56,7 @@ func setup(p) -> void:
 		search = t.strip_edges().to_lower()
 		_fill())
 	top.add_child(find)
-	var pick := OptionButton.new()
+	pick = OptionButton.new()
 	pick.custom_minimum_size.x = Style.px(230, 300)
 	for t in SHOW:
 		pick.add_item(t)
@@ -76,6 +85,68 @@ func setup(p) -> void:
 		b.hide()
 	log_ = _scroll(right)
 	_load()
+	var t := Timer.new()
+	t.wait_time = EVERY_S
+	t.timeout.connect(_look)
+	add_child(t)
+	t.start()
+	_look()
+
+
+func _show(i: int) -> void:
+	show_only = i
+	pick.select(i)
+	_fill()
+
+
+## Chi sta giocando adesso. Un errore non copre i messaggi del pannello: si riprova al giro dopo.
+func _look() -> void:
+	var r: Dictionary = await panel.main.account.ask("admin_live", {"admin": panel.state.token}, 8.0)
+	if not is_inside_tree():
+		return
+	if r.has("error"):
+		live_btn.text = "Online adesso: non riesco a saperlo"
+		return
+	var same: bool = r == live
+	live = r
+	var guests := 0
+	for k in r.guests:
+		guests += int(r.guests[k])
+	live_btn.text = "Online adesso: %d   (%d con account, %d ospiti)\n%s" % [int(r.online), r.users.size(), guests,
+		"Scalata: %d in duello, %d in ricerca   ·   Stanze: %d in duello" % [int(r.ranked), int(r.seeking), int(r.rooms)] if r.known else "Il server di gioco non risponde: Scalata e stanze non si vedono"]
+	if show_only == LIVE and not same:
+		_fill()
+
+
+func _fill_live() -> void:
+	if live.is_empty():
+		people.add_child(panel._wrapped("Carico..."))
+		return
+	if live.known:
+		people.add_child(panel._wrapped("Scalata: %d in duello (%d partite, di cui %d contro un BOT), %d in ricerca.\nStanze online: %d in duello (%d partite), %d stanze in attesa. Guardano l'elenco: %d." % [int(live.ranked), int(live.ranked_duels), int(live.ranked_bots), int(live.seeking),
+			int(live.rooms), int(live.room_duels), int(live.waiting), int(live.lobby)]))
+	people.add_child(Style.label("Con account: %d" % live.users.size(), int(Style.px(22, 28)), Style.GOLD))
+	for u in live.users:
+		if search != "" and not u.username.to_lower().contains(search):
+			continue
+		var b := Button.new()
+		b.text = "%s\n%s" % [u.username, u.where]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.add_theme_font_size_override("font_size", int(Style.px(18, 25)))
+		b.pressed.connect(func():
+			Audio.play("ui_click")
+			chosen = u.username
+			rude_in = []
+			_choose({"user": u.id}, u.username))
+		people.add_child(b)
+	people.add_child(Style.label("Ospiti senza account", int(Style.px(22, 28)), Style.GOLD))
+	for k in live.guests:
+		panel._row(people, k, Style.label(str(int(live.guests[k])), int(Style.px(22, 28)), Color.WHITE))
+	if live.guests.is_empty():
+		people.add_child(panel._wrapped("Nessuno."))
+	people.add_child(panel._wrapped("Si aggiorna da solo ogni 10 secondi. Chi chiude il gioco sparisce entro un minuto e mezzo. Chi ha una versione prima della 3.4.0 si vede solo in Scalata e nelle stanze. Ci sei anche tu."))
 
 
 func _scroll(col: Control) -> VBoxContainer:
@@ -212,6 +283,9 @@ func _fill() -> void:
 	_clear(people)
 	if show_only == 2:
 		_fill_words()
+		return
+	if show_only == LIVE:
+		_fill_live()
 		return
 	var any := false
 	for u in data.get(["users", "guests"][show_only], []):

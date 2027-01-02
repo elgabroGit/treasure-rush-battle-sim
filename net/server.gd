@@ -349,7 +349,35 @@ func _ready() -> void:
 		add_child(t)
 		t.start()
 		_learn_words()
+		var l := Timer.new()
+		l.wait_time = 5.0
+		l.timeout.connect(_tell_live)
+		add_child(l)
+		l.start()
 	print("Server Treasure Rush %s in ascolto su %s:%d" % [P.version(), bind, port])
+
+
+## Chi sta giocando adesso, per il pannello amministratore: appena cambia, e comunque ogni 30 secondi.
+var live_told := ""
+var live_at := 0
+
+func _tell_live() -> void:
+	var tables: Array = []
+	for r in rooms.values():
+		var on: bool = r.playing or r.phase != ""
+		if r.players.is_empty() or r.ladder and not on:
+			continue
+		tables.append({"ladder": r.ladder, "playing": on, "bot": r.players.any(func(x): return x is Bot),
+			"users": r.players.filter(func(x): return x.user > 0 and x.conn != null).map(func(x): return x.user)})
+	var out := {"seek": seekers.map(func(x): return x.user), "tables": tables, "lobby": conns.filter(func(x): return x.watching).size()}
+	var raw := JSON.stringify(out)
+	var now := Time.get_ticks_msec()
+	if raw == live_told and now - live_at < 30000:
+		return
+	live_told = raw
+	live_at = now
+	if (await _account("live", out)).has("down"):
+		live_told = ""
 
 
 ## Le parole vietate le sceglie l'amministratore: si richiedono ogni tanto. Se gli account non rispondono restano le ultime.

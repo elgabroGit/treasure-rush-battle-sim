@@ -23,7 +23,7 @@ Ogni richiesta è un POST con dentro del JSON. L'indirizzo decide la funzione: `
 | Storia | `story_open`, `story_save`, `story_ping`, `story_close` |
 | I tuoi dati | `export`, `delete` |
 | Per giocare | `ticket` |
-| Solo per il server di gioco | `/internal/ticket`, `/internal/match` |
+| Solo per il server di gioco | `/internal/ticket`, `/internal/match`, `/internal/live` |
 
 ## Il database
 
